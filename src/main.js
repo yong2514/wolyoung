@@ -4,10 +4,21 @@ import { BootScene } from './scenes/BootScene.js';
 import { GameScene } from './scenes/GameScene.js';
 import { ReviveScene } from './scenes/ReviveScene.js';
 import { DialogScene } from './scenes/DialogScene.js';
+import { MainScene } from './scenes/MainScene.js';
+import { UpgradeScene } from './scenes/UpgradeScene.js';
+import { SettingsScene } from './scenes/SettingsScene.js';
+import { loadSave, writeSave, exportCode, importCode } from './systems/save.js';
 import { sfx } from './systems/audio.js';
 
 // 자동 점검(scripts/check.mjs)이 읽는 값
 window.__wolyoung = { errors: 0, ready: false, result: null };
+// 저장 점검용 (scripts/check.mjs): 저장 코드 만들기·넣기, 지금 저장 읽기
+window.__wolyoung.save = {
+  load: () => loadSave(),
+  code: () => exportCode(loadSave()),
+  write: (s) => writeSave(s),
+  put: (code) => { const s = importCode(code); if (!s) return false; writeSave(s); return true; },
+};
 window.addEventListener('error', () => { window.__wolyoung.errors += 1; });
 window.addEventListener('unhandledrejection', () => { window.__wolyoung.errors += 1; });
 
@@ -34,5 +45,5 @@ window.__wolyoung.game = new Phaser.Game({
   audio: { noAudio: true }, // 소리는 systems/audio.js가 직접 만든다
   input: { activePointers: 2 },
   banner: false,
-  scene: [BootScene, GameScene, ReviveScene, DialogScene],
+  scene: [BootScene, MainScene, UpgradeScene, SettingsScene, GameScene, ReviveScene, DialogScene],
 });

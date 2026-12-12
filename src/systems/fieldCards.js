@@ -120,7 +120,8 @@ export class FieldCards {
   apply(c) {
     const sc = this.scene;
     const book = sc.book;
-    const sec = `(${BALANCE.fieldCards.effectSec}초)`;
+    const sec = `(${Math.round(book.effectMs() / 1000)}초)`;
+    sc.stats.cardPicks[c.key] = (sc.stats.cardPicks[c.key] ?? 0) + 1; // 개발자 통계: 카드 선택률
     if (c.key === 'seoha') { // 서하 카드: 서하가 함께 싸움
       sc.companion.summon(sc.clock.now);
       return `서하! ${BALANCE.companion.summon.durationMs / 1000}초 함께`;

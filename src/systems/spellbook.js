@@ -35,6 +35,7 @@ export class SpellBook {
     this.extraShots = 0;   // 날아가는 법술 추가 수 (연사결)
     this.shotSpeedMult = 1; // 날아가는 속도 배율 (연사결)
     this.lifesteal = 0;    // 준 피해 중 회복 비율 (흡혈공)
+    this.effectBonusMs = 0; // 카드 효과 시간 더하기 (수련)
   }
 
   level(key) { return this.levels[key] || 0; }
@@ -54,9 +55,12 @@ export class SpellBook {
     this.refresh(key);
   }
 
-  /** 카드 효과: gain단계를 effectSec 동안 (주운 카드·보물상자) */
+  /** 카드 효과 시간 (ms): effectSec + 수련 */
+  effectMs() { return BALANCE.fieldCards.effectSec * 1000 + this.effectBonusMs; }
+
+  /** 카드 효과: gain단계를 effectMs 동안 (주운 카드·보물상자) */
   addTimed(key, gain, now) {
-    this.timed.push({ key, gain, until: now + BALANCE.fieldCards.effectSec * 1000 });
+    this.timed.push({ key, gain, until: now + this.effectMs() });
     this.refresh(key);
   }
 
@@ -142,9 +146,9 @@ export class SpellBook {
     this.extraShots = S.multiShot.perLevel * this.level('multiShot');
     this.shotSpeedMult = 1 + S.multiShot.speedPerLevel * this.level('multiShot');
     this.lifesteal = S.lifesteal.perLevel * this.level('lifesteal');
-    sc.orbs.magnetRange = BALANCE.orbs.magnetRange * (1 + S.magnet.perLevel * this.level('magnet'));
+    sc.orbs.magnetRange = BALANCE.orbs.magnetRange * (1 + S.magnet.perLevel * this.level('magnet')) * (sc.metaMagnet ?? 1); // 수련
     sc.leveling.gainMult = 1 + S.xpGain.perLevel * this.level('xpGain');
-    const maxHp = BALANCE.player.maxHp + S.maxHp.perLevel * this.level('maxHp') + (p.bonusHp || 0); // bonusHp: 장소마다 강해짐
+    const maxHp = BALANCE.player.maxHp + S.maxHp.perLevel * this.level('maxHp') + (p.bonusHp || 0) + (p.metaHp || 0); // bonusHp: 장소마다 강해짐 · metaHp: 수련
     if (maxHp > p.maxHp) p.hp += maxHp - p.maxHp;
     p.maxHp = maxHp;
     p.hp = Math.min(p.hp, maxHp);

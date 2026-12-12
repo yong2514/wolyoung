@@ -5,6 +5,7 @@ import { ENEMY_TYPES, ELITE, CHEST, WAVES, REALMS } from './balance_waves.js';
 import { BOSS_BALANCE } from './balance_boss.js';
 import { COMPANION_BALANCE, REVIVE_BALANCE, FIRST_RUN } from './balance_companion.js';
 import { ARENA_BALANCE, JUMP_BALANCE, VEIL_BALANCE } from './balance_arena.js';
+import { META_BALANCE } from './balance_meta.js';
 
 export const BALANCE = {
   /** 첫 판·2판·3판 난이도 비율 (요괴 체력과 수에 곱한다). 4판부터는 1.0 */
@@ -16,6 +17,7 @@ export const BALANCE = {
     clearBonus: 3000,     // 요황 처치
     keepRecords: 10,      // 이 기기 순위표에 남기는 기록 수 (사용자 요청: 게임 끝에 순위)
   },
+  meta: META_BALANCE,           // 재화(선옥·혼등)·수련 → balance_meta.js
   companion: COMPANION_BALANCE, // 동료 → balance_companion.js
   revive: REVIVE_BALANCE,       // 인연 부활 → balance_companion.js
   firstRun: FIRST_RUN,          // 첫 판 각본 → balance_companion.js

@@ -1,17 +1,119 @@
-// 기기에 저장 (localStorage). 판 수·첫 판을 했는지·서하 인연 단계·점수 순위표(records).
-// 5단계에서 버전 옮기기·저장 코드·재화로 넓힌다. 저장 데이터에는 버전 번호(v)가 있다.
-// records: [{ score, date, realm, kills, sec, clear }] 점수 높은 순
+// 기기에 저장 (localStorage). 저장 데이터에는 버전 번호(v)가 있고, 구조가 바뀌면 옛 저장을 새 구조로 옮긴다(migrate).
+// 저장 코드: 다른 브라우저·폰으로 옮길 때 쓰는 글자 묶음 (WY2.<내용>.<검사값>). 정해진 형식만 받는다.
+//
+// v2 구조
+//  runs 시작한 판 수 · firstRunDone 첫 판 각본을 봤나 · bonds { 동료: 인연 단계 } · records 점수 순위표
+//  seonok 선옥 · lamps 혼등 · upgrades { 수련: 단계 } · settings { sound, vibration, shake, leftHand }
+//  stats 개발자 통계 (systems/stats.js)
+import { BALANCE } from '../config/balance.js';
+
 const KEY = 'wolyoung.save';
-const DEFAULT = { v: 1, runs: 0, firstRunDone: false, bonds: { seoha: 1 }, records: [] };
+const VERSION = 2;
+
+export function defaultSave() {
+  return {
+    v: VERSION,
+    runs: 0,
+    firstRunDone: false,
+    bonds: { seoha: 1 },
+    records: [],
+    seonok: 0,
+    lamps: 0,
+    upgrades: {},
+    settings: { sound: true, vibration: true, shake: true, leftHand: false },
+    stats: {},
+  };
+}
+
+/** 옛 저장 → 새 구조 (v1 → v2: 재화·수련·설정·통계가 생김) */
+export function migrate(s) {
+  if (!s || typeof s !== 'object' || typeof s.v !== 'number') return null;
+  const d = defaultSave();
+  let out = s;
+  if (out.v === 1) out = { ...out, v: 2 };
+  if (out.v !== VERSION) return null; // 모르는 버전 (더 새 판의 저장 등)
+  // 정해진 형식만 받는다 (저장 코드는 남이 만든 글자일 수 있다): 숫자는 범위 안 정수, 글자는 짧은 정해진 모양
+  const obj = (o) => (o && typeof o === 'object' && !Array.isArray(o) ? o : {});
+  const num = (v, max = 1e9) => (Number.isFinite(v) ? Math.min(max, Math.max(0, Math.floor(v))) : 0);
+  const str = (v, re) => (typeof v === 'string' && re.test(v) ? v : '');
+  const map = (o, keyRe, max) => {
+    const r = {};
+    for (const [k, v] of Object.entries(obj(o)).slice(0, 100)) if (keyRe.test(k)) r[k] = num(v, max);
+    return r;
+  };
+  const st = obj(out.stats);
+  const stats = {};
+  for (const [k, v] of Object.entries(st)) if (/^[a-zA-Z]{1,20}$/.test(k) && typeof v === 'number') stats[k] = num(v);
+  stats.deathsByPlace = map(st.deathsByPlace, /^\d{1,2}$/);
+  stats.cards = map(st.cards, /^[a-zA-Z]{1,20}$/);
+  stats.perDay = map(st.perDay, /^\d{4}-\d{2}-\d{2}$/);
+  stats.visits = (Array.isArray(st.visits) ? st.visits : []).filter((x) => str(x, /^\d{4}-\d{2}-\d{2}$/)).slice(-60);
+  stats.screen = str(st.screen, /^\d{1,5}x\d{1,5}$/);
+  stats.firstRunDone = st.firstRunDone === true;
+  const records = (Array.isArray(out.records) ? out.records : []).slice(0, 20).filter((r) => r && typeof r === 'object').map((r) => ({
+    score: num(r.score), date: str(r.date, /^\d{2}\.\d{2}$/), realm: str(r.realm, /^[가-힣]{1,4}$/),
+    kills: num(r.kills), sec: num(r.sec), clear: r.clear === true,
+  })).sort((a, b) => b.score - a.score);
+  const settings = {};
+  for (const k of Object.keys(d.settings)) settings[k] = typeof obj(out.settings)[k] === 'boolean' ? out.settings[k] : d.settings[k];
+  return {
+    v: VERSION,
+    runs: num(out.runs),
+    firstRunDone: out.firstRunDone === true,
+    bonds: { ...d.bonds, ...map(out.bonds, /^[a-z]{1,12}$/, 10) },
+    records,
+    seonok: num(out.seonok),
+    lamps: num(out.lamps, 10),
+    upgrades: Object.fromEntries(Object.entries(BALANCE.meta.upgrades).map(([k, u]) => [k, num(obj(out.upgrades)[k], u.max)])),
+    settings,
+    stats,
+  };
+}
 
 export function loadSave() {
   try {
-    const s = JSON.parse(localStorage.getItem(KEY));
-    if (s && s.v === 1) return { ...DEFAULT, ...s, bonds: { ...DEFAULT.bonds, ...s.bonds } };
+    const s = migrate(JSON.parse(localStorage.getItem(KEY)));
+    if (s) return s;
   } catch { /* 저장이 깨졌으면 새로 */ }
-  return structuredClone(DEFAULT);
+  return defaultSave();
 }
 
 export function writeSave(s) {
   try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* 저장 못 해도 게임은 계속 */ }
+}
+
+export function resetSave() {
+  try { localStorage.removeItem(KEY); } catch { /* 무시 */ }
+}
+
+// ── 저장 코드 ──
+function hash(str) { // 글자가 바뀌었는지 알아보는 간단한 검사값 (FNV-1a)
+  let h = 2166136261 >>> 0;
+  for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+  return h.toString(36);
+}
+
+function toB64(str) {
+  const bytes = new TextEncoder().encode(str);
+  let bin = '';
+  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+function fromB64(b) {
+  const s = atob(b.replace(/-/g, '+').replace(/_/g, '/'));
+  return new TextDecoder().decode(Uint8Array.from(s, (c) => c.charCodeAt(0)));
+}
+
+/** 지금 저장 → 저장 코드 */
+export function exportCode(s) {
+  const body = toB64(JSON.stringify(s));
+  return `WY${VERSION}.${body}.${hash(body)}`;
+}
+
+/** 저장 코드 → 저장 (형식·검사값이 맞지 않으면 null) */
+export function importCode(code) {
+  const m = /^WY(\d+)\.([A-Za-z0-9_-]+)\.([a-z0-9]+)$/.exec(String(code).trim());
+  if (!m || hash(m[2]) !== m[3]) return null;
+  try { return migrate(JSON.parse(fromB64(m[2]))); } catch { return null; }
 }

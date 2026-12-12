@@ -55,6 +55,7 @@ export class Companion {
 
   /** 서하 카드를 주움: 함께 싸우기 (이미 있으면 시간이 늘어남) */
   summon(now) {
+    this.scene.stats.summons = (this.scene.stats.summons ?? 0) + 1; // 개발자 통계
     const S = this.cfg.summon;
     if (this.active) {
       this.until += S.durationMs;

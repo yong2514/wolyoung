@@ -23,6 +23,7 @@ import { AutoPlayer } from '../systems/autoplay.js';
 import { Companion } from '../systems/companion.js';
 import { FirstRun } from '../systems/firstRun.js';
 import { loadSave, writeSave } from '../systems/save.js';
+import { applyUpgrades } from '../systems/meta.js';
 import { sfx } from '../systems/audio.js';
 import { FieldCards } from '../systems/fieldCards.js';
 import { Joystick } from '../ui/joystick.js';
@@ -49,8 +50,8 @@ export class GameScene extends Phaser.Scene {
     this.clock = new GameClock();
     this.god = PARAMS.god;
     this.state = 'play';
-    this.stats = { kills: 0, elites: 0, chests: 0, seonok: 0, revives: 0, maxEnemies: 0, firstCardMs: null, firstCardRare: null };
-    this.run = { revivesLeft: BALANCE.revive.freePerRun }; // 인연 부활 남은 횟수
+    this.stats = { kills: 0, elites: 0, chests: 0, seonok: 0, revives: 0, maxEnemies: 0, firstCardMs: null, firstCardRare: null, cardPicks: {}, summons: 0, lampRevives: 0 };
+    this.run = { revivesLeft: BALANCE.revive.freePerRun, lampsLeft: BALANCE.meta.lamp.perRun }; // 인연 부활·혼등 부활 남은 횟수
 
     this.bg = this.add.tileSprite(0, 0, W, H, 'bgtile').setOrigin(0).setScrollFactor(0).setDepth(-10);
     this.arena = new Arena(this); // 결계 벽으로 둘러싼 장소 (사용자 요청)
@@ -77,6 +78,7 @@ export class GameScene extends Phaser.Scene {
     this.fieldCards = new FieldCards(this);
     this.hud = new Hud(this);
     this.bosses = new Bosses(this);
+    applyUpgrades(this); // 수련 효과 (체력·공격·흡수·시작 법술·카드 효과 시간)
     this.firstRun = new FirstRun(this);
     this.minimap = new Minimap(this);
     this.buffList = new BuffList(this);

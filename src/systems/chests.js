@@ -50,7 +50,7 @@ export class Chests {
     if (ups.length) {
       const key = ups[Math.floor(sc.rng.next() * ups.length)];
       book.addTimed(key, 1, sc.clock.now); // 카드처럼 effectSec 동안
-      msg = `보물상자: ${sc.spellName(key)} ${book.level(key)}단계! (${BALANCE.fieldCards.effectSec}초)`;
+      msg = `보물상자: ${sc.spellName(key)} ${book.level(key)}단계! (${Math.round(book.effectMs() / 1000)}초)`;
     } else {
       sc.stats.seonok += BALANCE.chest.seonok;
       msg = `보물상자: 선옥 +${BALANCE.chest.seonok}`;

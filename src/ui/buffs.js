@@ -26,7 +26,7 @@ export class BuffList {
     const sc = this.scene;
     const book = sc.book;
     const now = sc.clock.now;
-    const full = BALANCE.fieldCards.effectSec * 1000;
+    const full = book.effectMs();
     const veil = sc.player.veiled(now); // 은형부·서하는 맨 위 줄
     const seoha = sc.companion.active;
     const keys = (seoha ? ['seoha'] : []).concat(veil ? ['veil'] : [], book.order).slice(0, ROWS);

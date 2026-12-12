@@ -37,7 +37,69 @@ async function runOnce(name, query, timeoutMs, shot) {
   }
 }
 
+// 저장: 새로고침해도 남고, 저장 코드를 다른 브라우저(새 컨텍스트)에 넣으면 그대로 옮겨진다. 잘못된 코드는 거부.
+// 첫 판을 마친 저장이면 메인 화면 → 수련·설정 화면도 오류 없이 열린다.
+async function saveTest() {
+  const name = '저장 코드';
+  const errs = [];
+  const open = async () => {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    const page = await ctx.newPage();
+    page.on('pageerror', (e) => errs.push('페이지 오류: ' + e.message));
+    page.on('console', (m) => { if (m.type() === 'error') errs.push('콘솔 오류: ' + m.text()); });
+    return { ctx, page };
+  };
+  const toMain = async (page) => {
+    await page.goto(BASE);
+    await page.waitForFunction(() => window.__wolyoung?.screen === 'main', null, { timeout: 20000 });
+  };
+  const A = await open();
+  const B = await open();
+  try {
+    await A.page.goto(BASE + '?debug=1');
+    await A.page.waitForFunction(() => window.__wolyoung?.ready, null, { timeout: 20000 });
+    await A.page.evaluate(() => {
+      const w = window.__wolyoung.save;
+      const s = w.load();
+      Object.assign(s, { seonok: 123, firstRunDone: true, runs: 4 });
+      s.upgrades.hp = 2;
+      s.records = [{ score: 5000, date: '12.12', realm: '축기', kills: 300, sec: 200, clear: false }];
+      w.write(s);
+    });
+    await toMain(A.page); // 새로고침
+    const a = await A.page.evaluate(() => window.__wolyoung.save.load());
+    if (a.seonok !== 123 || a.upgrades.hp !== 2) errs.push(`새로고침 뒤 저장이 다름 (선옥 ${a.seonok})`);
+    const code = await A.page.evaluate(() => window.__wolyoung.save.code());
+
+    await B.page.goto(BASE + '?debug=1');
+    await B.page.waitForFunction(() => window.__wolyoung?.ready, null, { timeout: 20000 });
+    const bad = await B.page.evaluate((c) => {
+      const w = window.__wolyoung.save;
+      const flip = c.slice(0, 10) + (c[10] === 'A' ? 'B' : 'A') + c.slice(11);
+      return [w.put('WY2.abc.zz'), w.put(flip), w.put('<b>hi</b>')];
+    }, code);
+    if (bad.some(Boolean)) errs.push(`잘못된 저장 코드를 받아들임 ${bad}`);
+    const ok = await B.page.evaluate((c) => window.__wolyoung.save.put(c), code);
+    if (!ok) errs.push('맞는 저장 코드를 거부함');
+    await toMain(B.page);
+    const b = await B.page.evaluate(() => window.__wolyoung.save.load());
+    if (b.seonok !== 123 || b.upgrades.hp !== 2 || b.records[0]?.score !== 5000) errs.push('다른 브라우저로 옮긴 저장이 다름');
+    for (const key of ['Upgrade', 'Settings', 'Main']) {
+      await B.page.evaluate((k) => window.__wolyoung.game.scene.getScenes(true)[0].scene.start(k), key);
+      await B.page.waitForTimeout(400);
+    }
+    console.log(`  ${name}: 새로고침 유지 · 다른 브라우저로 옮기기 · 잘못된 코드 거부 · 메인/수련/설정 화면 확인`);
+  } catch (e) {
+    errs.push('점검 실패: ' + e.message.split('\n')[0]);
+  } finally {
+    problems.push(...errs.map((e) => `[${name}] ${e}`));
+    await A.ctx.close();
+    await B.ctx.close();
+  }
+}
+
 try {
+  await saveTest();
   const a = await runOnce('자동 플레이', '?debug=1&auto=1&seed=12345', 240000, process.env.SHOT);
   const b = await runOnce('같은 시드 다시', '?debug=1&auto=1&seed=12345', 240000);
   const sig = (r) => r && `${r.timeSec}/${r.kills}/${r.maxEnemies}/${r.level}/${r.spells}/${r.reason}`;

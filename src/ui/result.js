@@ -5,8 +5,9 @@ import { formatTime } from './overlays.js';
 const TAP_DELAY = 400;
 
 /**
- * 판의 끝 결과 화면 (사용자 요청: 최고 점수 · 순위). 5단계에서 선옥·다음 목표·기록 카드를 더한다.
- * info: { title, color, sub, score, prevBest, rank, list(순위표), timeMs, kills, button }
+ * 판의 끝 결과 화면 (사용자 요청: 최고 점수 · 순위) + 받은 선옥·혼등 · 다음 목표
+ * info: { title, color, sub, score, prevBest, rank, list(순위표), timeMs, kills, button,
+ *         reward?{ seonok, lamps, totalSeonok, totalLamps }, goal?, second?{ label, onTap } }
  * "다시 도전"(또는 첫 판이면 "계속")이 가장 크고 엄지 자리에 있다.
  */
 export function showResult(scene, info, onNext) {
@@ -46,8 +47,21 @@ export function showResult(scene, info, onNext) {
   });
   if (info.rank > 10) txt(W / 2, top + 36 + 10 * 22, `이번 판은 ${info.rank}위`, '13px', '#ffe7a8', false);
 
-  const btn = makeButton(scene, W / 2, H - 110, W - 60, 88, info.button ?? '다시 도전', () => { destroy(); onNext(); },
+  // 받은 재화와 다음 목표 한 줄
+  if (info.reward) {
+    const r = info.reward;
+    const y = top + 290;
+    txt(W / 2, y, `선옥 +${r.seonok}${r.lamps ? `  ·  혼등 +${r.lamps}` : ''}`, '20px', '#9fe8c8');
+    txt(W / 2, y + 26, `가진 선옥 ${r.totalSeonok}  ·  혼등 ${r.totalLamps}`, '13px', '#8a90b0', false);
+    if (info.goal) txt(W / 2, y + 52, info.goal, '15px', '#ffe7a8');
+  }
+
+  // 「다시 도전」이 가장 크고 엄지 자리, 「메인」은 아래 작게
+  const two = !!info.second;
+  const btn = makeButton(scene, W / 2, two ? H - 175 : H - 110, W - 60, 88, info.button ?? '다시 도전', () => { destroy(); onNext(); },
     { fontSize: '32px', delayMs: TAP_DELAY });
-  function destroy() { objs.forEach((o) => o.destroy()); btn.destroy(); }
+  const btn2 = two ? makeButton(scene, W / 2, H - 70, W - 160, 54, info.second.label, () => { destroy(); info.second.onTap(); },
+    { fontSize: '20px', delayMs: TAP_DELAY, fill: 0x1b2148 }) : null;
+  function destroy() { objs.forEach((o) => o.destroy()); btn.destroy(); btn2?.destroy(); }
   return { destroy };
 }

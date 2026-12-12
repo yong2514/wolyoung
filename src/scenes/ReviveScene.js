@@ -5,7 +5,7 @@ import { COMPANIONS } from '../data/companions.js';
 import { makeButton } from '../ui/button.js';
 
 // 인연 부활 장면 (게임 장면 위에 따로 띄움 → 게임은 흑백이어도 동료 그림은 색이 그대로)
-// data: { companion, line, scripted, auto, onRevive(), onGiveUp() }
+// data: { companion, line, scripted, auto, lamps(혼등 부활이면 가진 수), onRevive(), onGiveUp() }
 //   보통: 카운트다운 5초 + 「인연 부활」 (0.4초 뒤부터 눌림). 시간이 지나면 onGiveUp
 //   첫 판 각본: 카운트다운 없이 「서하의 손을 잡는다」 하나
 export class ReviveScene extends Phaser.Scene {
@@ -30,7 +30,7 @@ export class ReviveScene extends Phaser.Scene {
     }).setOrigin(0.5).setAlpha(0);
     this.tweens.add({ targets: line, alpha: 1, delay: 250, duration: 400 });
 
-    const label = data.scripted ? `${def.name}의 손을 잡는다` : '인연 부활';
+    const label = data.scripted ? `${def.name}의 손을 잡는다` : data.lamps ? `혼등 부활 (혼등 ${data.lamps}개)` : '인연 부활';
     makeButton(this, W / 2, H - 130, W - 60, 92, label, () => finish(data.onRevive),
       { fontSize: data.scripted ? '26px' : '30px', fill: 0x4a3590, delayMs: R.tapDelayMs, depth: 10 });
 
