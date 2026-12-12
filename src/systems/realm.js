@@ -47,7 +47,7 @@ export class Realm {
     // 보상
     p.heal(p.maxHp * c.healRatio);
     sc.book.damageMult *= 1 + c.damageBonus;
-    p.aura.setTint(realm.color);
+    p.aura.setTint(sc.auraColor ?? realm.color); // 인연 10단계면 그 동료의 색
     p.auraScale = 1 + this.index * 0.12; // 경지가 오를수록 기운이 커진다
 
     // 느려짐: 게임 시계를 slowScale로. 끝나는 때도 게임 시간으로 잰다 (같은 시드 = 같은 판)

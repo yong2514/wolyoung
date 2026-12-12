@@ -13,7 +13,12 @@ const server = await preview({ preview: { port: PORT, host: '127.0.0.1', strictP
 const browser = await chromium.launch();
 const problems = [];
 
+// ONLY=이름조각,이름조각 을 주면 이름에 그 글자가 든 시험만 돈다 (점검이 길어 나눠 돌릴 때). 예: ONLY=저장,자동,같은
+const ONLY = process.env.ONLY?.split(',').filter(Boolean);
+const wanted = (name) => !ONLY || ONLY.some((p) => name.includes(p));
+
 async function runOnce(name, query, timeoutMs, shot) {
+  if (!wanted(name)) return null;
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   const errs = [];
   page.on('pageerror', (e) => errs.push('페이지 오류: ' + e.message));
@@ -41,6 +46,7 @@ async function runOnce(name, query, timeoutMs, shot) {
 // 첫 판을 마친 저장이면 메인 화면 → 수련·설정 화면도 오류 없이 열린다.
 async function saveTest() {
   const name = '저장 코드';
+  if (!wanted(name)) return;
   const errs = [];
   const open = async () => {
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
@@ -84,11 +90,11 @@ async function saveTest() {
     await toMain(B.page);
     const b = await B.page.evaluate(() => window.__wolyoung.save.load());
     if (b.seonok !== 123 || b.upgrades.hp !== 2 || b.records[0]?.score !== 5000) errs.push('다른 브라우저로 옮긴 저장이 다름');
-    for (const key of ['Upgrade', 'Settings', 'Main']) {
+    for (const key of ['Upgrade', 'Settings', 'Companions', 'Main']) {
       await B.page.evaluate((k) => window.__wolyoung.game.scene.getScenes(true)[0].scene.start(k), key);
       await B.page.waitForTimeout(400);
     }
-    console.log(`  ${name}: 새로고침 유지 · 다른 브라우저로 옮기기 · 잘못된 코드 거부 · 메인/수련/설정 화면 확인`);
+    console.log(`  ${name}: 새로고침 유지 · 다른 브라우저로 옮기기 · 잘못된 코드 거부 · 메인/수련/설정/동료 화면 확인`);
   } catch (e) {
     errs.push('점검 실패: ' + e.message.split('\n')[0]);
   } finally {
@@ -122,6 +128,11 @@ try {
   // 첫 판에서 가만히 서 있어도 죽지 않고 대형 요괴까지 간다
   const st = await runOnce('첫 판 가만히', '?debug=1&auto=1&first=1&still=1&speed=4&autoMax=80', 300000);
   if (st && (!st.bossesSeen || st.revives > 0 || st.reason === '사망')) problems.push(`[첫 판 가만히] 대형 요괴까지 못 감 (${st.reason}, ${st.timeSec}초)`);
+  // 동료 4명: 처음부터 함께(summon=1), 인연 10단계(지원 법술 강화·전용 카드·기운 색)로 30초 — 오류 없이 법술이 실제로 쓰여야 함
+  for (const comp of ['seoha', 'ungyeol', 'cheongran', 'mukjin']) {
+    const r = await runOnce(`동료 ${comp}`, `?debug=1&auto=1&god=1&comp=${comp}&summon=1&bond=10&speed=4&autoMax=30&seed=9`, 120000);
+    if (r && (r.companion !== comp || !r.compCasts)) problems.push(`[동료 ${comp}] 동료 법술이 쓰이지 않음 (${r.companion}, ${r.compCasts})`);
+  }
   await runOnce('합일 4종', '?debug=1&auto=1&god=1&fusions=1&fill=100&speed=4&autoMax=40&seed=3', 120000);
   const perf = await runOnce('성능 150마리', '?debug=1&auto=1&god=1&fill=150&speed=1&autoMax=20&seed=7', 90000);
   if (perf && perf.avgFps < FPS_GOAL) problems.push(`[성능 150마리] 평균 프레임 ${perf.avgFps} (목표 ${FPS_GOAL} 이상)`);

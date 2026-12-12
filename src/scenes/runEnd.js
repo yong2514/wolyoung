@@ -8,6 +8,7 @@ import { showResult } from '../ui/result.js';
 import { victoryBurst } from '../systems/victory.js';
 import { runRewards, addRewards, nextGoal } from '../systems/meta.js';
 import { noteRunEnd, noteChoice } from '../systems/stats.js';
+import { afterRun } from '../systems/bonds.js';
 
 const LAMP_LINE = '혼등이 아직 꺼지지 않았어요. 한 번 더 일어나요.';
 
@@ -34,7 +35,7 @@ export function onDeath(sc) {
   if (!c.active) c.appear();
   sc.tweens.add({ targets: c, x: sc.player.x - 30, y: sc.player.y, duration: 500, ease: 'Cubic.easeOut',
     onUpdate: () => { c.sprite.setPosition(c.x, c.y); c.shadow.setPosition(c.x, c.y + 20); } });
-  const line = scripted ? STORY.seoha.scriptRevive : lamp ? LAMP_LINE : reviveLine(c.key, sc.save.bonds[c.key] ?? 1, sc.fxRng);
+  const line = scripted ? STORY.seoha.scriptRevive : lamp ? LAMP_LINE : reviveLine(c.key, c.bond, sc.fxRng);
   sc.time.delayedCall(700, () => sc.scene.launch('Revive', {
     companion: c.key, line, scripted, auto: !!sc.auto, lamps: lamp ? sc.save.lamps : 0,
     onRevive: () => revive(sc, scripted, lamp),
@@ -42,13 +43,14 @@ export function onDeath(sc) {
   }));
 }
 
-/** 인연 부활(혼등 부활): 체력 50%, 3초 무적, 동료 법술이 크게 터져 주변을 쓸어낸다 */
+/** 인연 부활(혼등 부활): 체력 50%(인연 5단계부터 70%), 3초 무적, 동료 법술이 크게 터져 주변을 쓸어낸다 */
 function revive(sc, scripted, lamp) {
   const R = BALANCE.revive;
   const p = sc.player;
   const now = sc.clock.now;
   sc.effects.setGray(false);
-  p.hp = p.maxHp * (lamp ? BALANCE.meta.lamp.reviveHpRatio : R.hpRatio);
+  const B = BALANCE.bond;
+  p.hp = p.maxHp * (lamp ? BALANCE.meta.lamp.reviveHpRatio : sc.companion.bond >= B.reviveHpAt ? B.reviveHpRatio : R.hpRatio);
   p.invulnUntil = now + R.invulnMs;
   sc.companion.burst(now);
   if (!sc.companion.active) sc.time.delayedCall(900, () => { if (!sc.companion.active) sc.companion.leave(); }); // 살려 주고 떠남
@@ -86,7 +88,7 @@ const ENDS = {
   dead: { title: '쓰러졌다…', auto: '사망' },
 };
 
-/** 판의 끝: 점수·순위 저장 → 결과 화면(최고 점수·순위) → 첫 판이면 서하 인연 2단계 대화 → 새 판 */
+/** 판의 끝: 점수·순위·재화·인연 저장 → 결과 화면 → (인연이 올랐거나 새 동료를 만났으면) 대화 → 새 판 또는 메인 */
 function endRun(sc, kind) {
   sc.state = 'over';
   sc.effects.setGray(false);
@@ -103,34 +105,33 @@ function endRun(sc, kind) {
   if (!PARAMS.debug) sc.save.records = list;
   if (first && !sc.isDebugFirst) { // 첫 판 각본은 기기당 한 번
     sc.save.firstRunDone = true;
-    sc.save.bonds.seoha = Math.max(sc.save.bonds.seoha ?? 1, 2);
   }
   // 선옥·혼등 (이기든 지든) + 개발자 통계
   const reward = runRewards(sc, kind);
   const lampsGot = addRewards(sc.save, reward);
   noteRunEnd(sc.save, sc, kind);
+  const bond = afterRun(sc, kind); // 인연 경험치·새 동료 (첫 판은 서하 인연 2단계)
   const goal = nextGoal(sc.save);
   if (!PARAMS.debug || (first && !sc.isDebugFirst)) writeSave(sc.save);
 
   const choose = (which) => { // 결과 화면 버튼: 다시 도전 · 메인
     noteChoice(sc.save, which);
     if (!PARAMS.debug) writeSave(sc.save);
-    if (which === 'retry') sc.scene.restart(); else sc.scene.start('Main');
+    playDialogs(sc, bond.dialogs, false, () => (which === 'retry' ? sc.scene.restart() : sc.scene.start('Main')));
   };
-  if (sc.auto) { finishAuto(sc, e.auto); if (first) openBondDialog(sc, true); return; }
+  if (sc.auto) { finishAuto(sc, e.auto); if (first) playDialogs(sc, bond.dialogs, true, () => { window.__wolyoung.dialogDone = true; }); return; }
   showResult(sc, { title: e.title, color: e.color, sub: e.sub, score, prevBest, rank, list,
     timeMs: sc.clock.now, kills: sc.stats.kills, button: first ? '계속' : '다시 도전',
-    reward: { seonok: reward.seonok, lamps: lampsGot, totalSeonok: sc.save.seonok, totalLamps: sc.save.lamps }, goal,
+    reward: { seonok: reward.seonok, lamps: lampsGot, totalSeonok: sc.save.seonok, totalLamps: sc.save.lamps }, goal, bond: bond.line,
     second: first ? null : { label: '메인', onTap: () => choose('toMain') },
-  }, () => (first ? openBondDialog(sc) : choose('retry')));
+  }, () => (first ? playDialogs(sc, bond.dialogs, false, () => sc.scene.start('Main')) : choose('retry'))); // 첫 판: 대화 뒤 메인
 }
 
-/** 결과 화면 직후: 서하 인연 2단계 대화 (첫 판) */
-function openBondDialog(sc, auto = false) {
-  sc.scene.launch('Dialog', {
-    companion: 'seoha', title: '서하 · 인연 2단계', lines: STORY.seoha.bond[2], auto,
-    onDone: () => { if (auto) window.__wolyoung.dialogDone = true; else sc.scene.start('Main'); }, // 첫 판 대화 뒤 메인 화면
-  });
+/** 대화 장면을 차례로 (인연 단계가 오름·새 동료) → 다 보면 done */
+function playDialogs(sc, list, auto, done) {
+  if (!list.length) { done(); return; }
+  const [d, ...rest] = list;
+  sc.scene.launch('Dialog', { ...d, auto, onDone: () => sc.time.delayedCall(30, () => playDialogs(sc, rest, auto, done)) });
 }
 
 /** 자동 점검 결과 한 줄 */
@@ -160,6 +161,9 @@ export function finishAuto(sc, reason) {
     place: sc.arena.index + 1,             // 도달한 장소
     score: sc.stats.score ?? runScore(sc, reason === '클리어'),
     rank: sc.stats.rank ?? null,
+    companion: sc.companion.key,
+    compCasts: sc.stats.compCasts ?? 0,    // 동료 법술이 맞힌·쓴 횟수
+    hp: Math.round(sc.player.hp),
     spells: sc.book.order.map((k) => `${k}${sc.book.level(k)}`).join(','),
     reason,
   };

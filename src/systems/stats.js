@@ -45,6 +45,8 @@ export function noteRunEnd(save, sc, kind) {
   st.cards ??= {};
   for (const [k, n] of Object.entries(sc.stats.cardPicks ?? {})) inc(st.cards, k, n);
   if (sc.stats.summons) inc(st, 'summonRuns');
+  st.companions ??= {};
+  inc(st.companions, sc.companion.key); // 동료별 사용률
   if (sc.stats.revives) inc(st, 'reviveRuns');
   if (sc.stats.lampRevives) inc(st, 'lampRevives', sc.stats.lampRevives);
   st.perDay ??= {};
@@ -72,7 +74,8 @@ export function statsLines(save) {
     `다시 도전 비율 ${pct(st.retry ?? 0, choices)} (${st.retry ?? 0}/${choices})`,
     `장소별 쓰러짐 ${places}`,
     `첫 판 완주 ${st.firstRunDone ? '예' : '아니오'} · 2판째 ${runs >= 2 ? '함' : '아직'}`,
-    `서하 사용 ${pct(st.summonRuns ?? 0, runs)} · 부활 사용 ${pct(st.reviveRuns ?? 0, runs)} · 혼등 부활 ${st.lampRevives ?? 0}`,
+    `동료별 ${Object.entries(st.companions ?? {}).map(([k, n]) => `${k} ${pct(n, runs)}`).join(', ') || '-'}`,
+    `동료 카드 사용 ${pct(st.summonRuns ?? 0, runs)} · 부활 사용 ${pct(st.reviveRuns ?? 0, runs)} · 혼등 부활 ${st.lampRevives ?? 0}`,
     `카드 선택률 ${cards.slice(0, 6).map(([k, n]) => `${k} ${pct(n, cardSum)}`).join(', ') || '-'}`,
     `날짜별 판 ${days.map(([d, n]) => `${d.slice(5)}:${n}`).join(' ') || '-'}`,
     `접속 ${(st.visits ?? []).length}일 · 평균 프레임 ${st.fpsN ? Math.round(st.fpsSum / st.fpsN) : '-'} · 화면 ${st.screen ?? '-'}`,

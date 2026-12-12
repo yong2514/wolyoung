@@ -5,7 +5,9 @@
 //  runs 시작한 판 수 · firstRunDone 첫 판 각본을 봤나 · bonds { 동료: 인연 단계 } · records 점수 순위표
 //  seonok 선옥 · lamps 혼등 · upgrades { 수련: 단계 } · settings { sound, vibration, shake, leftHand }
 //  stats 개발자 통계 (systems/stats.js)
+//  companion 고른 동료 · bondXp { 동료: 인연 경험치 } · clears 봉인 성공 횟수 · met [만난 동료] · greetDay 오늘 인사를 했나 (6a)
 import { BALANCE } from '../config/balance.js';
+import { COMPANION_KEYS } from '../data/companions.js';
 
 const KEY = 'wolyoung.save';
 const VERSION = 2;
@@ -22,6 +24,11 @@ export function defaultSave() {
     upgrades: {},
     settings: { sound: true, vibration: true, shake: true, leftHand: false },
     stats: {},
+    companion: 'seoha',
+    bondXp: { seoha: 0 },
+    clears: 0,
+    met: ['seoha'],
+    greetDay: '',
   };
 }
 
@@ -50,6 +57,10 @@ export function migrate(s) {
   stats.visits = (Array.isArray(st.visits) ? st.visits : []).filter((x) => str(x, /^\d{4}-\d{2}-\d{2}$/)).slice(-60);
   stats.screen = str(st.screen, /^\d{1,5}x\d{1,5}$/);
   stats.firstRunDone = st.firstRunDone === true;
+  stats.companions = map(st.companions, /^[a-z]{1,12}$/);
+  const known = (o, max) => Object.fromEntries(COMPANION_KEYS.filter((k) => k in obj(o)).map((k) => [k, num(o[k], max)]));
+  const bonds = { ...d.bonds, ...known(out.bonds, 10) };
+  for (const k of Object.keys(bonds)) bonds[k] = Math.max(1, bonds[k]);
   const records = (Array.isArray(out.records) ? out.records : []).slice(0, 20).filter((r) => r && typeof r === 'object').map((r) => ({
     score: num(r.score), date: str(r.date, /^\d{2}\.\d{2}$/), realm: str(r.realm, /^[가-힣]{1,4}$/),
     kills: num(r.kills), sec: num(r.sec), clear: r.clear === true,
@@ -60,13 +71,18 @@ export function migrate(s) {
     v: VERSION,
     runs: num(out.runs),
     firstRunDone: out.firstRunDone === true,
-    bonds: { ...d.bonds, ...map(out.bonds, /^[a-z]{1,12}$/, 10) },
+    bonds,
     records,
     seonok: num(out.seonok),
     lamps: num(out.lamps, 10),
     upgrades: Object.fromEntries(Object.entries(BALANCE.meta.upgrades).map(([k, u]) => [k, num(obj(out.upgrades)[k], u.max)])),
     settings,
     stats,
+    companion: COMPANION_KEYS.includes(out.companion) ? out.companion : 'seoha',
+    bondXp: { ...d.bondXp, ...known(out.bondXp, 1000) },
+    clears: num(out.clears ?? stats.clears, 10000),
+    met: ['seoha', ...COMPANION_KEYS.filter((k) => k !== 'seoha' && Array.isArray(out.met) && out.met.includes(k))],
+    greetDay: str(out.greetDay, /^\d{4}-\d{2}-\d{2}$/),
   };
 }
 

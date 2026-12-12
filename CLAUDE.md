@@ -39,6 +39,7 @@
 - `src/scenes/` BootScene(도형 그림: playerTexture·enemyTextures·bossTextures) → MainScene(첫 판 뒤·디버그 아님) / GameScene(한 판)
   UpgradeScene(수련)·SettingsScene(설정·저장 코드·개발자 통계)·ReviveScene·DialogScene. 판 끝은 runEnd.js
 - 판 밖: systems/meta.js(선옥·혼등·수련, config/balance_meta.js), save.js(v2·저장 코드·형식 검사), stats.js(개발자 통계)
+- 동료: companion.js(따라다님·부르기·solo)·companionSkills.js(4가지 법술)·bonds.js(인연·만나기), 대사 data/story/<동료>.js, CompanionScene
 - 레벨업 카드는 고르는 화면 없이 바닥에 3장 떨어지고 모두 주울 수 있음(fieldCards). 카드 효과는 45초만(spellbook base+timed). 작은 지도 ui/minimap.js (사용자 요청)
 - 판은 결계 벽 안 장소(systems/arena.js) 4곳: 장소마다 1분 → 그 장소의 대형 요괴(bosses.js) → 이기면 다음 장소(둘 다 강해짐). 장애물·점프·은형부.
   주인공은 손가락 이동량을 그대로 따라 움직인다(ui/joystick.js). 모두 사용자 요청 — 기획서의 웨이브 7개·3:30 요황·조이스틱과 다름

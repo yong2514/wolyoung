@@ -12,11 +12,49 @@ export const COMPANION_BALANCE = {
   effectAlpha: 0.55,     // 동료 법술은 내 법술보다 연하게
   seoha: {               // 서하 · 천검결: 주기적으로 둘레 요괴에게 검비
     cooldownMs: 4000,
-    firstMs: 2500,       // 판 시작 뒤 첫 천검결까지
     swords: 6,           // 한 번에 떨어지는 검 수
     damage: 26,
     radius: 300,         // 주인공 둘레 이 안의 요괴를 노림
   },
+  ungyeol: {             // 운결 · 여우불: 주인공 둘레를 도는 불꽃. 닿은 요괴에게 피해
+    wisps: 3,            // 불꽃 수 (인연 3단계부터 +1)
+    orbitRadius: 78,     // 도는 반지름
+    turnPerSec: 2.6,     // 1초에 도는 각도(라디안)
+    hitRadius: 18,       // 불꽃 크기
+    damage: 9,
+    hitEveryMs: 450,     // 같은 요괴는 이 간격마다 한 번만
+  },
+  cheongran: {           // 청란 · 회춘진: 발밑에 회복 장판. 안에 있으면 체력 회복
+    cooldownMs: 7000,
+    durationMs: 3500,    // 장판이 남는 시간
+    radius: 90,
+    healPerSec: 7,       // 장판 안에서 1초에 회복하는 체력
+  },
+  mukjin: {              // 묵진 · 봉마인: 둘레 요괴를 잠시 멈춤 + 약한 피해
+    cooldownMs: 5000,
+    radius: 230,
+    stunMs: 1400,        // 멈추는 시간 (보스는 멈추지 않고 느려지기만)
+    bossSlow: 0.5,       // 보스는 이만큼 느려짐
+    damage: 8,
+  },
+  // 새 동료를 만나는 조건: 봉인 성공(클리어) 횟수 (사용자 결정. 6b에서 지역 해금과 맞춰 다시 본다)
+  unlockClears: { seoha: 0, ungyeol: 1, cheongran: 3, mukjin: 6 },
+  // 전용 법술 카드 (인연 7단계): 주우면 그 동료의 지원 법술을 내가 카드 효과 시간 동안 직접 쓴다
+  soloCard: { chance: 0.12 },
+};
+
+// 인연 (기획서 4번): 단계 1~10. 경험치는 함께한 판·인연 부활·클리어로 오른다. 1~3단계는 1~2판, 10단계까지 약 40판
+export const BOND_BALANCE = {
+  xp: { run: 1, revive: 1, clear: 2 },  // 고른 동료와 판을 끝냄 · 그 동료가 살려 줌 · 봉인 성공
+  // 이 단계가 되는 데 필요한 누적 경험치 (index = 단계). 한 판 평균 1.6 정도 → 10단계 약 40판
+  need: [0, 0, 2, 4, 8, 13, 19, 27, 37, 50, 65],
+  maxLevel: 10,
+  skillBoostAt: 3,       // 지원 법술 강화 (피해·회복·멈춤 ×boost, 검·불꽃 +1)
+  skillBoost: 1.3,
+  reviveHpAt: 5,         // 인연 부활 체력 50% → 70%
+  reviveHpRatio: 0.7,
+  soloCardAt: 7,         // 전용 법술 카드가 카드 무리에 섞임
+  auraAt: 10,            // 마지막 이야기 + 주인공 기운이 그 동료의 색으로
 };
 
 export const REVIVE_BALANCE = {

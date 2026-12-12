@@ -24,6 +24,7 @@ import { Companion } from '../systems/companion.js';
 import { FirstRun } from '../systems/firstRun.js';
 import { loadSave, writeSave } from '../systems/save.js';
 import { applyUpgrades } from '../systems/meta.js';
+import { chosenCompanion, bondLevel } from '../systems/bonds.js';
 import { sfx } from '../systems/audio.js';
 import { FieldCards } from '../systems/fieldCards.js';
 import { Joystick } from '../ui/joystick.js';
@@ -73,7 +74,7 @@ export class GameScene extends Phaser.Scene {
     this.waves.countMult = this.difficulty;
     this.book = new SpellBook(this);
     this.book.learn(BALANCE.spells.startWith);
-    this.companion = new Companion(this, 'seoha'); // 동료 (6a에서 고르기)
+    this.setupCompanion();
     this.joystick = new Joystick(this);
     this.fieldCards = new FieldCards(this);
     this.hud = new Hud(this);
@@ -119,6 +120,18 @@ export class GameScene extends Phaser.Scene {
     this.difficulty = BALANCE.runDifficulty[runIndex] ?? 1;
     if (!PARAMS.debug) { this.save.runs++; writeSave(this.save); }
     this.seed = PARAMS.seed ?? (this.scripted ? BALANCE.firstRun.seed : newSeed());
+  }
+
+  /** 고른 동료 (첫 판은 서하) · 인연 단계 보상: 7단계 전용 법술 카드, 10단계 기운 색 */
+  setupCompanion() {
+    const key = this.scripted ? 'seoha' : PARAMS.comp ?? chosenCompanion(this.save);
+    const bond = PARAMS.bond || bondLevel(this.save, key);
+    const B = BALANCE.bond;
+    this.companion = new Companion(this, key, bond);
+    const def = this.companion.def;
+    this.companionCard = { key, name: def.name, skill: def.skill, color: def.color, solo: bond >= B.soloCardAt };
+    if (bond >= B.auraAt) { this.auraColor = def.color; this.player.aura.setTint(def.color); }
+    if (PARAMS.summon) { this.companion.summon(0); this.companion.until = Infinity; } // 점검용
   }
 
   canMove() { return this.state === 'play' || this.state === 'countdown'; }

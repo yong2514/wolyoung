@@ -27,20 +27,22 @@ export class BuffList {
     const book = sc.book;
     const now = sc.clock.now;
     const full = book.effectMs();
-    const veil = sc.player.veiled(now); // 은형부·서하는 맨 위 줄
-    const seoha = sc.companion.active;
-    const keys = (seoha ? ['seoha'] : []).concat(veil ? ['veil'] : [], book.order).slice(0, ROWS);
+    const veil = sc.player.veiled(now); // 동료·전용 법술·은형부는 맨 위 줄
+    const comp = sc.companion;
+    const keys = (comp.active ? ['companion'] : []).concat(comp.soloing(now) ? ['solo'] : [], veil ? ['veil'] : [], book.order).slice(0, ROWS);
     this.rows.forEach((r, i) => {
       const key = keys[i];
       const on = !!key;
       r.text.setVisible(on);
       if (!on) { r.bg.setVisible(false); r.bar.setVisible(false); return; }
-      if (key === 'seoha') {
-        if (r.label !== '서하') { r.label = '서하'; r.text.setText('서하'); }
+      if (key === 'companion' || key === 'solo') { // 동료 (함께 있는 시간) · 전용 법술 (내가 직접 쓰는 시간)
+        const label = key === 'companion' ? comp.def.name : comp.def.skill;
+        if (r.label !== label) { r.label = label; r.text.setText(label); }
         r.bg.setVisible(true);
         r.bar.setVisible(true);
-        r.bar.width = BAR_W * Math.min(1, sc.companion.timeLeft(now) / BALANCE.companion.summon.durationMs);
-        r.bar.fillColor = 0xe6ecff;
+        const k = key === 'companion' ? comp.timeLeft(now) / BALANCE.companion.summon.durationMs : (comp.soloUntil - now) / full;
+        r.bar.width = BAR_W * Math.max(0, Math.min(1, k));
+        r.bar.fillColor = comp.def.color;
         return;
       }
       if (key === 'veil') {

@@ -1,36 +1,30 @@
-// 동료 대사와 이야기 (오리지널). 동료마다 말투가 뚜렷하게 다르다.
-// 서하: 냉정한 검선 — 짧고 단호하다. 다정함은 행동으로만 드러난다.
+// 동료 대사와 이야기 (오리지널). 동료마다 말투가 뚜렷하게 다르다 → data/story/<동료>.js
+// 서하: 짧고 단호한 반말 · 운결: 장난스러운 반말 · 청란: 다정한 존댓말 · 묵진: 아주 짧은 하오체
 // 죄책감을 주는 말("왜 안 왔어" 등)은 쓰지 않는다.
+//  동료마다: summon{come,more} · revive[3구간][5] · greet[3구간][3] · meet(처음 만날 때) · bond{2~10: 대화 3~5줄}
+import { SEOHA_STORY } from './story/seoha.js';
+import { UNGYEOL_STORY } from './story/ungyeol.js';
+import { CHEONGRAN_STORY } from './story/cheongran.js';
+import { MUKJIN_STORY } from './story/mukjin.js';
 
 export const STORY = {
-  seoha: {
-    hold: '버텨라.', // 첫 판, 체력이 1일 때
-
-    // 인연 부활 대사: 인연 단계 구간별 (1~3, 4~6, 7~10). 무작위로 하나
-    revive: [
-      ['아직은 안 된다. 일어나라.', '눈을 떠라. 검이 아직 식지 않았다.', '여기서 멈출 셈인가.', '쓰러지는 건 허락하지 않았다.', '한 번 더. 내가 막는다.'],
-      ['일어나. 등은 내가 맡는다.', '숨을 골라라. 아직 끝나지 않았다.', '네가 쓰러지면 내 검도 멈춘다.', '괜찮다. 다시 서면 된다.', '손을 내밀어라.'],
-      ['…월영. 돌아와라.', '이번엔 놓치지 않는다. 절대로.', '네 이름을 부르면, 대답해라.', '함께 끝까지 간다고 했다.', '내 손을 잡아. 지금.'],
-    ],
-
-    // 첫 판 각본: 봉인의 일격 뒤 (카운트다운 없음, 버튼 '서하의 손을 잡는다')
-    scriptRevive: '…네 손을 놓친 건, 한 번으로 족하다.',
-
-    // 인연 단계가 오를 때의 대화 (대사 3~5줄). who: 말하는 사람
-    bond: {
-      2: [
-        { who: '서하', text: '봉인은 다시 닫혔다. …잘 버텼다.' },
-        { who: '월영', text: '아까 그 손… 어디선가 잡아 본 것 같아요.' },
-        { who: '서하', text: '기억하지 못해도 된다. 검이 기억하고 있으니.' },
-        { who: '서하', text: '다음에도 내 곁에서 싸워라. 그뿐이다.' },
-      ],
-    },
-  },
+  seoha: SEOHA_STORY,
+  ungyeol: UNGYEOL_STORY,
+  cheongran: CHEONGRAN_STORY,
+  mukjin: MUKJIN_STORY,
 };
 
-/** 인연 단계(1~10) → 부활 대사 구간 */
+/** 인연 단계(1~10) → 대사 구간 0·1·2 */
+export function bondTier(bond) { return bond >= 7 ? 2 : bond >= 4 ? 1 : 0; }
+
+/** 인연 부활 대사 (게임 난수로 하나) */
 export function reviveLine(key, bond, rng) {
-  const tiers = STORY[key].revive;
-  const lines = tiers[bond >= 7 ? 2 : bond >= 4 ? 1 : 0];
+  const lines = STORY[key].revive[bondTier(bond)];
   return lines[Math.floor(rng.next() * lines.length)];
+}
+
+/** 하루 첫 인사 (날짜 번호로 고름 → 같은 날은 같은 인사) */
+export function greetLine(key, bond, dayNum) {
+  const lines = STORY[key].greet[bondTier(bond)];
+  return lines[dayNum % lines.length];
 }

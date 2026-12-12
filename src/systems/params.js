@@ -1,4 +1,5 @@
 import { BALANCE } from '../config/balance.js';
+import { COMPANION_KEYS } from '../data/companions.js';
 
 // 주소 뒤 값(?debug=1 등) 읽기. 숫자는 정해진 형식(숫자만, 범위 안)만 받는다.
 const q = new URLSearchParams(location.search);
@@ -23,4 +24,7 @@ export const PARAMS = {
   first: debug && q.get('first') === '1',        // 첫 판 각본으로 시험 (저장은 안 바꿈)
   still: auto && q.get('still') === '1',         // 자동 플레이가 가만히 서 있기 (첫 판 점검: 죽지 않고 보스까지)
   autoMax: int('autoMax', BALANCE.run.autoMaxSec, 5, 600),
+  comp: debug && COMPANION_KEYS.includes(q.get('comp')) ? q.get('comp') : null, // 이 동료로 시험
+  summon: debug && q.get('summon') === '1',      // 동료가 처음부터 끝까지 함께 (점검용)
+  bond: debug ? int('bond', 0, 0, 10) : 0,       // 이 인연 단계로 시험 (0이면 저장된 단계)
 };

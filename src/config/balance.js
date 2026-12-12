@@ -3,7 +3,7 @@
 import { SPELL_BALANCE, SUPPORT_BALANCE, CARD_BALANCE } from './balance_spells.js';
 import { ENEMY_TYPES, ELITE, CHEST, WAVES, REALMS } from './balance_waves.js';
 import { BOSS_BALANCE } from './balance_boss.js';
-import { COMPANION_BALANCE, REVIVE_BALANCE, FIRST_RUN } from './balance_companion.js';
+import { COMPANION_BALANCE, REVIVE_BALANCE, FIRST_RUN, BOND_BALANCE } from './balance_companion.js';
 import { ARENA_BALANCE, JUMP_BALANCE, VEIL_BALANCE } from './balance_arena.js';
 import { META_BALANCE } from './balance_meta.js';
 
@@ -20,6 +20,7 @@ export const BALANCE = {
   meta: META_BALANCE,           // 재화(선옥·혼등)·수련 → balance_meta.js
   companion: COMPANION_BALANCE, // 동료 → balance_companion.js
   revive: REVIVE_BALANCE,       // 인연 부활 → balance_companion.js
+  bond: BOND_BALANCE,           // 인연 단계·경험치·보상 → balance_companion.js
   firstRun: FIRST_RUN,          // 첫 판 각본 → balance_companion.js
 
   player: {

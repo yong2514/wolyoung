@@ -1,9 +1,11 @@
 import { SPELLS, FUSIONS } from '../data/spells.js';
 import { BALANCE } from '../config/balance.js';
 import { writeSave } from '../systems/save.js';
+import { COMPANION_KEYS } from '../data/companions.js';
+import { bondLevel, setBondLevel } from '../systems/bonds.js';
 
 // 디버그 패널 (?debug=1). 화면 위 HTML 버튼. 글자는 textContent로만 넣는다.
-// 웨이브 건너뛰기·즉시 레벨업·선옥·인연·첫 판 다시 보기는 해당 단계에서 붙인다.
+// 선옥·인연·동료 버튼은 이 기기 저장을 바로 바꾼다 (메인 화면·다음 판에서 확인).
 export class DebugPanel {
   constructor(scene) {
     this.scene = scene;
@@ -50,6 +52,17 @@ export class DebugPanel {
     });
     btn('체력 회복', () => { scene.player.hp = scene.player.maxHp; });
     btn('새 판', () => scene.scene.restart());
+    const save = () => writeSave(scene.save);
+    btn('선옥 +100', () => { scene.save.seonok += 100; save(); });
+    const bondLabel = () => `인연 +1 (${scene.companion.def.name} ${bondLevel(scene.save, scene.companion.key)})`;
+    btn(bondLabel(), (b) => {
+      const k = scene.companion.key;
+      setBondLevel(scene.save, k, bondLevel(scene.save, k) % 10 + 1); // 10 다음은 1
+      save();
+      b.textContent = bondLabel();
+    });
+    btn('동료 모두 만나기', () => { scene.save.clears = Math.max(scene.save.clears, 6); scene.save.met = [...COMPANION_KEYS]; save(); });
+    btn('메인 화면', () => scene.scene.start('Main'));
     // 첫 판 다시 보기: 이 기기의 '첫 판을 했다' 기록을 지우고 디버그 없이 다시 연다 → 첫 판 각본
     btn('첫 판 다시 보기', () => {
       scene.save.firstRunDone = false;

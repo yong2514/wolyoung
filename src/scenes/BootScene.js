@@ -4,6 +4,7 @@ import { makePlayerTexture } from './playerTexture.js';
 import { makeBossTextures } from './bossTextures.js';
 import { makeGroundTextures } from './groundTextures.js';
 import { makeCompanionTextures } from './companionTextures.js';
+import { makeCompanionTextures2 } from './companionTextures2.js';
 import { PARAMS } from '../systems/params.js';
 import { loadSave, writeSave } from '../systems/save.js';
 import { applySettings } from '../systems/settings.js';
@@ -41,6 +42,7 @@ export class BootScene extends Phaser.Scene {
     });
     makeGroundTextures(this, tex); // 바닥·장식·그림자·화면 가장자리
     makeCompanionTextures(this, tex); // 동료 서하·손가락 안내·붉은 가장자리
+    makeCompanionTextures2(tex);      // 동료 운결·청란·묵진
     // 뇌부 낙뢰: 위에서 내려오는 지그재그 (아래 끝이 기준점)
     tex('bolt', 30, 220, (g) => {
       const pts = [[16, 0], [8, 50], [20, 90], [6, 140], [18, 180], [15, 220]];

@@ -6,12 +6,11 @@ import { sfx } from './audio.js';
 import { rollCards, recheckCard, readyFusion } from './cards.js';
 
 const GOLD = 0xffd36a;
-export const SEOHA = 0xe6ecff; // 서하 카드 (은빛)
 const COLOR = { attack: 0xa9b8ff, support: 0x8fe0d0, item: 0xd9ccff, fusion: GOLD };
 
 /** 카드 색: 전설·합일 금빛, 희귀 하늘색, 나머지는 종류 색 */
 export function cardColor(c) {
-  if (c.key === 'seoha') return SEOHA;
+  if (c.color) return c.color; // 동료 카드·전용 법술 카드: 그 동료의 색
   if (c.kind === 'fusion' || c.rarity === 'legend') return GOLD;
   if (c.rarity === 'rare') return 0x7fe0ff;
   return COLOR[c.kind] ?? COLOR.attack;
@@ -42,7 +41,7 @@ export class FieldCards {
     const sc = this.scene;
     const rng = sc.cardRng; // 카드 전용 난수 (같은 시드 = 같은 카드·같은 자리)
     const firstDrop = this.group === 0;
-    const cards = rollCards(sc.book, rng, 3, { minRare: sc.scripted && firstDrop }); // 첫 판 첫 카드: 1장은 희귀 이상
+    const cards = rollCards(sc.book, rng, 3, { minRare: sc.scripted && firstDrop, companion: sc.companionCard }); // 첫 판 첫 카드: 1장은 희귀 이상
     if (firstDrop) sc.stats.firstCardRare = cards.some((c) => c.rarity !== 'common');
     const p = sc.player;
     const g = ++this.group;
@@ -122,9 +121,14 @@ export class FieldCards {
     const book = sc.book;
     const sec = `(${Math.round(book.effectMs() / 1000)}초)`;
     sc.stats.cardPicks[c.key] = (sc.stats.cardPicks[c.key] ?? 0) + 1; // 개발자 통계: 카드 선택률
-    if (c.key === 'seoha') { // 서하 카드: 서하가 함께 싸움
+    if (c.key === 'companion') { // 동료 카드: 동료가 함께 싸움
       sc.companion.summon(sc.clock.now);
-      return `서하! ${BALANCE.companion.summon.durationMs / 1000}초 함께`;
+      return `${c.name}! ${BALANCE.companion.summon.durationMs / 1000}초 함께`;
+    }
+    if (c.key === 'compSpell') { // 전용 법술 카드 (인연 7단계): 내가 직접
+      sc.companion.solo(sc.clock.now, book.effectMs());
+      sfx.play('levelup');
+      return `${c.name}! ${sec}`;
     }
     if (c.key === 'veil') { // 은형부: 잠깐 투명
       sc.player.veilUntil = sc.clock.now + BALANCE.veil.durationMs;
