@@ -142,6 +142,8 @@ export const BALANCE = {
   },
 
   feel: {
+    enemyBob: 0.07, enemyBobSpeed: 0.009, // 요괴가 통통거리는 크기·빠르기 (그림만)
+    soulMs: 320, soulMax: 30,             // 쓰러진 요괴의 혼: 보이는 시간, 한꺼번에 보이는 수
     killShake: { durationMs: 60, intensity: 0.003 },  // 처치 때 화면 흔들림
     hurtShake: { durationMs: 160, intensity: 0.012 }, // 맞을 때 화면 흔들림
     killParticles: 7,     // 처치 때 튀는 조각 수

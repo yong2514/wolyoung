@@ -2,8 +2,8 @@ import { FONT } from '../config/display.js';
 import { BALANCE } from '../config/balance.js';
 import { COMPANIONS } from '../data/companions.js';
 import { SPELLS } from '../data/spells.js';
-import { makeCompanionTextures } from '../scenes/companionTextures.js';
-import { makeCompanionTextures2 } from '../scenes/companionTextures2.js';
+import { PORTRAITS } from '../scenes/companionPortraits.js';
+import { paintCanvas } from '../systems/paint.js';
 import { formatTime } from './overlays.js';
 
 const CW = 1080;
@@ -19,24 +19,6 @@ export function takeRecord(sc, score, cleared) {
     region: sc.regionIndex, sima: sc.sima, diff: sc.diffIndex, seed: sc.seed, rule: sc.ruleIndex, daily: sc.daily?.day ?? '',
     spells: sc.book.order.map((k) => `${SPELLS[k].name} ${sc.book.level(k)}`),
   };
-}
-
-function bigPortrait(scene, key) {
-  const name = `${key}Big`;
-  if (!scene.textures.exists(name)) {
-    const g = scene.make.graphics({ x: 0, y: 0 }, false);
-    const tex = (k, w, h, draw) => {
-      if (k !== key) return;
-      g.clear();
-      g.scaleCanvas(BIG, BIG);
-      draw(g);
-      g.generateTexture(name, w * BIG, h * BIG);
-    };
-    makeCompanionTextures(scene, tex);
-    makeCompanionTextures2(tex);
-    g.destroy();
-  }
-  return scene.textures.get(name).getSourceImage();
 }
 
 /** 기록 카드 (9:16 세로 그림): 동료 · 경지 · 점수 · 시간 · 처치 · 법술 조합 · 게임 주소 */
@@ -72,7 +54,7 @@ export function drawRecordCard(scene, r, nick) {
   text(r.cleared ? '봉인 성공!' : '달그림자 아래, 봉인을 지켜라', CW / 2, 212, 40, r.cleared ? '#ffd36a' : '#b9a6e8');
 
   const def = COMPANIONS[r.comp];
-  const img = bigPortrait(scene, def.portrait);
+  const img = paintCanvas(200, 240, BIG, PORTRAITS[def.portrait]);
   c.drawImage(img, CW / 2 - 320, 265, 640, 768);
 
   // 기록 판

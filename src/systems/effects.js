@@ -11,11 +11,11 @@ export class Effects {
     this.rng = scene.fxRng; // 화면 효과 전용 난수 (게임 흐름에 영향 없음)
     this.particleScale = 1;
     this.particles = new Pool(
-      () => ({ sprite: scene.add.image(0, 0, 'spark').setVisible(false).setDepth(30), x: 0, y: 0, vx: 0, vy: 0, life: 0, left: 0 }),
+      () => ({ sprite: scene.add.image(0, 0, 'spark').setVisible(false).setDepth(30).setBlendMode('ADD'), x: 0, y: 0, vx: 0, vy: 0, life: 0, left: 0 }),
       BALANCE.limits.particles, 120,
     );
     this.flashes = new Pool(
-      () => ({ sprite: scene.add.image(0, 0, 'spark').setVisible(false), life: 0, left: 0, alpha: 1, s0: 1, s1: 1, sx: 1, sy: 1 }),
+      () => ({ sprite: scene.add.image(0, 0, 'spark').setVisible(false).setBlendMode('ADD'), life: 0, left: 0, alpha: 1, s0: 1, s1: 1, sx: 1, sy: 1 }),
       60, 20,
     );
     // 피해 숫자는 미리 그려 둔 숫자 그림으로 (맞을 때마다 글자를 새로 그리면 느리다). 말로 된 알림만 글자로
@@ -47,6 +47,15 @@ export class Effects {
     f.sprite.setTexture(key).setPosition(x, y).setOrigin(opts.originX ?? 0.5, opts.originY ?? 0.5).setTint(opts.tint ?? 0xffffff)
       .setAlpha(f.alpha).setDepth(opts.depth ?? 29).setRotation(opts.rotation ?? 0).setVisible(true);
     f.sprite.setScale(f.s0 * f.sx, f.s0 * f.sy);
+  }
+
+  /** 쓰러진 요괴의 혼: 모습이 연보라 빛으로 부풀며 사라진다 (효과가 많을 때는 건너뜀) */
+  soul(e) {
+    if (this.flashes.count >= BALANCE.feel.soulMax) return;
+    const s = e.radius / e.def.radius;
+    this.flash(e.def.texture, e.x, e.y, {
+      life: BALANCE.feel.soulMs, tint: 0xb9a0ff, alpha: 0.9, scale: s, scaleTo: s * 1.5, scaleX: e.sprite.flipX ? -1 : 1, depth: 12,
+    });
   }
 
   burst(x, y, tint, count) {

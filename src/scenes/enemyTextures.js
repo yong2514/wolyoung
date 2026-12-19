@@ -1,128 +1,82 @@
-// 요괴 그림 (도형). 단계가 오를수록 크고 무섭게. 몸은 어두운 색, 눈만 붉게
-// (붉은·주황은 요괴 공격·예고에 쓰므로 몸에는 쓰지 않는다)
+import { paint, fill, line, oval, lin, rad, solid, inside, circle, demonEye, glow } from '../systems/paint.js';
+import { makeTypeTextures } from './enemyTypeTextures.js';
 
-function eyes(g, pts, r) {
-  g.fillStyle(0xff5a3c, 1);
-  for (const [x, y] of pts) g.fillCircle(x, y, r);
-}
+// 쫓아오는 요괴 5단계 그림. 단계가 오를수록 크고 무섭게. 몸은 어두운 색, 눈만 붉게
+// (붉은·주황은 요괴 공격·예고에 쓰므로 몸에는 쓰지 않는다). 특수 요괴는 enemyTypeTextures.js
 
-function spikes(g, cx, cy, r0, r1, n, color, offset = 0) {
-  g.fillStyle(color, 1);
-  for (let i = 0; i < n; i++) {
-    const a = offset + (i / n) * Math.PI * 2;
-    const w = Math.PI / n;
-    g.fillTriangle(
-      cx + Math.cos(a - w) * r0, cy + Math.sin(a - w) * r0,
-      cx + Math.cos(a) * r1, cy + Math.sin(a) * r1,
-      cx + Math.cos(a + w) * r0, cy + Math.sin(a + w) * r0,
-    );
-  }
-}
+export const EDGE = '#0d0a1c'; // 요괴 테두리 (어두운 바닥 위에서도 모양이 또렷하게 안쪽에 밝은 선)
 
-/** 특수 요괴 5종 + 예고·탄·정예 테두리 */
-function makeTypeTextures(tex) {
-  // 돌진귀: 짙은 남회색 쐐기 몸 + 앞뿔
-  tex('charger', 36, 32, (g) => {
-    g.fillStyle(0x4a5470, 1);
-    g.fillPoints([{ x: 2, y: 6 }, { x: 26, y: 2 }, { x: 34, y: 16 }, { x: 26, y: 30 }, { x: 2, y: 26 }], true);
-    g.fillStyle(0xd8d8e0, 1); g.fillTriangle(28, 12, 36, 16, 28, 20);
-    g.fillStyle(0x232838, 1); g.fillCircle(14, 16, 10);
-    eyes(g, [[18, 12], [18, 20]], 2.4);
-  });
-  // 원귀: 떠다니는 등불 (큰 외눈)
-  tex('ranged', 32, 34, (g) => {
-    g.fillStyle(0x5b3f7a, 1); g.fillEllipse(16, 15, 26, 24);
-    g.fillTriangle(8, 22, 16, 34, 24, 22);
-    g.fillStyle(0x1e1030, 1); g.fillCircle(16, 14, 8);
-    eyes(g, [[16, 14]], 4.5);
-  });
-  // 분열귀: 회녹색 물방울 (가운데 금)
-  tex('splitter', 36, 36, (g) => {
-    g.fillStyle(0x4f6b5a, 1); g.fillCircle(18, 19, 16);
-    g.fillStyle(0x26362c, 1); g.fillCircle(18, 20, 13);
-    g.lineStyle(2, 0x8fb8a0, 0.8); g.lineBetween(18, 5, 18, 33);
-    eyes(g, [[12, 18], [24, 18]], 2.5);
-  });
-  tex('splitling', 22, 22, (g) => {
-    g.fillStyle(0x4f6b5a, 1); g.fillCircle(11, 11, 10);
-    g.fillStyle(0x26362c, 1); g.fillCircle(11, 12, 8);
-    eyes(g, [[8, 10], [14, 10]], 1.8);
-  });
-  // 방패귀: 바위색 몸 + 앞쪽 은빛 방패 (방패는 그림 오른쪽 = 나를 보는 쪽, flipX로 돌아감)
-  tex('shield', 40, 36, (g) => {
-    g.fillStyle(0x5a5550, 1); g.fillCircle(17, 18, 15);
-    g.fillStyle(0x2a2724, 1); g.fillCircle(17, 19, 12);
-    eyes(g, [[13, 16], [21, 16]], 2.4);
-    g.fillStyle(0xc9cdd8, 1); g.fillRoundedRect(29, 2, 9, 32, 4);
-    g.lineStyle(2, 0x7d8292, 1); g.strokeRoundedRect(29, 2, 9, 32, 4);
-  });
-  // 폭귀: 짙은 몸 + 심지
-  tex('bomber', 30, 34, (g) => {
-    g.fillStyle(0x3a2a40, 1); g.fillCircle(15, 20, 13);
-    g.fillStyle(0x1a1020, 1); g.fillCircle(15, 21, 10);
-    g.lineStyle(2, 0xb8a890, 1); g.lineBetween(15, 7, 19, 1);
-    g.fillStyle(0xffd36a, 1); g.fillCircle(19, 2, 2);
-    eyes(g, [[11, 19], [19, 19]], 2.2);
-  });
-  // 예고선 (오른쪽으로 100, 흰색 → 주황/붉은으로 칠함)
-  tex('warnLine', 100, 8, (g) => {
-    g.fillStyle(0xffffff, 0.35); g.fillRect(0, 0, 100, 8);
-    g.fillStyle(0xffffff, 1); g.fillRect(0, 3, 100, 2);
-  });
-  // 요괴 탄 (붉은)
-  tex('ebullet', 16, 16, (g) => {
-    g.fillStyle(0xff5a3c, 0.4); g.fillCircle(8, 8, 8);
-    g.fillStyle(0xff9a6a, 1); g.fillCircle(8, 8, 5);
-  });
-  // 정예 테두리 (금빛, 반지름 20 기준)
-  tex('eliteGlow', 52, 52, (g) => {
-    g.lineStyle(3, 0xffd36a, 0.9); g.strokeCircle(26, 26, 23);
-    g.lineStyle(6, 0xffd36a, 0.25); g.strokeCircle(26, 26, 22);
-  });
-}
+export function makeEnemyTextures(scene) {
+  makeTypeTextures(scene);
 
-export function makeEnemyTextures(tex) {
-  makeTypeTextures(tex);
-  // 1 잡귀: 보라 동그라미
-  tex('jabgwi', 30, 30, (g) => {
-    g.fillStyle(0x7a3d8f, 1); g.fillCircle(15, 15, 14);
-    g.fillStyle(0x3d1f52, 1); g.fillCircle(15, 16, 12);
-    eyes(g, [[10, 13], [20, 13]], 2.5);
-  });
-  // 2 야귀: 청록, 뿔 두 개
-  tex('yagwi', 34, 36, (g) => {
-    g.fillStyle(0x3c8a8c, 1);
-    g.fillTriangle(6, 14, 9, 0, 14, 10);
-    g.fillTriangle(20, 10, 25, 0, 28, 14);
-    g.fillCircle(17, 21, 14);
-    g.fillStyle(0x17403f, 1); g.fillCircle(17, 22, 12);
-    eyes(g, [[12, 20], [22, 20]], 2.8);
-  });
-  // 3 흉귀: 올리브, 가시 테두리, 눈 세 개
-  tex('hyunggwi', 40, 40, (g) => {
-    spikes(g, 20, 20, 13, 19, 10, 0x6d7330);
-    g.fillStyle(0x6d7330, 1); g.fillCircle(20, 20, 15);
-    g.fillStyle(0x2e3115, 1); g.fillCircle(20, 21, 13);
-    eyes(g, [[13, 18], [27, 18], [20, 13]], 2.6);
-  });
-  // 4 악귀: 짙은 남보라, 굽은 뿔, 송곳니
-  tex('akgwi', 46, 46, (g) => {
-    g.fillStyle(0xc9c2d8, 1);
-    g.fillTriangle(6, 18, 2, 2, 14, 12);
-    g.fillTriangle(40, 18, 44, 2, 32, 12);
-    g.fillStyle(0x4b3a8a, 1); g.fillCircle(23, 25, 18);
-    g.fillStyle(0x1c1440, 1); g.fillCircle(23, 26, 15);
-    eyes(g, [[16, 22], [30, 22]], 3.4);
-    g.fillStyle(0xeeeeee, 1);
-    g.fillTriangle(17, 31, 20, 31, 18.5, 36);
-    g.fillTriangle(26, 31, 29, 31, 27.5, 36);
-  });
-  // 5 혈귀: 짙은 자홍, 왕관 가시, 눈 네 개
-  tex('hyeolgwi', 52, 52, (g) => {
-    spikes(g, 26, 28, 16, 25, 5, 0xe0d6ff, -Math.PI / 2 - 0.6);
-    g.fillStyle(0x7a1f63, 1); g.fillCircle(26, 28, 21);
-    g.fillStyle(0x2c0a26, 1); g.fillCircle(26, 29, 18);
-    eyes(g, [[18, 24], [34, 24], [21, 32], [31, 32]], 3);
-    g.lineStyle(2, 0xe0d6ff, 0.6); g.strokeCircle(26, 28, 21);
-  });
+  // 1 잡귀: 보라 도깨비불. 머리끝이 불꽃처럼 휘고 아래는 너덜너덜한 천
+  paint(scene, 'jabgwi', 30, 30, (c) => {
+    const d = 'M14 1 C18 2 18 5 17 6.5 C24 7.5 28.5 13 28 19 C28 24 27 27 25.5 29 C24 26 22.5 26 21 29 C19 26 17.5 26 15.5 29.4 C14 26 12 26 10 29 C8.6 26 6.6 26 4.6 28.6 C2.6 26 2 22 2 18 C2 12 6 8 11.5 6.5 C14 5.5 15 3.5 14 1 Z';
+    solid(c, d, ['#c88be0', '#7d3f97', '#34184a'], 15, 16, 14, 'rgba(236,196,255,.6)');
+    fill(c, 'M6 17 C6 11.5 11 10 15 10 C19 10 24 11.5 24 17 C24 21.5 20 23.5 15 23.5 C10 23.5 6 21.5 6 17 Z', rad(c, 15, 17, 10, ['#0f0718', '#2b1240']));
+    demonEye(c, 10.8, 16, 2.5, 0.35); demonEye(c, 19.2, 16, 2.5, -0.35);
+    line(c, 'M12 20.6 L13.5 19.8 L15 20.8 L16.5 19.8 L18 20.6', '#e8d4ff', 0.8);
+  }, EDGE);
+
+  // 2 야귀: 청록 들짐승. 뾰족한 귀, 갈기, 꼬리
+  paint(scene, 'yagwi', 34, 36, (c) => {
+    fill(c, 'M27 28 C34 27 33 19 30 16 C34 22 30 24 26 24 Z', '#2c6a6c'); // 꼬리
+    const d = 'M5 1 C10 3 12.5 6 13.5 9.5 C16 8.6 19 8.6 21 9.5 C22 6 24.5 3 29.5 1 C30.5 6 29.5 10 28 13 C31.5 17 32 23 29.5 27.5 L31 32 L26.5 31 L25.5 35 L21.5 32.5 L17 35.4 L12.5 32.5 L8.5 35 L7.5 31 L3 32 L4.5 27.5 C2 23 2.5 17 6 13 C4.5 10 4 6 5 1 Z';
+    solid(c, d, ['#8fe0d8', '#357f82', '#0f3436'], 17, 20, 15, 'rgba(190,255,246,.6)');
+    fill(c, 'M7 5 C9.5 6.5 10.6 8.5 11 11 L8.4 12.4 C7 10 6.6 7.6 7 5 Z M27.4 5 C25 6.5 23.9 8.5 23.5 11 L26 12.4 C27.4 10 27.8 7.6 27.4 5 Z', '#0d2a2c');
+    fill(c, 'M7.5 20 C8.5 14.5 13 15.5 17 18 C21 15.5 25.5 14.5 26.5 20 C26 26.5 21.5 29.5 17 29.5 C12.5 29.5 8 26.5 7.5 20 Z', rad(c, 17, 23, 11, ['#061718', '#123a3b']));
+    demonEye(c, 12, 20.5, 2.8, 0.45); demonEye(c, 22, 20.5, 2.8, -0.45);
+    fill(c, 'M12.5 25.6 L14.2 28.6 L15.6 26 L17 28.2 L18.4 26 L19.8 28.6 L21.5 25.6 Z', '#e8fffb');
+  }, EDGE);
+
+  // 3 흉귀: 올리브빛 등껍질 괴수. 등에 가시, 눈 세 개
+  paint(scene, 'hyunggwi', 40, 40, (c) => {
+    for (let i = 0; i < 9; i++) { // 뿔 가시
+      const a = Math.PI * (1.02 + i * 0.12);
+      const [x, y] = [20 + Math.cos(a) * 12, 21 + Math.sin(a) * 12];
+      const [tx, ty] = [20 + Math.cos(a) * (i % 2 ? 19.4 : 16.8), 21 + Math.sin(a) * (i % 2 ? 19.4 : 17.5)];
+      const [nx, ny] = [-Math.sin(a) * 3, Math.cos(a) * 3];
+      fill(c, `M${x + nx} ${y + ny} L${tx} ${ty} L${x - nx} ${y - ny} Z`, lin(c, x, y, tx, ty, ['#5a6028', '#eef0bc']));
+    }
+    for (const [x, d] of [[8, -1], [32, 1]]) fill(c, `M${x - 4} 28 L${x + d * 5} 36 L${x + d} 35 L${x} 39 L${x - d * 3} 35 L${x - d * 5} 37 Z`, '#4a5020'); // 발톱
+    const d = 'M20 6 C29 6 36 13 36 22 C36 31 29 36.5 20 36.5 C11 36.5 4 31 4 22 C4 13 11 6 20 6 Z';
+    solid(c, d, ['#cdd47c', '#6f7634', '#262a0e'], 20, 21, 16, 'rgba(246,255,180,.5)');
+    line(c, 'M12 9 C14 13 14 14 12 17 M28 9 C26 13 26 14 28 17 M20 6.5 L20 10', 'rgba(30,34,8,.7)', 1.4); // 껍질 금
+    fill(c, 'M7.5 22 C9 15.5 15 18 20 18 C25 18 31 15.5 32.5 22 C32 29.5 26 33 20 33 C14 33 8 29.5 7.5 22 Z', rad(c, 20, 25, 14, ['#0c0e04', '#2b3010']));
+    demonEye(c, 13.2, 22.5, 2.8, 0.4); demonEye(c, 26.8, 22.5, 2.8, -0.4); demonEye(c, 20, 13.6, 2.4);
+    fill(c, 'M13 28 L15 31.6 L17 28.4 L20 31 L23 28.4 L25 31.6 L27 28 C23 29 17 29 13 28 Z', '#f4f6dc');
+  }, EDGE);
+
+  // 4 악귀: 남보라 나찰. 굽은 뿔, 갈기, 송곳니
+  paint(scene, 'akgwi', 46, 46, (c) => {
+    fill(c, 'M23 9 C33 8 41 14 43 24 L45.4 30 L41.5 30.5 L43 37 L37.5 36 L36 43 L30.5 40.5 L23 45.6 L15.5 40.5 L10 43 L8.5 36 L3 37 L4.5 30.5 L0.6 30 L3 24 C5 14 13 8 23 9 Z', lin(c, 6, 8, 40, 44, ['#6a52c0', '#33246c', '#150d34'])); // 갈기
+    for (const f of [1, -1]) { // 뿔
+      c.save(); if (f < 0) { c.translate(46, 0); c.scale(-1, 1); }
+      fill(c, 'M15 14 C9 14 4 10 3.6 1 C6 5 10 6 17 8.5 Z', lin(c, 3, 1, 16, 13, ['#ffffff', '#c9c2e2', '#6a6090']));
+      line(c, 'M7 7.4 L6 10.4 M10.4 8.4 L9.6 12.4', 'rgba(80,70,120,.8)', 0.9);
+      c.restore();
+    }
+    solid(c, 'M23 10.5 C32.5 10.5 38.5 17 38.5 26 C38.5 35 32 41 23 41 C14 41 7.5 35 7.5 26 C7.5 17 13.5 10.5 23 10.5 Z', ['#a892f4', '#4f3d94', '#180f3c'], 23, 25, 16, 'rgba(214,200,255,.55)');
+    fill(c, 'M10.5 24 C13 18 18 22 23 25 C28 22 33 18 35.5 24 C35.6 33 30 38 23 38 C16 38 10.4 33 10.5 24 Z', rad(c, 23, 29, 15, ['#05030e', '#1d1446']));
+    demonEye(c, 16, 25.4, 3.4, 0.45); demonEye(c, 30, 25.4, 3.4, -0.45);
+    line(c, 'M15 32.4 C19 34.6 27 34.6 31 32.4', '#7a68c0', 1.2);
+    fill(c, 'M16.4 32.8 L18.6 39 L20.6 33.9 Z M25.4 33.9 L27.4 39 L29.6 32.8 Z', '#ffffff');
+    line(c, 'M20 15 L23 19 L26 15', '#c9b8ff', 1.3); // 이마 무늬
+  }, EDGE);
+
+  // 5 혈귀: 짙은 자홍 귀왕. 뼈 왕관, 너울거리는 옷, 눈 네 개
+  paint(scene, 'hyeolgwi', 52, 52, (c) => {
+    fill(c, 'M26 12 C40 12 48 22 49 34 L51 46 L45 43 L43 51 L36 46 L31 51.6 L26 47 L21 51.6 L16 46 L9 51 L7 43 L1 46 L3 34 C4 22 12 12 26 12 Z', lin(c, 8, 12, 44, 50, ['#8a2a78', '#4a1040', '#1c0418']));
+    line(c, 'M9 30 C8 37 8 40 9 46 M43 30 C44 37 44 40 43 46 M17 42 L16 45 M35 42 L36 45', 'rgba(236,150,220,.5)', 1.2);
+    for (const [x, y, t, h] of [[13, 15, 8, 4], [19.5, 12, 17, 0.8], [26, 11, 26, -1], [32.5, 12, 35, 0.8], [39, 15, 44, 4]]) { // 뼈 왕관
+      fill(c, `M${x - 3.4} ${y + 4} L${t} ${Math.max(0.5, h)} L${x + 3.4} ${y + 4} Z`, lin(c, 0, 0, 0, 18, ['#ffffff', '#d8ccf4', '#7c6a9e']));
+    }
+    solid(c, circle(26, 28, 17.5), ['#e07ccc', '#8a2470', '#2c0626'], 26, 27, 18, 'rgba(255,190,240,.55)');
+    fill(c, 'M11 18.5 C18 15 34 15 41 18.5 L40 22 C33 19 19 19 12 22 Z', lin(c, 11, 0, 41, 0, ['#efe6ff', '#b4a4da', '#6a5a90']));
+    fill(c, 'M12 28 C14 21.5 20 24 26 26.5 C32 24 38 21.5 40 28 C40 37 34 42.5 26 42.5 C18 42.5 12 37 12 28 Z', rad(c, 26, 32, 17, ['#080006', '#320a2c']));
+    demonEye(c, 18.4, 28, 3.4, 0.45); demonEye(c, 33.6, 28, 3.4, -0.45);
+    demonEye(c, 22, 33.6, 2.1, 0.3); demonEye(c, 30, 33.6, 2.1, -0.3);
+    fill(c, 'M18 37 L20.4 41 L22.6 37.9 L26 41.4 L29.4 37.9 L31.6 41 L34 37 C29 38.4 23 38.4 18 37 Z', '#f6ecff');
+    glow(c, 26, 20, 4, '224,180,255', 0.9);
+  }, EDGE);
 }

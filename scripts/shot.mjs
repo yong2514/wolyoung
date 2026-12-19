@@ -4,13 +4,14 @@ import { preview } from 'vite';
 import { chromium } from 'playwright';
 
 const [out, query = '', wait = '3000'] = process.argv.slice(2);
-const server = await preview({ preview: { port: 4181, host: '127.0.0.1', strictPort: true } });
+const PORT = Number(process.env.PORT ?? 4181); // 여러 장을 동시에 찍을 때는 다르게
+const server = await preview({ preview: { port: PORT, host: '127.0.0.1', strictPort: true } });
 const browser = await chromium.launch();
 try {
-  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
   page.on('pageerror', (e) => console.error('페이지 오류:', e.message));
   page.on('console', (m) => { if (m.text().startsWith('[확인]')) console.log(m.text()); }); // 게임 안 코드의 console.log('[확인] …')
-  await page.goto(`http://127.0.0.1:4181/wolyoung/${query}`);
+  await page.goto(`http://127.0.0.1:${PORT}/wolyoung/${query}`);
   // 4번째 값: 사진 찍기 1초 전에 게임 안에서 실행할 코드 (예: "S.leveling.pending=1", S = 게임 장면)
   const js = process.argv[5];
   if (js) {

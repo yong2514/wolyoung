@@ -6,11 +6,15 @@ import { sfx } from '../systems/audio.js';
 /** 밤하늘 배경 + 달 (칸이 많은 화면은 달 없이) */
 export function menuBackground(scene, moon = true) {
   sfx.music.set('menu');
-  scene.add.rectangle(0, 0, W, H, 0x0b0f26).setOrigin(0);
+  scene.add.image(0, 0, moon ? 'menuMoon' : 'menuPlain').setOrigin(0);
   if (!moon) return;
-  for (let r = 120; r > 40; r -= 10) scene.add.circle(W * 0.72, H * 0.16, r, 0xb9a6e8, 0.025);
-  scene.add.circle(W * 0.72, H * 0.16, 40, 0xeef0ff, 0.95);
-  scene.add.circle(W * 0.72 + 14, H * 0.16 - 8, 36, 0x0b0f26, 0.9); // 초승달
+  for (let i = 0; i < 12; i++) { // 천천히 떠오르는 반딧불
+    const x = ((i * 97) % W) + 8;
+    const y = H * (0.45 + ((i * 37) % 50) / 100);
+    const dot = scene.add.image(x, y, 'spark').setTint(i % 3 ? 0xc9b8ff : 0xffe7a8).setScale(0.35 + (i % 4) * 0.12).setAlpha(0).setBlendMode('ADD');
+    scene.tweens.add({ targets: dot, alpha: 0.75, duration: 1400 + i * 130, yoyo: true, repeat: -1, delay: i * 260, ease: 'Sine.easeInOut' });
+    scene.tweens.add({ targets: dot, x: x + (i % 2 ? 26 : -26), y: y - 70, duration: 6000 + i * 500, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+  }
 }
 
 /** 글자 하나 (ox: 가로 기준 0·0.5·1) */

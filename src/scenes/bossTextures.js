@@ -1,43 +1,86 @@
-// 보스 그림 (도형). 몸은 어두운 색, 눈만 붉게, 장식은 금빛
+import { paint, fill, line, oval, lin, rad, solid, inside, circle, demonEye, glow } from '../systems/paint.js';
 
-function eye(g, x, y, r) {
-  g.fillStyle(0xff5a3c, 1); g.fillCircle(x, y, r);
-  g.fillStyle(0xffd0b0, 1); g.fillCircle(x - r * 0.3, y - r * 0.3, r * 0.3);
+// 보스 그림. 몸은 어두운 색, 눈만 붉게, 장식은 금빛
+const EDGE = '#0a0716';
+const GOLD = ['#fff3c0', '#e0aa48', '#7c5218'];
+
+/** 좌우 대칭으로 한 번 더 그리기 (w = 그림 너비) */
+function both(c, w, draw) {
+  draw(c, 1);
+  c.save(); c.translate(w, 0); c.scale(-1, 1); draw(c, -1); c.restore();
 }
 
-export function makeBossTextures(tex) {
-  // 요장: 갑옷을 입은 뿔 달린 장수 (76×76)
-  tex('yojang', 76, 76, (g) => {
-    g.fillStyle(0xc9c2d8, 1); // 큰 뿔
-    g.fillTriangle(12, 26, 2, 0, 24, 16);
-    g.fillTriangle(64, 26, 74, 0, 52, 16);
-    g.fillStyle(0x3b2f5c, 1); g.fillCircle(38, 42, 32);        // 몸
-    g.fillStyle(0x5a4a86, 1); g.fillRect(14, 46, 48, 20);      // 갑옷
-    g.lineStyle(2, 0xffd36a, 0.9); g.strokeRect(14, 46, 48, 20);
-    g.lineBetween(38, 46, 38, 66);
-    g.fillStyle(0x1a1230, 1); g.fillCircle(38, 32, 18);        // 얼굴 그림자
-    eye(g, 30, 30, 4.5); eye(g, 46, 30, 4.5);
-    g.fillStyle(0xeeeeee, 1);                                  // 송곳니
-    g.fillTriangle(31, 40, 35, 40, 33, 47);
-    g.fillTriangle(41, 40, 45, 40, 43, 47);
-  });
+export function makeBossTextures(scene) {
+  // 요장: 뿔 투구와 갑옷을 걸친 요괴 장수 (76×76)
+  paint(scene, 'yojang', 76, 76, (c) => {
+    fill(c, 'M38 22 C56 22 66 32 69 48 L75 70 L66 66 L61 75 L51 69 L38 75 L25 69 L15 75 L10 66 L1 70 L7 48 C10 32 20 22 38 22 Z', lin(c, 10, 22, 66, 74, ['#54407e', '#2c1f4c', '#110a22'])); // 찢긴 망토
+    both(c, 76, () => {
+      fill(c, 'M25 22 C13 22 4 14 3 1 C8 9 16 11 29 13 Z', lin(c, 4, 2, 26, 20, ['#ffffff', '#cbc3e0', '#665a86'])); // 큰 뿔
+      line(c, 'M9 11 L7.6 15 M14 13 L12.6 17.6 M19 14.4 L18 19.6', 'rgba(70,58,104,.8)', 1.2);
+      fill(c, 'M4 41 C5 33 14 30 23 35 L22 47 C15 51 7 50 4 41 Z', lin(c, 4, 32, 22, 50, ['#a794e0', '#54428a', '#22173e'])); // 어깨 갑옷
+      line(c, 'M4.6 42 C8 49 15 49.6 22 46', '#e0aa48', 1.8);
+      line(c, 'M7 38 C11 34 17 34 22.4 37', '#e8ddff', 1.1);
+      oval(c, 12, 41, 2, 2, rad(c, 11.4, 40.4, 2.4, GOLD));
+    });
+    const armor = 'M19 43 C30 48 46 48 57 43 L59 62 C51 70 25 70 17 62 Z';
+    fill(c, armor, lin(c, 18, 44, 58, 68, ['#8d79c8', '#4b3a7e', '#20163a']));
+    inside(c, armor, () => { // 비늘 갑옷
+      for (let r = 0; r < 4; r++) for (let i = -1; i < 9; i++) line(c, `M${15 + i * 6 + (r % 2) * 3} ${49 + r * 5.4} c1 4 5 4 6 0`, 'rgba(214,200,255,.5)', 1);
+    });
+    line(c, armor, '#e0aa48', 1.8);
+    solid(c, circle(38, 55, 5.6), GOLD, 38, 55, 5.6);
+    fill(c, 'M38 51 L41 55 L38 59 L35 55 Z', '#5a2c7a');
+    // 투구와 얼굴
+    solid(c, 'M38 9 C50 9 57 17 57 29 L54 42 C48 48 28 48 22 42 L19 29 C19 17 26 9 38 9 Z', ['#8f7cc8', '#43336f', '#181030'], 38, 25, 20, 'rgba(226,214,255,.6)');
+    fill(c, 'M23.4 29 C27 23 34 27 38 30 C42 27 49 23 52.6 29 C52.4 40 46 44.6 38 44.6 C30 44.6 23.6 40 23.4 29 Z', rad(c, 38, 34, 17, ['#040208', '#1a1030']));
+    fill(c, 'M38 6 L43 15 L38 25 L33 15 Z', lin(c, 33, 6, 43, 25, GOLD));
+    line(c, 'M22 26 C28 18 34 20 38 25 C42 20 48 18 54 26', '#e0aa48', 2);
+    demonEye(c, 30.4, 32, 4.3, 0.42); demonEye(c, 45.6, 32, 4.3, -0.42);
+    line(c, 'M29 40 C34 42 42 42 47 40', '#6d5aa6', 1.2);
+    both(c, 76, () => fill(c, 'M30.4 40.4 L33 33.6 L35.4 41.6 Z', '#ffffff')); // 위로 솟은 송곳니
+  }, EDGE, 1.4);
 
   // 요황: 왕관을 쓴 거대한 요괴 왕 (110×110)
-  tex('yohwang', 110, 110, (g) => {
-    g.fillStyle(0x2a1a3e, 1); // 망토
-    g.fillPoints([{ x: 8, y: 50 }, { x: 102, y: 50 }, { x: 108, y: 108 }, { x: 2, y: 108 }], true);
-    g.fillStyle(0x4a2a6a, 1); g.fillCircle(55, 58, 44);       // 몸
-    g.lineStyle(3, 0xffd36a, 0.8); g.strokeCircle(55, 58, 44);
-    g.fillStyle(0x160c26, 1); g.fillCircle(55, 52, 28);       // 얼굴
-    g.fillStyle(0xffd36a, 1);                                 // 왕관
-    g.fillPoints([
-      { x: 28, y: 26 }, { x: 34, y: 4 }, { x: 44, y: 18 }, { x: 55, y: 0 }, { x: 66, y: 18 },
-      { x: 76, y: 4 }, { x: 82, y: 26 },
-    ], true);
-    g.fillStyle(0xff5a3c, 1); g.fillCircle(55, 16, 4);        // 왕관 보석
-    eye(g, 43, 50, 6); eye(g, 67, 50, 6); eye(g, 55, 38, 4);  // 눈 셋
-    g.fillStyle(0xeeeeee, 1);                                 // 입과 이빨
-    for (let i = 0; i < 5; i++) g.fillTriangle(41 + i * 6, 64, 47 + i * 6, 64, 44 + i * 6, 71);
-    g.lineStyle(2, 0xff5a3c, 0.8); g.lineBetween(40, 64, 71, 64);
-  });
+  paint(scene, 'yohwang', 110, 110, (c) => {
+    fill(c, 'M55 30 C80 30 96 46 100 70 L109 104 L97 98 L90 109 L77 101 L67 109 L55 102 L43 109 L33 101 L20 109 L13 98 L1 104 L10 70 C14 46 30 30 55 30 Z', lin(c, 14, 30, 96, 108, ['#5c3a8c', '#2c1650', '#0c0418'])); // 망토
+    line(c, 'M18 66 C14 80 13 90 14 97 M30 74 C27 86 28 94 33 100 M80 74 C83 86 82 94 77 100 M92 66 C96 80 97 90 96 97', 'rgba(190,150,255,.35)', 1.8);
+    both(c, 110, () => {
+      fill(c, 'M8 56 C2 44 8 34 18 30 C15 38 20 42 34 40 L30 62 C20 66 12 64 8 56 Z', lin(c, 6, 32, 32, 62, ['#c4a2f0', '#5f3c94', '#22103c'])); // 뾰족한 어깨
+      line(c, 'M9 56 C14 63 22 64 30 61', '#e0aa48', 2.2);
+      line(c, 'M14 46 C19 49 25 48.6 31 46.6 M11.6 51.6 C17 55.6 24 55.6 30.4 53', 'rgba(255,214,130,.6)', 1.3);
+    });
+    const robe = 'M30 60 C44 70 66 70 80 60 L84 92 C72 101 38 101 26 92 Z';
+    fill(c, robe, lin(c, 28, 62, 82, 98, ['#7a4cae', '#42236a', '#180a2c']));
+    inside(c, robe, () => {
+      fill(c, 'M50 60 L60 60 L63 104 L47 104 Z', lin(c, 47, 0, 63, 0, ['#8f64c8', '#4f2c80']));
+      for (let i = 0; i < 3; i++) line(c, `M50 ${75 + i * 8} C53 ${71 + i * 8} 57 ${79 + i * 8} 60 ${75 + i * 8}`, '#e0aa48', 1.4); // 구름 무늬
+    });
+    line(c, robe, '#e0aa48', 2);
+    for (let i = 0; i < 9; i++) { // 뼈구슬 목걸이
+      const a = Math.PI * (0.14 + i * 0.09);
+      oval(c, 55 + Math.cos(a) * 27, 56 + Math.sin(a) * 21, 2.7, 2.7, rad(c, 54.4 + Math.cos(a) * 27, 55 + Math.sin(a) * 21, 3.2, ['#ffffff', '#cdbfe6', '#6f5e92']));
+    }
+    // 얼굴
+    solid(c, 'M55 20 C73 20 84 32 84 50 C84 60 78 70 68 74 L55 79 L42 74 C32 70 26 60 26 50 C26 32 37 20 55 20 Z', ['#b48be6', '#5a3488', '#1b0b30'], 55, 46, 30, 'rgba(236,210,255,.6)');
+    fill(c, 'M31 47 C37 36 48 43 55 48 C62 43 73 36 79 47 C79 63 68 72 55 74.6 C42 72 31 63 31 47 Z', rad(c, 55, 56, 26, ['#030106', '#1e0c34']));
+    both(c, 110, () => { // 뺨 무늬·귀
+      fill(c, 'M27 44 L15 34 L24 56 Z', lin(c, 15, 34, 28, 54, ['#a27ad8', '#341c56']));
+      line(c, 'M33 60 C36 64 39 66 43 67.6', 'rgba(190,140,255,.8)', 1.6);
+    });
+    // 왕관
+    const crown = 'M27 29 L24 8 L36 18 L42 4 L48 16 L55 0.6 L62 16 L68 4 L74 18 L86 8 L83 29 C70 23 40 23 27 29 Z';
+    fill(c, crown, lin(c, 26, 2, 84, 30, GOLD));
+    inside(c, crown, () => { c.translate(1, 1.4); line(c, crown, 'rgba(255,255,255,.8)', 1.3); });
+    line(c, 'M28.6 26.6 C42 20.6 68 20.6 81.4 26.6', '#7c5218', 1.4);
+    for (const [x, y] of [[36, 21.4], [74, 21.4]]) oval(c, x, y, 2.2, 2.2, rad(c, x - 0.7, y - 0.7, 2.6, ['#ffffff', '#b48cff', '#4b2494']));
+    glow(c, 55, 15.6, 8, '200,150,255', 0.8);
+    fill(c, 'M55 8.6 L59.4 15.6 L55 22.4 L50.6 15.6 Z', lin(c, 51, 9, 59, 22, ['#ffffff', '#b48cff', '#4b2494']));
+    // 눈 셋
+    demonEye(c, 42.4, 50.6, 5.6, 0.42); demonEye(c, 67.6, 50.6, 5.6, -0.42);
+    glow(c, 55, 37, 8, '255,70,40', 0.7);
+    oval(c, 55, 37, 2.8, 5, '#ff5a3c'); oval(c, 55, 37, 1.3, 2.9, '#ffd9b0');
+    // 입과 이빨
+    fill(c, 'M41 61 C48 65 62 65 69 61 C67 69 62 72 55 72.6 C48 72 43 69 41 61 Z', '#4a0c14');
+    fill(c, 'M42.4 61.6 L44.6 68.4 L47.4 63.4 L50 66 L52.4 64.2 L55 67 L57.6 64.2 L60 66 L62.6 63.4 L65.4 68.4 L67.6 61.6 C61 65 49 65 42.4 61.6 Z', '#ffffff');
+  }, EDGE, 1.4);
 }

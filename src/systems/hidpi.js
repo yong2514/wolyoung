@@ -30,14 +30,10 @@ export function followInBounds(cam, target, x0, y0, width, height) {
 export const pointerX = (p) => p.x / R;
 export const pointerY = (p) => p.y / R;
 
-/** 도형 그림을 R배로 크게 그리고, 크기는 원래(w×h)인 것처럼 쓰게 한다 */
-export function makeTexture(g, key, w, h, draw) {
-  g.clear();
-  g.setScale(R);
-  draw(g);
-  g.generateTexture(key, Math.ceil(w * R), Math.ceil(h * R));
+/** R배로 그린 그림을 w×h 크기인 것처럼 쓰게 한다 */
+export function fitFrame(scene, key, w, h) {
   if (R === 1) return;
-  const f = g.scene.textures.getFrame(key); // 그림에서 읽는 자리(u, v)는 그대로 두고 보이는 크기만 줄인다
+  const f = scene.textures.getFrame(key); // 그림에서 읽는 자리(u, v)는 그대로 두고 보이는 크기만 줄인다
   f.width = f.cutWidth = w;
   f.height = f.cutHeight = h;
   f.halfWidth = f.centerX = Math.floor(w / 2);

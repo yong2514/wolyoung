@@ -5,6 +5,7 @@ export function makeButton(scene, x, y, w, h, label, onClick, opts = {}) {
   const depth = opts.depth ?? 310;
   const bg = scene.add.rectangle(x, y, w, h, opts.fill ?? 0x2a3370, 1)
     .setStrokeStyle(2, 0xb9a6e8, 0.9).setScrollFactor(0).setDepth(depth);
+  const gloss = scene.add.image(x, y, 'btnGloss').setDisplaySize(w - 4, h - 4).setScrollFactor(0).setDepth(depth); // 위는 밝고 아래는 어두운 입체감
   const text = scene.add.text(x, y, label, {
     fontFamily: FONT, fontSize: opts.fontSize ?? '24px', fontStyle: 'bold', color: '#dfe4f2',
   }).setOrigin(0.5).setScrollFactor(0).setDepth(depth + 1);
@@ -26,5 +27,5 @@ export function makeButton(scene, x, y, w, h, label, onClick, opts = {}) {
     onClick();
   });
 
-  return { bg, text, destroy() { bg.destroy(); text.destroy(); } };
+  return { bg, text, destroy() { bg.destroy(); gloss.destroy(); text.destroy(); } };
 }

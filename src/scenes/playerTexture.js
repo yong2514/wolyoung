@@ -1,98 +1,92 @@
-// 주인공 "월영" 그림 (도형): 여자 도사. 올림머리 + 은비녀, 발목까지 늘어지는 흰 도포, 연보라 허리띠·넓은 소매, 등에 멘 검.
+import { paint, fill, line, oval, lin, rad, inside } from '../systems/paint.js';
+
+// 주인공 "월영" 그림: 여자 도사. 올림머리 + 은비녀, 발목까지 늘어지는 흰 도포, 연보라 허리띠·넓은 소매, 등에 멘 검.
 // 48×64, 오른쪽을 보는 모습 (왼쪽으로 갈 때는 flipX). 기준점은 몸 가운데 (player.js setOrigin)
 // 그림 이름: player (서 있음), player_w0 ~ player_w3 (걷기 4장: 왼발 듦 → 모음 → 오른발 듦 → 모음)
 
-const HAIR = 0x1f1a33;
-const HAIR_LIGHT = 0x3a3156;
-const SKIN = 0xf6dcc8;
-const ROBE = 0xeef1fa;
-const ROBE_SHADE = 0xc9cfe4;
-const LILAC = 0xb9a6e8;
-const LILAC_DARK = 0x8a73c9;
-const SILVER = 0xdfe4f2;
-const LEG = 0xb8bfdc;   // 바지 (밝은 은회색: 남색 바닥에서 잘 보이게)
-const SHOE = 0x7a62c4;  // 신발 (보라)
-
+const HAIR = ['#5a4a86', '#2c2348', '#161028'];
+const ROBE = ['#ffffff', '#e6eaf8', '#a9b2d6'];
 export const WALK_FRAMES = 4;
 
-/** step: -1 왼발 듦 · 0 모음 · 1 오른발 듦, sway: 도포 밑단 흔들림(px) */
-function drawPlayer(g, step, sway) {
-  // 등에 멘 검 (오른쪽 어깨 위로 칼자루)
-  g.lineStyle(3, 0x9aa6c8, 1); g.lineBetween(40, 16, 14, 46);
-  g.fillStyle(LILAC_DARK, 1);
-  g.fillPoints([{ x: 40, y: 10 }, { x: 45, y: 13 }, { x: 42, y: 19 }, { x: 37, y: 16 }], true); // 칼자루
-  g.lineStyle(2, SILVER, 1); g.lineBetween(35, 19, 42, 23); // 코등이
+/** step: -1 왼발 듦 · 0 모음 · 1 오른발 듦, sway: 도포 밑단·머리·끈 흔들림(px) */
+function drawPlayer(c, step, sway) {
+  const s = sway;
+  // 등에 멘 검
+  line(c, 'M37 18 L12 47', '#4a4580', 4.2);
+  line(c, 'M36.5 17.6 L12.5 45.6', '#8f86d0', 1.4);
+  line(c, 'M38 16.5 L43 10.5', '#6a54b0', 3.4);
+  line(c, 'M34.5 15.5 L40.5 20.5', '#eef2ff', 2.2);
+  oval(c, 43.6, 9.8, 1.9, 1.9, '#d9c8ff');
 
-  // 뒤로 늘어진 긴 머리
-  g.fillStyle(HAIR, 1);
-  g.fillEllipse(23, 28, 24, 32);
+  // 뒤로 늘어진 긴 머리 (끝이 바람에 날림)
+  fill(c, `M13 16 C7 28 ${9 - s} 38 ${9 - s * 1.6} 48 C${13 - s} 45 ${15 - s} 47 ${17 - s} 50 C20 46 26 46 ${31 - s} 49 C${35 - s} 40 38 28 35 16 Z`,
+    lin(c, 10, 16, 34, 48, HAIR));
+  line(c, `M15 24 C12 32 ${13 - s} 38 ${12 - s} 45`, 'rgba(150,130,210,.55)', 1);
 
-  // 다리 (도포 아래로 보임): 든 발은 위로 4px
-  const legs = [[19, step < 0 ? -5 : 0], [29, step > 0 ? -5 : 0]];
-  for (const [x, up] of legs) {
-    g.fillStyle(LEG, 1); g.fillRect(x - 2.5, 50 + up, 5, 9);
-    g.fillStyle(SHOE, 1); g.fillEllipse(x + 0.5, 60 + up, 8, 5);
+  // 다리 (도포 아래로 보임): 든 발은 위로
+  for (const [x, up] of [[19.5, step < 0 ? -5 : 0], [28.5, step > 0 ? -5 : 0]]) {
+    line(c, `M${x} ${50 + up} L${x} ${58 + up}`, '#b8bfdc', 4.6);
+    fill(c, `M${x - 3} ${58 + up} C${x - 3} ${56 + up} ${x + 2} ${56 + up} ${x + 3} ${58.5 + up} C${x + 6} ${59.5 + up} ${x + 5.5} ${62.5 + up} ${x + 3.5} ${62.5 + up} L${x - 2.6} ${62.5 + up} Z`,
+      lin(c, 0, 56 + up, 0, 63 + up, ['#9d84e6', '#5a429c']));
   }
 
-  // 발목까지 늘어지는 도포 (밑단이 걸음에 맞춰 흔들림)
-  const hem = 54;
-  g.fillStyle(ROBE, 1);
-  g.fillPoints([
-    { x: 16, y: 29 }, { x: 32, y: 29 },
-    { x: 38 + sway, y: hem }, { x: 24 + sway * 0.5, y: hem + 1 }, { x: 10 + sway, y: hem },
-  ], true);
-  g.fillStyle(ROBE_SHADE, 1); // 오른쪽 주름 그림자
-  g.fillPoints([{ x: 27, y: 41 }, { x: 33, y: 41 }, { x: 38 + sway, y: hem }, { x: 29 + sway, y: hem + 1 }], true);
-  g.lineStyle(1, ROBE_SHADE, 1); g.lineBetween(22, 42, 20 + sway, hem); // 왼쪽 주름 선
-  g.lineStyle(2, LILAC, 1); // 밑단 테두리
-  g.lineBetween(10 + sway, hem, 24 + sway * 0.5, hem + 1);
-  g.lineBetween(24 + sway * 0.5, hem + 1, 38 + sway, hem);
+  // 발목까지 늘어지는 도포 (밑단이 물결치고 걸음에 흔들림)
+  const robe = `M17 28 C14 36 ${12 + s * 0.5} 46 ${8.5 + s} 54 C${13 + s} 56.5 ${17 + s} 53.5 ${21 + s * 0.8} 56 C${25 + s} 57.5 ${29 + s} 54 ${33 + s} 56 C${36 + s} 56.5 ${38 + s} 55.5 ${39.5 + s} 53.5 C${36 + s * 0.5} 46 34 36 31 28 Z`;
+  fill(c, robe, lin(c, 12, 30, 37, 52, ROBE));
+  inside(c, robe, () => {
+    fill(c, `M30 36 C31 44 ${33 + s} 50 ${34 + s} 60 L44 60 L38 30 Z`, 'rgba(112,120,178,.45)');      // 그늘진 쪽
+    line(c, `M21 42 C20 47 ${18 + s} 51 ${17 + s} 57`, 'rgba(120,130,185,.6)', 1.1);                     // 옷 주름
+    line(c, `M27 42 C27.5 48 ${28 + s} 52 ${28.5 + s} 57`, 'rgba(120,130,185,.6)', 1.1);
+    c.translate(0, -1.2);
+    line(c, robe, '#a98ff0', 2);                                                                        // 연보라 밑단
+  });
+  line(c, `M24 42 C24 47 ${25 + s} 51 ${25 + s} 56`, '#c8b6f6', 2.2); // 앞자락
 
-  // 넓은 소매 (걸을 때 다리와 반대로 살짝 흔들림)
-  const arm = step * 1.5;
-  for (const [x, dy] of [[11, arm], [37, -arm]]) {
-    g.fillStyle(ROBE, 1); g.fillEllipse(x, 40 + dy, 11, 17);
-    g.fillStyle(LILAC, 1); g.fillEllipse(x, 48 + dy, 9, 3);
-    g.fillStyle(SKIN, 1); g.fillCircle(x, 50 + dy, 2);
+  // 넓은 소매 (걸을 때 다리와 반대로 흔들림)
+  const arm = step * 1.6;
+  for (const [x, dy, dir] of [[14.5, arm, -1], [33.5, -arm, 1]]) {
+    const y = 30 + dy * 0.3;
+    const sleeve = `M${x} ${y} C${x + dir * 5} ${y + 3} ${x + dir * 9} ${y + 12 + dy} ${x + dir * 9.5} ${y + 18 + dy} C${x + dir * 6} ${y + 22 + dy} ${x + dir * 1} ${y + 21 + dy} ${x - dir * 2} ${y + 18 + dy} C${x - dir * 2} ${y + 12} ${x - dir * 2} ${y + 6} ${x} ${y} Z`;
+    oval(c, x + dir * 4.2, y + 21.4 + dy, 2.3, 2.1, '#f2cdb4'); // 손
+    fill(c, sleeve, lin(c, x - 6, y, x + 7, y + 20, dir < 0 ? ['#ffffff', '#dfe4f6', '#b4bce0'] : ['#f2f4ff', '#cdd4ee', '#969fc8']));
+    inside(c, sleeve, () => line(c, `M${x - dir * 3} ${y + 18 + dy} C${x + dir} ${y + 21 + dy} ${x + dir * 6} ${y + 22 + dy} ${x + dir * 10} ${y + 18 + dy}`, '#a98ff0', 3));
   }
 
-  // 깃 (V자) + 허리띠 + 매듭 끈 (끈도 흔들림)
-  g.lineStyle(2, LILAC, 1);
-  g.lineBetween(19, 29, 24, 36);
-  g.lineBetween(29, 29, 24, 36);
-  g.fillStyle(LILAC_DARK, 1); g.fillRect(15, 37, 18, 4);
-  g.fillStyle(LILAC, 1);
-  g.fillTriangle(22, 40, 19 + sway, 49, 23, 48);
-  g.fillTriangle(26, 40, 29 + sway, 49, 25, 48);
+  // 깃 (V자) + 허리띠 + 매듭 끈
+  fill(c, 'M19.5 28 L24 36 L28.5 28 Z', '#8a73c9');
+  line(c, 'M18.5 28 L24.3 37.5', '#cbbcf6', 2);
+  line(c, 'M29.5 28 L23.6 37.5', '#b29ff0', 2);
+  fill(c, 'M16 37 C21 38.5 27 38.5 32 37 L32.6 41.4 C27 43 21 43 15.4 41.4 Z', lin(c, 15, 0, 33, 0, ['#a58cf0', '#7a60c4', '#4f3a94']));
+  line(c, `M23 42 C${21 + s} 46 ${22 + s * 1.5} 49 ${20 + s * 2} 53`, '#b9a2f4', 1.7);
+  line(c, `M25.5 42 C${27 + s} 46 ${26 + s * 1.5} 49 ${28 + s * 2} 52`, '#9c83e2', 1.7);
+  oval(c, 24.2, 40, 2.1, 2.1, rad(c, 23.6, 39.3, 2.4, ['#ffffff', '#b8e4ff', '#6f9ae0'])); // 옥 장식
 
   // 얼굴
-  g.fillStyle(SKIN, 1); g.fillCircle(24, 20, 9.5);
-  // 앞머리와 옆머리
-  g.fillStyle(HAIR, 1);
-  g.fillEllipse(24, 13, 22, 11);
-  g.fillRect(14, 13, 4, 12);
-  g.fillRect(30, 13, 4, 12);
-  g.fillStyle(HAIR_LIGHT, 1); g.fillEllipse(21, 11, 8, 3); // 머리 윤기
+  fill(c, 'M15 17 C15 11 33 11 33 17 C33.4 23 30 28.6 24.6 29.6 C18.6 28.8 14.7 23 15 17 Z', lin(c, 16, 14, 32, 29, ['#fff0e4', '#f9dac6', '#e2ae98']));
+  // 앞머리 (가르마) · 옆머리
+  fill(c, 'M24 12 C27 16 31 18 33 17 C33.5 22 34 26 33.4 31 C36.8 27 37.6 20 36 14 C34 7 14 7 12 14 C10.6 20 11.4 27 14.6 31 C14 26 14.6 21 15.2 18 C19 18.6 22 16 24 12 Z',
+    lin(c, 14, 6, 34, 26, HAIR));
+  line(c, 'M16 12 C18 9.4 22 8.6 25 9', 'rgba(190,172,240,.8)', 1.3); // 머리 윤기
   // 올림머리 + 은비녀 + 구슬
-  g.fillStyle(HAIR, 1); g.fillCircle(24, 5, 5.5);
-  g.lineStyle(2, SILVER, 1); g.lineBetween(16, 6, 33, 3);
-  g.fillStyle(LILAC, 1); g.fillCircle(33, 3, 2);
+  oval(c, 24, 6.2, 6, 4.8, rad(c, 22, 4.5, 8, HAIR));
+  line(c, 'M15.5 8.6 L32.5 4', '#f2f5ff', 1.8);
+  oval(c, 33, 3.9, 1.9, 1.9, '#c9b2ff');
+  line(c, 'M33 5.5 L33.6 9.5', '#dfe4f2', 0.8);
 
-  // 눈 + 볼 + 입
-  g.fillStyle(0x2a2440, 1);
-  g.fillEllipse(21, 21, 2.6, 3.4);
-  g.fillEllipse(28, 21, 2.6, 3.4);
-  g.fillStyle(0xffffff, 1);
-  g.fillCircle(21.6, 20.2, 0.8);
-  g.fillCircle(28.6, 20.2, 0.8);
-  g.fillStyle(0xf2a7b8, 0.6);
-  g.fillCircle(18.5, 24.5, 1.8);
-  g.fillCircle(30.5, 24.5, 1.8);
-  g.fillStyle(0xc4707e, 1); g.fillRect(24, 26, 2, 1);
+  // 눈 · 눈썹 · 볼 · 입
+  for (const x of [20.6, 28.4]) {
+    oval(c, x, 22, 1.9, 2.5, '#2a2048');
+    oval(c, x, 22.9, 1.3, 1.4, '#7d63cc');
+    oval(c, x + 0.6, 21.1, 0.75, 0.8, '#ffffff');
+    line(c, `M${x - 2.2} 20.2 C${x - 1} 19.1 ${x + 1.2} 19.1 ${x + 2.3} 20.1`, '#1d1634', 0.9);
+  }
+  oval(c, 18.2, 25.2, 1.8, 1.1, 'rgba(242,140,160,.5)');
+  oval(c, 30.6, 25.2, 1.8, 1.1, 'rgba(242,140,160,.5)');
+  line(c, 'M23.6 26.6 C24.3 27.1 25 27.1 25.6 26.6', '#b8586c', 0.9);
 }
 
-export function makePlayerTexture(tex) {
-  tex('player', 48, 64, (g) => drawPlayer(g, 0, 0));
-  const frames = [[-1, -2], [0, 0], [1, 2], [0, 0]]; // [발, 밑단 흔들림]
-  frames.forEach(([step, sway], i) => tex(`player_w${i}`, 48, 64, (g) => drawPlayer(g, step, sway)));
+export function makePlayerTexture(scene) {
+  const tex = (key, step, sway) => paint(scene, key, 48, 64, (c) => drawPlayer(c, step, sway), '#1a1638', 1);
+  tex('player', 0, 0);
+  [[-1, -2], [0, 0], [1, 2], [0, 0]].forEach(([step, sway], i) => tex(`player_w${i}`, step, sway)); // [발, 흔들림]
 }

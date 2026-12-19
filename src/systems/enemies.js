@@ -3,6 +3,7 @@ import { GAME_WIDTH as W, GAME_HEIGHT as H } from '../config/display.js';
 import { ENEMIES, topTier } from '../data/enemies.js';
 import { Pool } from './pool.js';
 import { sfx } from './audio.js';
+import { bob, updateTint } from './enemyLook.js';
 import { stepEnemy, resetAi } from './enemyAI.js';
 
 const TAU = Math.PI * 2;
@@ -116,7 +117,7 @@ export class EnemySystem {
       if (e.def.boss) { // 보스는 bosses.js가 움직인다
         e.sprite.flipX = dx < 0;
         if (e.flashUntil && now >= e.flashUntil) e.flashUntil = 0;
-        this.updateTint(e, now);
+        updateTint(e, now);
         continue;
       }
       if (dx * dx + dy * dy > far2) { // 너무 멀면 앞쪽으로 다시 옮긴다 (멀리 있는 요괴는 단순 계산)
@@ -136,19 +137,8 @@ export class EnemySystem {
       if (!e.alive) continue; // 자폭함
       e.sprite.flipX = dx < 0;
       if (e.flashUntil && now >= e.flashUntil) e.flashUntil = 0;
-      this.updateTint(e, now);
+      updateTint(e, now);
     }
-  }
-
-  /** 색: 맞음(하양) > 멈춤(연보라) > 느려짐(얼음색) > 원래. 바뀔 때만 칠한다 */
-  updateTint(e, now) {
-    const st = e.flashUntil ? 1 : now < e.stunUntil ? 2 : now < e.slowUntil ? 3 : 0;
-    if (st === e.tintState) return;
-    e.tintState = st;
-    if (st === 1) e.sprite.setTintFill(0xffffff);
-    else if (st === 2) e.sprite.setTint(0xd9ccff);
-    else if (st === 3) e.sprite.setTint(0x9fdcff);
-    else e.sprite.clearTint();
   }
 
   slow(e, mult, ms, now) {
@@ -194,6 +184,7 @@ export class EnemySystem {
       }
       this.scene.arena.block(e, e.radius * 0.8); // 장애물은 못 지나감 (미끄러지듯 돌아감)
       this.scene.arena.clamp(e, e.radius); // 결계 벽 안에만
+      bob(e, now);
       e.sprite.setPosition(e.x, e.y);
       e.shadow.setPosition(e.x, e.y + e.radius * 0.85);
       if (e.elite) e.glow.setPosition(e.x, e.y);
@@ -232,7 +223,7 @@ export class EnemySystem {
     if (e.def.boss) this.shedOrbs(e); // 보스는 맞을 때마다 영기를 흘린다 → 보스전에도 카드가 나온다
     if (e.hp <= 0) { this.kill(e); return true; }
     e.flashUntil = now + BALANCE.feel.hitFlashMs;
-    this.updateTint(e, now);
+    updateTint(e, now);
     return false;
   }
 
@@ -271,6 +262,7 @@ export class EnemySystem {
     const sc = this.scene;
     const fx = sc.effects;
     const { x, y, def, elite } = e;
+    fx.soul(e);
     fx.burst(x, y, 0xc9b8ff, BALANCE.feel.killParticles);
     fx.shake('kill');
     sfx.play('kill');
