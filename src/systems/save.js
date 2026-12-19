@@ -3,12 +3,13 @@
 //
 // v2 구조
 //  runs 시작한 판 수 · firstRunDone 첫 판 각본을 봤나 · bonds { 동료: 인연 단계 } · records 점수 순위표
-//  seonok 선옥 · lamps 혼등 · upgrades { 수련: 단계 } · settings { sound, vibration, shake, leftHand }
+//  seonok 선옥 · lamps 혼등 · upgrades { 수련: 단계 } · settings { sound, music, vibration, shake, leftHand }
 //  stats 개발자 통계 (systems/stats.js)
 //  region 고른 지역 · sima 고른 심마 · simaMax 열린 심마 · endlessBest 무한 모드 최고 기록(초) (6b). 기억 조각 = clears
 //  nick 닉네임(첫 공유 때) · duels [혼등을 받았거나 내가 만든 도전장] (7, systems/duel.js)
 //  attend { n 모두 며칠, day 마지막 날 } · daily 오늘 칸(systems/daily.js today) · skyWeek 천기를 켠 주 (8)
 //  ach [이룬 업적] · totals { kills, elites } 모두 합친 수 · fused [완성해 본 합일] (8)
+//  installSeen 홈 화면 안내를 봤나 (9)
 //  companion 고른 동료 · bondXp { 동료: 인연 경험치 } · clears 봉인 성공 횟수 · met [만난 동료] · greetDay 오늘 인사를 했나 (6a)
 import { BALANCE } from '../config/balance.js';
 import { COMPANION_KEYS } from '../data/companions.js';
@@ -27,7 +28,7 @@ export function defaultSave() {
     seonok: 0,
     lamps: 0,
     upgrades: {},
-    settings: { sound: true, vibration: true, shake: true, leftHand: false },
+    settings: { sound: true, music: true, vibration: true, shake: true, leftHand: false },
     stats: {},
     companion: 'seoha',
     bondXp: { seoha: 0 },
@@ -46,6 +47,7 @@ export function defaultSave() {
     ach: [],
     totals: { kills: 0, elites: 0 },
     fused: [],
+    installSeen: false,
   };
 }
 
@@ -118,6 +120,7 @@ export function migrate(s) {
     ach: words(out.ach, 60),
     totals: { kills: num(obj(out.totals).kills), elites: num(obj(out.totals).elites) },
     fused: words(out.fused, 20),
+    installSeen: out.installSeen === true,
   };
 }
 

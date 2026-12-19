@@ -4,6 +4,10 @@
 export const GAME_WIDTH = 390;
 export const GAME_HEIGHT = 844;
 
+/** 실제로 그리는 배율: 휴대폰 화면 점에 맞춰 또렷하게 (2배까지. 더 크면 느려지기만 한다) */
+export const RENDER_SCALE = Math.min(2, Math.max(1,
+  Math.min(window.innerWidth / GAME_WIDTH, window.innerHeight / GAME_HEIGHT) * (window.devicePixelRatio || 1)));
+
 /** 기기 기본 글꼴 */
 export const FONT = 'system-ui, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
 

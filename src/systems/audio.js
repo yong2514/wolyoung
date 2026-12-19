@@ -1,5 +1,6 @@
 import { SOUNDS } from '../config/assets.js';
 import { settings } from './settings.js';
+import { Music } from './music.js';
 
 // 효과음: 파일 없이 Web Audio로 합성한다. 목록은 config/assets.js의 SOUNDS.
 // 모바일은 첫 터치 전엔 소리를 못 내므로 unlock()을 터치 때 부른다.
@@ -34,6 +35,9 @@ class Sfx {
     this.active = {};
     this.total = 0;
     this.last = {};
+    this.music = new Music(); // 배경음
+    // 다른 앱으로 가면 소리를 멈춘다 (배경음이 혼자 울리지 않게)
+    document.addEventListener('visibilitychange', () => { if (document.hidden) this.ctx?.suspend().catch(() => {}); else this.resume(); });
   }
 
   unlock() {
@@ -49,6 +53,7 @@ class Sfx {
       const d = this.noise.getChannelData(0);
       let s = 12345; // 잡음도 고정된 수열로 만든다
       for (let i = 0; i < len; i++) { s = (s * 1103515245 + 12345) & 0x7fffffff; d[i] = s / 0x3fffffff - 1; }
+      this.music.start(this.ctx, this.master, this.noise);
     }
     this.resume();
   }
@@ -61,7 +66,7 @@ class Sfx {
   play(name) {
     const ctx = this.ctx;
     if (!settings.sound || !ctx || ctx.state !== 'running') return;
-    if (SOUNDS[name]) return; // 파일로 바꾼 소리는 9단계에서 재생 연결
+    if (SOUNDS[name]) return; // 파일로 바꾼 소리는 아직 재생을 연결하지 않았다 (지금은 모두 합성음)
     const r = RECIPES[name];
     if (!r) return;
     const t = ctx.currentTime;

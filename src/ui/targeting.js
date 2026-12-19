@@ -1,4 +1,5 @@
 import { GAME_WIDTH as W, GAME_HEIGHT as H, FONT } from '../config/display.js';
+import { pointerX, pointerY } from '../systems/hidpi.js';
 import { makeButton } from './button.js';
 
 // 멸요인 구역 고르기: 게임이 멈추고, 화면을 끌면 원이 따라 움직인다. '발동'하면 onFire(x, y) (월드 좌표)
@@ -41,11 +42,11 @@ export function startTargeting(scene, radius, onFire) {
   }
 
   let drag = null;
-  const down = (p, over) => { if (!over.length) drag = { x: p.x, y: p.y, cx, cy }; };
+  const down = (p, over) => { if (!over.length) drag = { x: pointerX(p), y: pointerY(p), cx, cy }; };
   const move = (p) => {
     if (!drag || !p.isDown) return;
-    cx = Math.min(view.x0 + W, Math.max(view.x0, drag.cx + (p.x - drag.x)));
-    cy = Math.min(view.y0 + H, Math.max(view.y0, drag.cy + (p.y - drag.y)));
+    cx = Math.min(view.x0 + W, Math.max(view.x0, drag.cx + (pointerX(p) - drag.x)));
+    cy = Math.min(view.y0 + H, Math.max(view.y0, drag.cy + (pointerY(p) - drag.y)));
     refresh();
   };
   const up = () => { drag = null; };

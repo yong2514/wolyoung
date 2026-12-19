@@ -31,6 +31,7 @@ import { currentDuel, takeBroken, checkDuel } from '../systems/duel.js';
 import { currentChallenge, chosenSky, skyRule } from '../systems/daily.js';
 import { showDuelIntro } from '../ui/duelIntro.js';
 import { sfx } from '../systems/audio.js';
+import { TILE_SCALE } from '../systems/hidpi.js';
 import { FieldCards } from '../systems/fieldCards.js';
 import { Joystick } from '../ui/joystick.js';
 import { Hud } from '../ui/hud.js';
@@ -59,7 +60,7 @@ export class GameScene extends Phaser.Scene {
     this.stats = { kills: 0, elites: 0, chests: 0, seonok: 0, revives: 0, maxEnemies: 0, firstCardMs: null, firstCardRare: null, cardPicks: {}, summons: 0, lampRevives: 0, fusions: [] };
     this.run = { revivesLeft: BALANCE.revive.freePerRun, lampsLeft: this.daily ? 0 : BALANCE.meta.lamp.perRun }; // 인연 부활·혼등 부활 남은 횟수
 
-    this.bg = this.add.tileSprite(0, 0, W, H, 'bgtile').setOrigin(0).setScrollFactor(0).setDepth(-10);
+    this.bg = this.add.tileSprite(0, 0, W, H, 'bgtile').setTileScale(1 / TILE_SCALE).setOrigin(0).setScrollFactor(0).setDepth(-10);
     this.arena = new Arena(this); // 결계 벽으로 둘러싼 장소 (사용자 요청)
     this.add.image(0, 0, 'vignette').setOrigin(0).setScrollFactor(0).setDepth(140); // 화면 가장자리를 살짝 어둡게 (깊이감)
     const cell = BALANCE.limits.gridCell;
@@ -103,7 +104,7 @@ export class GameScene extends Phaser.Scene {
     this.hud.banner(this.arena.place.name, about || '1분 버티면 대형 요괴');
     if (this.duel || takeBroken()) showDuelIntro(this, this.duel);
     this.perf = new PerfMonitor(this);
-    this.cameras.main.startFollow(this.player.sprite, false, 1, 1);
+    this.arena.follow(this.player.sprite);
     this.auto = PARAMS.auto ? new AutoPlayer(this.rng.fork('auto')) : null;
     this.debug = PARAMS.debug ? new DebugPanel(this) : null;
     if (PARAMS.fusions) FUSIONS.forEach((k) => this.book.fuse(k, 0, true)); // 점검용: 합일 4종을 처음부터 (늘 유지)
@@ -178,8 +179,11 @@ export class GameScene extends Phaser.Scene {
       this.effects.update(delta); // 판이 끝난 뒤에도 승리 폭발 연출은 움직이게 (보기용)
     }
     const cam = this.cameras.main;
-    this.bg.tilePositionX = cam.scrollX;
-    this.bg.tilePositionY = cam.scrollY;
+    this.bg.tilePositionX = cam.scrollX * TILE_SCALE;
+    this.bg.tilePositionY = cam.scrollY * TILE_SCALE;
+    // 배경음: 평소 · 대형 요괴 · 판이 끝나면 조용한 곡. 멈춰 있을 때는 작게
+    const over = this.state === 'over';
+    sfx.music.set(over ? 'menu' : this.bosses.current?.alive ? 'boss' : 'battle', !over && this.state !== 'play' && this.state !== 'travel');
     this.hud.update();
     this.minimap.update();
     this.buffList.update();

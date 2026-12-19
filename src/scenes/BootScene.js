@@ -1,4 +1,6 @@
 import Phaser from 'phaser';
+import { makeTexture, TILE_SCALE } from '../systems/hidpi.js';
+import { makeNumberFont } from './numberFont.js';
 import { makeEnemyTextures } from './enemyTextures.js';
 import { makePlayerTexture } from './playerTexture.js';
 import { makeBossTextures } from './bossTextures.js';
@@ -17,7 +19,8 @@ export class BootScene extends Phaser.Scene {
 
   create() {
     const g = this.make.graphics({ x: 0, y: 0 }, false);
-    const tex = (key, w, h, draw) => { g.clear(); draw(g); g.generateTexture(key, w, h); };
+    const tex = (key, w, h, draw) => makeTexture(g, key, w, h, draw);
+    makeNumberFont(this); // 피해 숫자
 
     makePlayerTexture(tex); // 월영: 여자 도사 (사용자 요청)
     // 기운(빛 테두리)
@@ -41,7 +44,7 @@ export class BootScene extends Phaser.Scene {
       g.lineStyle(1.5, 0xffffff, 1);
       g.strokePoints([{ x: 8, y: 1 }, { x: 14, y: 8 }, { x: 8, y: 15 }, { x: 2, y: 8 }], true);
     });
-    makeGroundTextures(this, tex); // 바닥·장식·그림자·화면 가장자리
+    makeGroundTextures(this, tex, g, TILE_SCALE); // 바닥·장식·그림자·화면 가장자리
     makeCompanionTextures(this, tex); // 동료 서하·손가락 안내·붉은 가장자리
     makeCompanionTextures2(tex);      // 동료 운결·청란·묵진
     // 뇌부 낙뢰: 위에서 내려오는 지그재그 (아래 끝이 기준점)

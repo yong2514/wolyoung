@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { GAME_WIDTH, GAME_HEIGHT, COLORS } from './config/display.js';
+import { GAME_WIDTH, GAME_HEIGHT, RENDER_SCALE, COLORS } from './config/display.js';
 import { BootScene } from './scenes/BootScene.js';
 import { GameScene } from './scenes/GameScene.js';
 import { ReviveScene } from './scenes/ReviveScene.js';
@@ -15,9 +15,11 @@ import { AchievementScene } from './scenes/AchievementScene.js';
 import { ShareScene } from './scenes/ShareScene.js';
 import { loadSave, writeSave, exportCode, importCode } from './systems/save.js';
 import { sfx } from './systems/audio.js';
+import { installHiDpi } from './systems/hidpi.js';
+import { registerApp } from './systems/app.js';
 
 // 자동 점검(scripts/check.mjs)이 읽는 값
-window.__wolyoung = { errors: 0, ready: false, result: null };
+window.__wolyoung = { errors: 0, ready: false, result: null, music: sfx.music };
 // 저장 점검용 (scripts/check.mjs): 저장 코드 만들기·넣기, 지금 저장 읽기
 window.__wolyoung.save = {
   load: () => loadSave(),
@@ -32,6 +34,9 @@ window.addEventListener('unhandledrejection', () => { window.__wolyoung.errors +
 window.addEventListener('contextmenu', (e) => e.preventDefault());
 document.addEventListener('gesturestart', (e) => e.preventDefault());
 
+installHiDpi();
+registerApp();
+
 // 소리는 첫 터치 때 켠다 (모바일 자동 재생 제한). 돌아온 뒤에도 터치하면 다시 켠다.
 const unlock = () => sfx.unlock();
 window.addEventListener('pointerdown', unlock, { passive: true });
@@ -44,8 +49,8 @@ window.__wolyoung.game = new Phaser.Game({
   scale: {
     mode: Phaser.Scale.FIT,
     autoCenter: Phaser.Scale.CENTER_BOTH,
-    width: GAME_WIDTH,
-    height: GAME_HEIGHT,
+    width: Math.round(GAME_WIDTH * RENDER_SCALE),
+    height: Math.round(GAME_HEIGHT * RENDER_SCALE),
   },
   physics: { default: 'arcade', arcade: { debug: false } },
   audio: { noAudio: true }, // 소리는 systems/audio.js가 직접 만든다

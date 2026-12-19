@@ -1,5 +1,7 @@
 import { BALANCE } from '../config/balance.js';
+import { GAME_WIDTH as VW, GAME_HEIGHT as VH } from '../config/display.js';
 import { sfx } from './audio.js';
+import { followInBounds } from './hidpi.js';
 import { regionPlaces } from './regions.js';
 
 // 활동 공간 (사용자 요청): 결계 벽으로 둘러싼 장소 하나. 가운데가 (0,0).
@@ -18,12 +20,14 @@ export class Arena {
     this.index = -1;
     this.placeStart = 0;   // 이 장소에서 싸우기 시작한 게임 시간
     this.rng = scene.rng.fork('arena'); // 장애물 자리 (같은 시드 = 같은 자리)
-    scene.cameras.main.setBounds(this.x0, this.y0, width, height);
     this.wall = scene.add.graphics().setDepth(3);
     this.obstacles = []; // { img, x, y, r }
     for (let i = 0; i < this.cfg.decor; i++) this.obstacles.push({ img: scene.add.image(0, 0, 'decorRock').setDepth(4), x: 0, y: 0, r: 0 });
     this.setPlace(0);
   }
+
+  /** 카메라: 주인공을 따라가고 벽에서 멈춘다 */
+  follow(sprite) { followInBounds(this.scene.cameras.main, sprite, this.x0, this.y0, this.cfg.width, this.cfg.height); }
 
   get place() { return this.places[this.index]; }
 
@@ -107,7 +111,6 @@ export class Arena {
    * 주인공 위치로 계산한다 (카메라는 주인공을 따라가고 벽에서 멈춘다) → 같은 시드 = 같은 판
    */
   viewRect() {
-    const { width: VW, height: VH } = this.scene.scale.gameSize;
     const p = this.scene.player;
     const x = Math.min(this.x1 - VW, Math.max(this.x0, p.x - VW / 2));
     const y = Math.min(this.y1 - VH, Math.max(this.y0, p.y - VH / 2));
@@ -119,7 +122,6 @@ export class Arena {
     const ins = this.cfg.spawnInset;
     const v = this.viewRect();
     const p = this.scene.player;
-    const { width: VW, height: VH } = this.scene.scale.gameSize;
     const ring = Math.hypot(VW / 2, VH / 2) + 60;
     let pt = null;
     for (let i = 0; i < 8; i++) {
@@ -183,7 +185,7 @@ export class Arena {
     p.update(0, { x: 0, y: 0 }, sc.clock.now);
     for (const c of sc.fieldCards.list) if (c.card) sc.fieldCards.place(c, this.freePoint(this.randomPoint(rng, 200, 450)));
     for (const c of sc.chests.pool.active) { Object.assign(c, this.freePoint(this.randomPoint(rng, 120, 400))); c.sprite.setPosition(c.x, c.y); }
-    sc.cameras.main.centerOn(0, 0);
+    sc.cameras.main.setScroll(-VW / 2, -VH / 2);
   }
 
   /** 가운데에서 minD~maxD 떨어진 벽 안 한 점 */

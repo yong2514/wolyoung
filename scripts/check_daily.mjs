@@ -52,7 +52,7 @@ export async function dailyTest(browser, BASE, name, problems) {
       await openAt(...t);
       const s = await save();
       need(s.attend.n === n, `${t.join('-')} 출석 ${s.attend.n}일 (${n}이어야 함)`);
-      if (n !== 1 || t[2] === 21 && t[3] === 12) need(await G("return w.game.scene.getScene('Main').children.list.some((o) => o.type === 'Text' && o.text.startsWith('출석 '));"), `${t.join('-')} 출석 알림이 없음`);
+      if (n !== 1 || t[2] === 21 && t[3] === 12) need(await G("return (w.lastToast ?? '').startsWith('출석 ');"), `${t.join('-')} 출석 알림이 없음`);
       if (n === 3) await shot('daily_main'); // 출석 알림이 떠 있는 동안
       if (n === 1) need(s.seonok === 20, `첫날 선옥 ${s.seonok} (20이어야 함)`);
     }

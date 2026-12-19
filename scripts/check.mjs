@@ -2,18 +2,20 @@
 //  1) 자동 플레이 한 판 (4배속) — 오류가 하나라도 있으면 실패. 같은 시드로 한 번 더 → 결과가 같아야 함
 //     기능 시험은 LANES개씩 동시에 돌린다 (게임은 고정 걸음이라 느려져도 결과는 같다)
 //  2) 성능: 다른 시험이 모두 끝난 뒤 혼자. 잡귀 150마리를 유지하며 20초 (실제 속도) — 평균 프레임 표시
+//     휴대폰처럼 그래픽 장치(GPU)로, 2배 또렷한 화면에서 잰다
 // SHOT=<경로>를 주면 첫 판 끝 화면을 사진으로 남긴다.
 import { preview } from 'vite';
 import { chromium } from 'playwright';
 import { duelTest } from './check_duel.mjs';
 import { dailyTest, veteranDaily } from './check_daily.mjs';
+import { appTest, launchGpu } from './check_app.mjs';
 
 const PORT = 4179;
 const BASE = `http://127.0.0.1:${PORT}/wolyoung/`;
 const FPS_GOAL = 50;
 
 const server = await preview({ preview: { port: PORT, host: '127.0.0.1', strictPort: true } });
-const browser = await chromium.launch();
+const browser = await launchGpu(chromium); // CPU로 화면을 칠하면 노트북이 버거워 시험이 시간 초과로 실패한다
 const problems = [];
 
 // ONLY=이름조각,이름조각 을 주면 이름에 그 글자가 든 시험만 돈다 (점검이 길어 나눠 돌릴 때). 예: ONLY=저장,자동,같은
@@ -31,8 +33,9 @@ async function lane(fn) { // 자리가 날 때까지 기다렸다가 실행 (시
 
 const runOnce = (name, ...rest) => (wanted(name) ? lane(() => play(name, ...rest)) : Promise.resolve(null));
 
-async function play(name, query, timeoutMs, shot) {
-  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+async function play(name, query, timeoutMs, shot, where = browser, dpr = 1) {
+  const page = await where.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: dpr });
+  page.setDefaultNavigationTimeout(90000); // 여러 시험이 함께 돌면 여는 데 오래 걸릴 수 있다
   const errs = [];
   page.on('pageerror', (e) => errs.push('페이지 오류: ' + e.message));
   page.on('console', (m) => {
@@ -241,6 +244,8 @@ async function companionTest(comp) {
   if (r && (r.companion !== comp || !r.compCasts)) problems.push(`[동료 ${comp}] 동료 법술이 쓰이지 않음 (${r.companion}, ${r.compCasts})`);
 }
 
+let sharp = null; // 화면 점이 촘촘한 기기에서도 같은 시드 = 같은 판
+let plain = null;
 try {
   // 긴 시험부터 줄을 세우고, 짧은 시험이 빈자리를 채운다
   await Promise.all([
@@ -249,10 +254,24 @@ try {
     ...['seoha', 'ungyeol', 'cheongran', 'mukjin'].map(companionTest),
     runOnce('합일 4종', '?debug=1&auto=1&god=1&fusions=1&fill=100&speed=4&autoMax=40&seed=3', 120000),
     lane(saveTest),
+    wanted('앱') ? lane(() => appTest(browser, BASE, '앱', problems)) : null,
+    runOnce('또렷한 화면 같은 시드', '?debug=1&auto=1&seed=12345&speed=4&autoMax=40', 120000, undefined, browser, 2).then((r) => { sharp = r; }),
+    runOnce('보통 화면 같은 시드', '?debug=1&auto=1&seed=12345&speed=4&autoMax=40', 120000).then((r) => { plain = r; }),
     wanted('무한 흐름') ? lane(endlessFlowTest) : null,
   ]);
   // 성능은 다른 시험이 모두 끝난 뒤 혼자
-  const perf = await runOnce('성능 150마리', '?debug=1&auto=1&god=1&fill=150&speed=1&autoMax=20&seed=7', 90000);
+  const flow = (r) => r && [r.timeSec, r.kills, r.maxEnemies, r.level, r.spells, r.score].join('/');
+  if (sharp && plain && flow(sharp) !== flow(plain)) problems.push(`[또렷한 화면] 판이 다름: ${flow(sharp)} ≠ ${flow(plain)}`);
+  let perf = null;
+  if (wanted('성능 150마리')) {
+    const gpu = await launchGpu(chromium);
+    const page = await gpu.newPage();
+    const card = await page.evaluate(() => { const gl = document.createElement('canvas').getContext('webgl'); return gl ? gl.getParameter(gl.getExtension('WEBGL_debug_renderer_info').UNMASKED_RENDERER_WEBGL) : '없음'; });
+    await page.close();
+    console.log(`  그래픽 장치: ${card}`);
+    perf = await runOnce('성능 150마리', '?debug=1&auto=1&god=1&fill=150&speed=1&autoMax=20&seed=7', 90000, undefined, gpu, 2);
+    await gpu.close();
+  }
   if (perf && perf.avgFps < FPS_GOAL) problems.push(`[성능 150마리] 평균 프레임 ${perf.avgFps} (목표 ${FPS_GOAL} 이상)`);
 } finally {
   await browser.close();

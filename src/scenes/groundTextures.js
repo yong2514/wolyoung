@@ -1,3 +1,5 @@
+import { GAME_WIDTH as W, GAME_HEIGHT as H } from '../config/display.js';
+
 // 바닥·장식·그림자·화면 가장자리 그림 (사용자 요청: 배경이 요괴·구슬과 헷갈리지 않게, 선명하고 입체적으로)
 // 원칙: 배경은 모나고 어두운 무채색, 땅에 붙은 사물. 게임 물체(요괴·구슬·카드)는 밝고 둥글고 그림자가 있다.
 
@@ -16,8 +18,11 @@ function floor(g) {
   g.lineBetween(90, 90, 104, 96); g.lineBetween(80, 30, 92, 26);
 }
 
-export function makeGroundTextures(scene, tex) {
-  tex('bgtile', 128, 128, floor);
+export function makeGroundTextures(scene, tex, g, tileScale) {
+  g.clear();
+  g.setScale(tileScale);
+  floor(g);
+  g.generateTexture('bgtile', 128 * tileScale, 128 * tileScale);
 
   // 모난 바위 (윗면 밝게, 옆면 어둡게, 아래 그림자)
   tex('decorRock', 56, 40, (g) => {
@@ -88,8 +93,6 @@ export function makeGroundTextures(scene, tex) {
   });
 
   // 화면 가장자리를 살짝 어둡게 (깊이감). 캔버스 그라데이션
-  const W = scene.scale.gameSize.width;
-  const H = scene.scale.gameSize.height;
   const ct = scene.textures.createCanvas('vignette', W, H);
   const ctx = ct.getContext();
   const grad = ctx.createRadialGradient(W / 2, H / 2, H * 0.3, W / 2, H / 2, H * 0.62);

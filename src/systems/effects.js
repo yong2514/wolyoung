@@ -1,5 +1,6 @@
 import { BALANCE } from '../config/balance.js';
 import { FONT } from '../config/display.js';
+import { NUMBER_SCALE, NUMBER_SPACING } from '../scenes/numberFont.js';
 import { Pool } from './pool.js';
 import { settings } from './settings.js';
 
@@ -17,14 +18,19 @@ export class Effects {
       () => ({ sprite: scene.add.image(0, 0, 'spark').setVisible(false), life: 0, left: 0, alpha: 1, s0: 1, s1: 1, sx: 1, sy: 1 }),
       60, 20,
     );
+    // 피해 숫자는 미리 그려 둔 숫자 그림으로 (맞을 때마다 글자를 새로 그리면 느리다). 말로 된 알림만 글자로
     this.numbers = new Pool(
+      () => ({ text: scene.add.bitmapText(0, 0, 'numbers', '').setLetterSpacing(NUMBER_SPACING).setOrigin(0.5).setVisible(false).setDepth(60), base: NUMBER_SCALE, left: 0, vy: 0 }),
+      BALANCE.limits.damageNumbers, BALANCE.limits.damageNumbers,
+    );
+    this.words = new Pool(
       () => ({
         text: scene.add.text(0, 0, '', {
           fontFamily: FONT, fontSize: '16px', fontStyle: 'bold', color: '#ffffff', stroke: '#0b0f26', strokeThickness: 3,
         }).setOrigin(0.5).setVisible(false).setDepth(60),
-        left: 0, vy: 0,
+        base: 1, left: 0, vy: 0,
       }),
-      BALANCE.limits.damageNumbers, BALANCE.limits.damageNumbers,
+      8, 2,
     );
   }
 
@@ -58,11 +64,13 @@ export class Effects {
   }
 
   number(x, y, value, color = '#ffffff') {
-    const t = this.numbers.get();
+    const digits = typeof value === 'number';
+    const t = (digits ? this.numbers : this.words).get();
     if (!t) return; // 40개가 넘으면 띄우지 않는다
     t.left = BALANCE.feel.numberLifeMs;
     t.vy = -60;
-    t.text.setText(String(value)).setColor(color).setPosition(x + this.rng.range(-6, 6), y).setAlpha(1).setScale(1.25).setVisible(true);
+    if (digits) t.text.setTint(parseInt(color.slice(1), 16)); else t.text.setColor(color);
+    t.text.setText(String(value)).setPosition(x + this.rng.range(-6, 6), y).setAlpha(1).setScale(1.25 * t.base).setVisible(true);
   }
 
   update(dt) {
@@ -85,16 +93,23 @@ export class Effects {
       const sc = f.s1 + (f.s0 - f.s1) * k;
       f.sprite.setAlpha(f.alpha * k).setScale(sc * f.sx, sc * f.sy);
     }
-    const ns = this.numbers.active;
+    this.floatUp(this.numbers, dt);
+    this.floatUp(this.words, dt);
+  }
+
+  /** 숫자·알림이 떠오르며 사라진다 */
+  floatUp(pool, dt) {
+    const s = dt / 1000;
+    const ns = pool.active;
     const life = BALANCE.feel.numberLifeMs;
     for (let i = ns.length - 1; i >= 0; i--) {
       const t = ns[i];
       t.left -= dt;
-      if (t.left <= 0) { t.text.setVisible(false); this.numbers.release(t); continue; }
+      if (t.left <= 0) { t.text.setVisible(false); pool.release(t); continue; }
       t.text.y += t.vy * s;
       t.vy *= 0.9;
       const k = t.left / life;
-      t.text.setAlpha(Math.min(1, k * 2)).setScale(1 + 0.25 * Math.max(0, k - 0.7) / 0.3);
+      t.text.setAlpha(Math.min(1, k * 2)).setScale(t.base * (1 + 0.25 * Math.max(0, k - 0.7) / 0.3));
     }
   }
 

@@ -3,34 +3,39 @@ import { GAME_WIDTH as W, GAME_HEIGHT as H } from '../config/display.js';
 import { loadSave, writeSave, resetSave, exportCode, importCode } from '../systems/save.js';
 import { SETTING_NAMES, applySettings } from '../systems/settings.js';
 import { statsLines } from '../systems/stats.js';
+import { sfx } from '../systems/audio.js';
+import { showInstallGuide } from '../ui/installGuide.js';
 import { makeButton } from '../ui/button.js';
 import { menuBackground, label, toast, copyText } from '../ui/menu.js';
 
 const RESET_ARM_MS = 4000; // 초기화: 이 시간 안에 한 번 더 눌러야 지워진다
 
-// 설정 화면 (기획서 10번): 소리·진동·흔들림·왼손 모드, 저장 코드 복사/붙여넣기, 초기화(두 번 확인), 개발자 통계
+// 설정 화면 (기획서 10번): 효과음·배경음·진동·흔들림·왼손 모드, 저장 코드 복사/붙여넣기, 초기화(두 번 확인), 개발자 통계
 export class SettingsScene extends Phaser.Scene {
   constructor() { super('Settings'); }
 
   create() {
     const save = loadSave();
-    menuBackground(this);
+    menuBackground(this, false);
     label(this, W / 2, 40, '설정', '30px', '#eef0ff');
 
-    // 켜기·끄기 4가지 (두 줄 두 칸)
+    // 켜기·끄기 5가지 + 홈 화면 안내 (두 줄 세 칸)
+    const cw = (W - 36) / 3;
+    const cx = (i) => 12 + cw / 2 + (i % 3) * (cw + 6);
     Object.keys(SETTING_NAMES).forEach((k, i) => {
-      const x = i % 2 ? W * 0.75 : W * 0.25;
-      const y = 100 + Math.floor(i / 2) * 64;
+      const y = 100 + Math.floor(i / 3) * 64;
       const text = () => `${SETTING_NAMES[k]} ${save.settings[k] ? '켜짐' : '꺼짐'}`;
-      const b = makeButton(this, x, y, W / 2 - 24, 52, text(), () => {
+      const b = makeButton(this, cx(i), y, cw, 52, text(), () => {
         save.settings[k] = !save.settings[k];
         writeSave(save);
         applySettings(save);
+        sfx.music.refresh();
         b.text.setText(text());
         b.bg.setStrokeStyle(2, save.settings[k] ? 0x9fe8c8 : 0x5a6090, 0.9);
-      }, { fontSize: '17px', depth: 10 });
+      }, { fontSize: '14px', depth: 10 });
       b.bg.setStrokeStyle(2, save.settings[k] ? 0x9fe8c8 : 0x5a6090, 0.9);
     });
+    makeButton(this, cx(5), 164, cw, 52, '홈 화면에 추가', () => showInstallGuide(this), { fontSize: '14px', depth: 10 });
 
     // 저장 코드: 다른 브라우저·폰으로 기록 옮기기
     label(this, W / 2, 236, '기록 옮기기 (저장 코드)', '16px', '#b9a6e8');

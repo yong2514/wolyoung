@@ -1,3 +1,4 @@
+import { GAME_WIDTH as W, GAME_HEIGHT as H } from '../config/display.js';
 // 동료 서하 그림 (도형, 오리지널): 은발을 높이 묶은 냉정한 검선. 남색 도포 + 은빛 테, 허리에 검.
 // 'seoha' 44×60 (게임 안), 'seohaPortrait' 200×240 (부활·대화 장면). 손가락 안내, 붉은 화면 가장자리.
 
@@ -60,8 +61,6 @@ export function makeCompanionTextures(scene, tex) {
 
   if (scene.textures.exists('vignetteRed')) return; // 기록 카드용으로 동료 그림만 다시 그릴 때
   // 체력 20% 이하: 붉은 화면 가장자리
-  const W = scene.scale.gameSize.width;
-  const H = scene.scale.gameSize.height;
   const ct = scene.textures.createCanvas('vignetteRed', W, H);
   const ctx = ct.getContext();
   const grad = ctx.createRadialGradient(W / 2, H / 2, H * 0.35, W / 2, H / 2, H * 0.6);

@@ -14,7 +14,7 @@ async function phone(browser, errs, share) {
   const page = await ctx.newPage();
   page.setDefaultNavigationTimeout(90000); // 다른 시험과 함께 돌면 여는 데 오래 걸릴 수 있다
   page.on('pageerror', (e) => errs.push('페이지 오류: ' + e.message));
-  page.on('console', (m) => { if (m.type() === 'error') errs.push('콘솔 오류: ' + m.text()); });
+  page.on('console', (m) => { if (m.type() === 'error' && !m.text().startsWith('The AudioContext encountered an error from the audio device')) errs.push('콘솔 오류: ' + m.text()); }); // 소리 장치가 바쁜 것은 게임 잘못이 아니다
   const until = (expr) => page.waitForFunction(`(() => { const w = window.__wolyoung; const S = w?.game?.scene.getScene('Game'); return ${expr}; })()`, null, { timeout: 30000, polling: 50 });
   const G = (body) => page.evaluate(`(() => { const w = window.__wolyoung; const S = w.game.scene.getScene('Game'); ${body} })()`);
   return {
@@ -43,7 +43,7 @@ export async function duelTest(browser, BASE, name, problems) {
     await A.open(`${BASE}?debug=1`);
     await A.page.evaluate(() => {
       const w = window.__wolyoung.save;
-      w.write(Object.assign(w.load(), { firstRunDone: true, runs: 9, clears: 12, region: 1, sima: 2, simaMax: 3 }));
+      w.write(Object.assign(w.load(), { firstRunDone: true, runs: 9, clears: 12, region: 1, sima: 2, simaMax: 3, installSeen: true }));
     });
     await A.open(`${BASE}?seed=777`);
     await A.tap('시작');

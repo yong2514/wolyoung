@@ -11,6 +11,8 @@ import { BALANCE } from '../config/balance.js';
 import { leaveDuel } from '../systems/duel.js';
 import { setChallenge, chosenSky } from '../systems/daily.js';
 import { attend, checkAchievements, achievementText, todayLeft } from '../systems/progress.js';
+import { keepStorage, isApp } from '../systems/app.js';
+import { showInstallGuide } from '../ui/installGuide.js';
 import { makeButton } from '../ui/button.js';
 import { menuBackground, label, toast } from '../ui/menu.js';
 
@@ -71,6 +73,13 @@ export class MainScene extends Phaser.Scene {
     });
     if (todayLeft(save)) this.add.circle(30 + w - 9, H - 105, 5, 0xffd36a).setDepth(320); // 오늘 할 일이 남았다는 작은 점
     if (news.length) toast(this, news.join('\n'), '#ffe7a8', 300, 2600);
+    if (save.firstRunDone) keepStorage(); // 기록을 지우지 말아 달라고 요청
+    // 첫 클리어 뒤 한 번: 홈 화면에 추가하면 기록이 안전하다는 안내 (다른 알림이 떠 있으면 다음에)
+    if (!save.installSeen && !isApp() && !news.length && (save.clears || save.records.some((r) => r.clear))) {
+      save.installSeen = true;
+      writeSave(save);
+      showInstallGuide(this);
+    }
     window.__wolyoung.screen = 'main';
   }
 }
