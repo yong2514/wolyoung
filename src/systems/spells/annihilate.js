@@ -33,7 +33,7 @@ export class Annihilate extends AttackSpell {
     let n = 0;
     for (let i = list.length - 1; i >= 0; i--) {
       const e = list[i];
-      if (!e.alive) continue;
+      if (!e?.alive) continue; // 보스를 이기면 남은 요괴가 한꺼번에 사라져 목록이 짧아진다
       const dx = e.x - x;
       const dy = e.y - y;
       const rr = r + e.radius;

@@ -36,7 +36,7 @@ export class CompanionScene extends Phaser.Scene {
         label(this, 124, y - 40, '???', '20px', '#8a90b0', { ox: 0 });
         const need = BALANCE.companion.unlockClears[key];
         label(this, 124, y - 6, `봉인 성공 ${need}번이면 만나요`, '15px', '#dfe4f2', { ox: 0 });
-        label(this, 124, y + 20, `(지금 ${save.clears}번)`, '13px', '#8a90b0', { ox: 0, bold: false });
+        label(this, 124, y + 20, `(지금 ${save.clears}번 · 첫 판은 빼고)`, '13px', '#8a90b0', { ox: 0, bold: false });
         box.on('pointerup', () => toast(this, `봉인 성공 ${need - save.clears}번 더!`, '#d9ccff'));
         return;
       }

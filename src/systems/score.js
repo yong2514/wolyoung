@@ -1,6 +1,6 @@
 import { BALANCE } from '../config/balance.js';
 
-// 점수 (기획서 7번): 처치 수 + 버틴 초 × 10 + 경지 보너스 + 클리어 보너스, × 심마 배율(6b, 지금은 1)
+// 점수 (기획서 7번): 처치 수 + 버틴 초 × 10 + 경지 보너스 + 클리어 보너스, × 심마 배율(systems/regions.js runMults)
 // 최고 기록 비교·순위(이 기기 안, 사용자 요청)·도전장·랭킹은 모두 이 점수를 쓴다.
 export function runScore(sc, cleared = false) {
   const S = BALANCE.score;
@@ -8,7 +8,7 @@ export function runScore(sc, cleared = false) {
     + Math.floor(sc.clock.now / 1000) * S.perSecond
     + (S.realmBonus[sc.realm.index] ?? 0)
     + (cleared ? S.clearBonus : 0);
-  return Math.round(base * (sc.simaMult ?? 1));
+  return Math.round(base * sc.mults.score);
 }
 
 /**

@@ -45,11 +45,14 @@ export class Bosses {
     return e;
   }
 
+  /** 무한 모드의 요장 */
+  spawnMid(now) { this.current = this.mid = this.spawn('yojang', now); }
+
   update(dt, now) {
     const sc = this.scene;
     const ar = sc.arena;
     // 장소의 시간이 끝나면 그 장소의 대형 요괴
-    if (!this.current && !this.done && ar.placeTime(now) >= ar.cfg.placeSec * 1000) {
+    if (!this.current && !this.done && !sc.endless && ar.placeTime(now) >= ar.cfg.placeSec * 1000) {
       const key = ar.place.boss;
       this.scatterMinions();
       this.current = this.spawn(key, now);
@@ -199,13 +202,22 @@ export class Bosses {
     if (ai.st === 'chase') {
       this.chase(e, e.speed * this.rageMult() * this.slowMult(e, now), s);
       if (now >= ai.next) {
-        const pick = ['charge', 'volley', 'slam'][Math.floor(this.scene.rng.next() * 3)];
+        const pick = this.scene.region.patterns[Math.floor(this.scene.rng.next() * 3)]; // 지역마다 하나가 다르다
         if (pick === 'charge') this.dash(e, c.charge, s, now);
         else if (pick === 'volley') {
           ai.st = 'volley';
           ai.t = now + c.volley.chargeMs;
           ai.waves = c.volley.waves[ph];
           e.warn.setTexture('ring').setOrigin(0.5).setRotation(0).setTint(WARN).setAlpha(0.9).setVisible(true);
+        } else if (pick === 'spiral') {
+          ai.st = 'spiral';
+          ai.t = now + c.spiral.chargeMs;
+          ai.shots = c.spiral.shots[ph];
+          ai.ang = this.scene.rng.next() * TAU;
+          e.warn.setTexture('ring').setOrigin(0.5).setRotation(0).setTint(WARN).setAlpha(0.9).setVisible(true);
+        } else if (pick === 'rain') {
+          this.zones.rain(c.rain, ph, now, this.rageMult(), e);
+          ai.next = now + gap;
         } else {
           this.zones.start(c.slam, ph, now, this.rageMult());
           ai.next = now + gap;
@@ -220,6 +232,8 @@ export class Bosses {
         if (ai.waves > 0) ai.t = now + c.volley.waveGapMs;
         else { ai.st = 'chase'; ai.next = now + gap; e.warn.setVisible(false); }
       }
+    } else if (ai.st === 'spiral') {
+      if (this.spiral(e, c.spiral, ph, now)) { ai.st = 'chase'; ai.next = now + gap; e.warn.setVisible(false); }
     } else if (this.dash(e, c.charge, s, now)) {
       ai.st = 'chase';
       ai.next = now + gap;
@@ -239,6 +253,24 @@ export class Bosses {
     sfx.play('boom');
   }
 
+  /** 소용돌이 탄막 (봉인의 달): 조금씩 돌면서 팔 여러 개로 탄을 흘린다. 끝나면 true */
+  spiral(e, v, ph, now) {
+    const ai = e.ai;
+    const k = Math.min(1, 1 - (ai.t - now) / v.chargeMs);
+    e.warn.setPosition(e.x, e.y).setScale((e.radius / 32) * (2.2 - 1.2 * k));
+    if (now < ai.t) return false;
+    const cfg = { ...v, bulletDamage: v.bulletDamage * this.rageMult() };
+    const arms = v.arms[ph];
+    for (let i = 0; i < arms; i++) {
+      const a = ai.ang + (i / arms) * TAU;
+      this.scene.enemyBullets.fire(e.x, e.y, Math.cos(a), Math.sin(a), cfg, false);
+    }
+    if (ai.shots % 6 === 0) sfx.play('shoot');
+    ai.ang += v.turnRad;
+    ai.t = now + v.shotGapMs;
+    return --ai.shots <= 0;
+  }
+
   clearZones() { this.zones.clear(); } // 장소를 옮길 때 (arena.js)
 
   onKilled(key, x, y) {
@@ -247,6 +279,7 @@ export class Bosses {
     if (key === 'yojang') { // 이 장소의 싸움 끝 → 큰 폭발 연출 → 잠시 뒤 다음 장소로
       sc.chests.drop(x, y);
       victoryBurst(sc, x, y, '요장 격파!');
+      if (sc.endless) { this.current = this.mid = null; return; } // 무한 모드는 장소를 옮기지 않는다
       sc.hud.banner('', '곧 다음 장소로 간다');
       this.travelAt = sc.clock.now + sc.arena.cfg.travelDelayMs;
       return;

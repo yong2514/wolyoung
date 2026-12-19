@@ -10,14 +10,14 @@
 
 ## 명령어 (Node는 PATH에 없을 수 있음: `C:\Program Files\nodejs`를 PATH 앞에 붙여 실행)
 - `npm run dev` 개발 서버(같은 와이파이 휴대폰: http://<노트북 IP>:5173)
-- `npm run check` 빌드 + Playwright 점검(자동 플레이 한 판, 같은 시드 재현, 잡귀 150마리 평균 50프레임). 단계 끝에 반드시 통과
+- `npm run check` 빌드 + Playwright 점검(자동 플레이 한 판, 같은 시드 재현, 잡귀 150마리 평균 50프레임). 단계 끝에 반드시 통과. `ONLY=이름조각,…`으로 일부만
 - `node scripts/shot.mjs <png> "<?값>" <ms> ["S.book.learn('lotus')"]` 빌드본 화면 사진(확인용, S=게임 장면).
 - `node scripts/probe.mjs "<?값>" <초> "<식>"` 3초마다 게임 안 값을 찍기(밸런스 확인용). 모든 node를 끄는 taskkill은 쓰지 않는다(개발 서버도 꺼짐)
 - `npm run build` → `dist/`. main에 push하면 GitHub Actions가 GitHub Pages로 배포(`.github/workflows/deploy.yml`)
 - 배포 주소: https://yong2514.github.io/wolyoung/ (Vite base `/wolyoung/`, vite.config.js). gh는 `C:\Program Files\GitHub CLI`
 
 ## 기술 규칙 (기획서 12번 요약)
-- Phaser 3.90.0 고정, Arcade 물리만, JS ES 모듈, Vite. 기준 화면 390×844 세로, Scale FIT, safe-area 반영
+- Phaser 3.90.0 고정, Arcade 물리만, JS ES 모듈, Vite 6.4.6(7·8은 스마트 앱 컨트롤에 막힐 수 있어 올리지 않는다). 기준 화면 390×844 세로, Scale FIT, safe-area 반영
 - 밸런스 수치는 전부 `src/config/balance.js`(+ `balance_spells.js` 법술·카드, `balance_waves.js` 웨이브·요괴·경지, `balance_boss.js` 보스). 코드에 숫자를 직접 쓰지 않는다
 - 무작위는 `src/systems/rng.js` 시드 난수 하나만. Math.random 금지
 - 시간은 게임 안 시계 하나(`systems/clock.js`, 일시정지·카드·느려지기 반영). 웨이브·쿨타임·무적에 Date.now 금지
@@ -40,6 +40,7 @@
   UpgradeScene(수련)·SettingsScene(설정·저장 코드·개발자 통계)·ReviveScene·DialogScene. 판 끝은 runEnd.js
 - 판 밖: systems/meta.js(선옥·혼등·수련, config/balance_meta.js), save.js(v2·저장 코드·형식 검사), stats.js(개발자 통계)
 - 동료: companion.js(따라다님·부르기·solo)·companionSkills.js(4가지 법술)·bonds.js(인연·만나기), 대사 data/story/<동료>.js, CompanionScene
+- 지역·심마·기억 조각: regions.js(배율 sc.mults)·config/balance_region.js·data/memories.js, RegionScene·MemoryScene. 무한 모드 scenes/endless.js
 - 레벨업 카드는 고르는 화면 없이 바닥에 3장 떨어지고 모두 주울 수 있음(fieldCards). 카드 효과는 45초만(spellbook base+timed). 작은 지도 ui/minimap.js (사용자 요청)
 - 판은 결계 벽 안 장소(systems/arena.js) 4곳: 장소마다 1분 → 그 장소의 대형 요괴(bosses.js) → 이기면 다음 장소(둘 다 강해짐). 장애물·점프·은형부.
   주인공은 손가락 이동량을 그대로 따라 움직인다(ui/joystick.js). 모두 사용자 요청 — 기획서의 웨이브 7개·3:30 요황·조이스틱과 다름

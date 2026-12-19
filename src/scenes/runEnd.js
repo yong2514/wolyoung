@@ -9,6 +9,8 @@ import { victoryBurst } from '../systems/victory.js';
 import { runRewards, addRewards, nextGoal } from '../systems/meta.js';
 import { noteRunEnd, noteChoice } from '../systems/stats.js';
 import { afterRun } from '../systems/bonds.js';
+import { afterClear } from '../systems/regions.js';
+import { startEndless, endEndless, endlessTime } from './endless.js';
 
 const LAMP_LINE = '혼등이 아직 꺼지지 않았어요. 한 번 더 일어나요.';
 
@@ -92,6 +94,11 @@ const ENDS = {
 function endRun(sc, kind) {
   sc.state = 'over';
   sc.effects.setGray(false);
+  const leave = (which, dialogs) => playDialogs(sc, dialogs, false, () => (which === 'retry' ? sc.scene.restart() : sc.scene.start('Main')));
+  if (sc.endless) { // 무한 모드의 끝: 버틴 시간만 따로
+    if (sc.auto) finishAuto(sc, '무한 끝'); else endEndless(sc, leave);
+    return;
+  }
   const e = ENDS[kind];
   const first = sc.scripted;
   // 점수와 이 기기 순위표 (사용자 요청). 디버그 판은 저장하지 않는다
@@ -111,19 +118,23 @@ function endRun(sc, kind) {
   const lampsGot = addRewards(sc.save, reward);
   noteRunEnd(sc.save, sc, kind);
   const bond = afterRun(sc, kind); // 인연 경험치·새 동료 (첫 판은 서하 인연 2단계)
+  const won = kind === 'clear' && !first ? afterClear(sc.save, sc.sima) : null; // 기억 조각·새 지역·다음 심마
+  if (won) bond.dialogs.push(...won.dialogs);
   const goal = nextGoal(sc.save);
   if (!PARAMS.debug || (first && !sc.isDebugFirst)) writeSave(sc.save);
 
   const choose = (which) => { // 결과 화면 버튼: 다시 도전 · 메인
     noteChoice(sc.save, which);
     if (!PARAMS.debug) writeSave(sc.save);
-    playDialogs(sc, bond.dialogs, false, () => (which === 'retry' ? sc.scene.restart() : sc.scene.start('Main')));
+    if (which === 'endless') startEndless(sc, bond.dialogs); else leave(which, bond.dialogs);
   };
+  if (won && PARAMS.endless) { startEndless(sc); return; }
   if (sc.auto) { finishAuto(sc, e.auto); if (first) playDialogs(sc, bond.dialogs, true, () => { window.__wolyoung.dialogDone = true; }); return; }
-  showResult(sc, { title: e.title, color: e.color, sub: e.sub, score, prevBest, rank, list,
+  showResult(sc, { title: e.title, color: e.color, sub: won?.line || e.sub, score, prevBest, rank, list,
     timeMs: sc.clock.now, kills: sc.stats.kills, button: first ? '계속' : '다시 도전',
     reward: { seonok: reward.seonok, lamps: lampsGot, totalSeonok: sc.save.seonok, totalLamps: sc.save.lamps }, goal, bond: bond.line,
     second: first ? null : { label: '메인', onTap: () => choose('toMain') },
+    third: won ? { label: '무한 모드로 계속', onTap: () => choose('endless') } : null,
   }, () => (first ? playDialogs(sc, bond.dialogs, false, () => sc.scene.start('Main')) : choose('retry'))); // 첫 판: 대화 뒤 메인
 }
 
@@ -161,6 +172,10 @@ export function finishAuto(sc, reason) {
     place: sc.arena.index + 1,             // 도달한 장소
     score: sc.stats.score ?? runScore(sc, reason === '클리어'),
     rank: sc.stats.rank ?? null,
+    region: sc.region.key,
+    sima: sc.sima,
+    endlessSec: sc.endless ? Math.round(endlessTime(sc) / 1000) : null, // 무한 모드로 버틴 시간
+    endlessLevel: sc.endless?.level ?? 0,
     companion: sc.companion.key,
     compCasts: sc.stats.compCasts ?? 0,    // 동료 법술이 맞힌·쓴 횟수
     hp: Math.round(sc.player.hp),
@@ -168,7 +183,7 @@ export function finishAuto(sc, reason) {
     reason,
   };
   console.log(`[자동점검] 오류 ${r.errors}개, 도달 웨이브 ${r.wave}, 평균 프레임 ${r.avgFps}, 최대 요괴 ${r.maxEnemies}마리`
-    + ` (${reason}, ${r.timeSec}초, 장소 ${r.place}, 대형 요괴 ${r.bossesSeen}, 점수 ${r.score}, 처치 ${r.kills}, 정예 ${r.elites}, 상자 ${r.chests}, Lv ${r.level}, 첫 카드 ${r.firstCardSec}초,`
+    + ` (${reason}, ${r.timeSec}초, ${sc.region.name}${r.sima ? ` 심마 ${r.sima}` : ''} 장소 ${r.place}, ${r.endlessSec === null ? '' : `무한 ${r.endlessSec}초(${r.endlessLevel}단계), `}대형 요괴 ${r.bossesSeen}, 점수 ${r.score}, 처치 ${r.kills}, 정예 ${r.elites}, 상자 ${r.chests}, Lv ${r.level}, 첫 카드 ${r.firstCardSec}초,`
     + ` 돌파 ${r.realmSecs.join('/')}초, 부활 ${r.revives}${r.scripted ? `, 첫 판 각본(봉인의 일격 ${r.sealStruck}, 각본 부활 ${r.scriptRevived})` : ''}, ${r.spells})`);
   w.result = r;
   if (!sc.scripted) {

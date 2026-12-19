@@ -8,6 +8,8 @@ import { MainScene } from './scenes/MainScene.js';
 import { UpgradeScene } from './scenes/UpgradeScene.js';
 import { SettingsScene } from './scenes/SettingsScene.js';
 import { CompanionScene } from './scenes/CompanionScene.js';
+import { RegionScene } from './scenes/RegionScene.js';
+import { MemoryScene } from './scenes/MemoryScene.js';
 import { loadSave, writeSave, exportCode, importCode } from './systems/save.js';
 import { sfx } from './systems/audio.js';
 
@@ -46,5 +48,5 @@ window.__wolyoung.game = new Phaser.Game({
   audio: { noAudio: true }, // 소리는 systems/audio.js가 직접 만든다
   input: { activePointers: 2 },
   banner: false,
-  scene: [BootScene, MainScene, UpgradeScene, SettingsScene, CompanionScene, GameScene, ReviveScene, DialogScene],
+  scene: [BootScene, MainScene, UpgradeScene, SettingsScene, CompanionScene, RegionScene, MemoryScene, GameScene, ReviveScene, DialogScene],
 });

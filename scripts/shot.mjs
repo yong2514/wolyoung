@@ -15,7 +15,7 @@ try {
   const js = process.argv[5];
   if (js) {
     await page.waitForTimeout(Math.max(0, Number(wait) - 1000));
-    await page.evaluate(`{ const S = window.__wolyoung.game.scene.getScene('Game'); ${js} }`);
+    await page.evaluate(`{ const S = window.__wolyoung.game.scene.getScene('Game'); ${js}; } null`);
     await page.waitForTimeout(Number(process.argv[6] ?? 1000)); // 5번째 값: 코드 실행 뒤 더 기다릴 ms
   } else {
     await page.waitForTimeout(Number(wait));

@@ -6,6 +6,8 @@ import { loadSave, writeSave } from '../systems/save.js';
 import { lampMax, nextGoal } from '../systems/meta.js';
 import { chosenCompanion, bondLevel } from '../systems/bonds.js';
 import { dayKey } from '../systems/stats.js';
+import { chosenRegion, chosenSima, shardText } from '../systems/regions.js';
+import { BALANCE } from '../config/balance.js';
 import { makeButton } from '../ui/button.js';
 import { menuBackground, label } from '../ui/menu.js';
 
@@ -45,8 +47,14 @@ export class MainScene extends Phaser.Scene {
     label(this, W * 0.27, y, `선옥 ${save.seonok}`, '22px', '#9fe8c8');
     label(this, W * 0.73, y, `혼등 ${save.lamps} / ${lampMax(save)}`, '22px', '#ffd36a');
     const best = save.records[0]?.score ?? 0;
-    label(this, W / 2, y + 36, best ? `최고 기록 ${best.toLocaleString('ko-KR')}점` : '아직 기록이 없어요', '16px', '#dfe4f2', { bold: false });
+    label(this, W / 2, y + 36, `${best ? `최고 ${best.toLocaleString('ko-KR')}점` : '아직 기록이 없어요'}  ·  ${shardText(save)}`, '15px', '#dfe4f2', { bold: false });
     label(this, W / 2, y + 66, nextGoal(save), '15px', '#ffe7a8');
+
+    // 지역·심마 고르기
+    const region = BALANCE.regions[chosenRegion(save)];
+    const sima = chosenSima(save);
+    makeButton(this, W / 2, H * 0.48 + 136, W - 60, 48, `${region.name} · ${sima ? `심마 ${sima}단계` : '심마 없음'}  ▸`,
+      () => this.scene.start('Regions'), { fontSize: '18px', fill: 0x1b2148 });
 
     makeButton(this, W / 2, H - 200, W - 60, 104, '시작', () => this.scene.start('Game'), { fontSize: '40px', fill: 0x4a3590 });
     const third = (W - 80) / 3;

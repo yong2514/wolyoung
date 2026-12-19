@@ -62,6 +62,8 @@ export class DebugPanel {
       b.textContent = bondLabel();
     });
     btn('동료 모두 만나기', () => { scene.save.clears = Math.max(scene.save.clears, 6); scene.save.met = [...COMPANION_KEYS]; save(); });
+    btn('기억 조각 +10', () => { scene.save.clears += 10; save(); });
+    btn('심마 모두 열기', () => { scene.save.simaMax = BALANCE.sima.max; save(); });
     btn('메인 화면', () => scene.scene.start('Main'));
     // 첫 판 다시 보기: 이 기기의 '첫 판을 했다' 기록을 지우고 디버그 없이 다시 연다 → 첫 판 각본
     btn('첫 판 다시 보기', () => {

@@ -19,6 +19,7 @@ export class Waves {
   waveIndex(now) {
     const ar = this.scene.arena;
     const last = this.cfg.list.length - 1; // 보스 웨이브
+    if (this.scene.endless) return last - 1 - (Math.floor(now / (this.cfg.waveSec * 1000)) % 2); // 무한 모드: 가장 센 두 웨이브
     if (this.scene.bosses.current) return last;
     const local = Math.floor(ar.placeTime(now) / (this.cfg.waveSec * 1000));
     return Math.min(ar.index * 2 + Math.min(local, 1), last - 1);
@@ -52,7 +53,7 @@ export class Waves {
     for (let i = 0; i < (w.chests ?? 0); i++) this.scene.chests.dropNearPlayer();
     // 장소의 첫 웨이브는 장소 알림이, 보스 웨이브는 보스 알림이 대신
     const firstOfPlace = this.scene.arena.placeTime(now) < 1000;
-    if (!w.boss && !firstOfPlace) this.scene.hud.banner(`웨이브 ${idx + 1}`, w.label);
+    if (!w.boss && !firstOfPlace && !this.scene.endless) this.scene.hud.banner(`웨이브 ${idx + 1}`, w.label);
   }
 
   /** 웨이브 비율(mix)대로 요괴 종류 고르기. 정예는 분열 조각 대신 다른 종류 */
@@ -64,6 +65,7 @@ export class Waves {
       if (r < v) { kind = k; break; }
       r -= v;
     }
+    kind = sc.region.swap[kind] ?? kind; // 지역마다 요괴 조합이 다르다
     if (kind === 'chaser' || (elite && kind === 'splitter')) return sc.enemies.chaserKey();
     return kind;
   }

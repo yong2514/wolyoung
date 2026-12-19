@@ -25,6 +25,8 @@ import { FirstRun } from '../systems/firstRun.js';
 import { loadSave, writeSave } from '../systems/save.js';
 import { applyUpgrades } from '../systems/meta.js';
 import { chosenCompanion, bondLevel } from '../systems/bonds.js';
+import { chosenRegion, chosenSima, runMults } from '../systems/regions.js';
+import { updateEndless } from './endless.js';
 import { sfx } from '../systems/audio.js';
 import { FieldCards } from '../systems/fieldCards.js';
 import { Joystick } from '../ui/joystick.js';
@@ -64,14 +66,15 @@ export class GameScene extends Phaser.Scene {
     this.effects = new Effects(this);
     this.player = new Player(this);
     this.enemies = new EnemySystem(this);
-    this.enemies.hpMult = this.difficulty; // 첫 판 60% · 2판 75% · 3판 90%
+    this.enemies.hpMult = this.difficulty * this.mults.hp;
+    this.enemies.dmgMult = this.mults.damage; // 첫 판 60% · 2판 75% · 3판 90%
     this.enemyBullets = new EnemyBullets(this);
     this.orbs = new Orbs(this);
     this.chests = new Chests(this);
     this.leveling = new Leveling(this.scripted ? BALANCE.firstRun.firstLevelXp : undefined);
     this.realm = new Realm(this);
     this.waves = new Waves(this);
-    this.waves.countMult = this.difficulty;
+    this.waves.countMult = this.difficulty * this.mults.count;
     this.book = new SpellBook(this);
     this.book.learn(BALANCE.spells.startWith);
     this.setupCompanion();
@@ -84,7 +87,8 @@ export class GameScene extends Phaser.Scene {
     this.minimap = new Minimap(this);
     this.buffList = new BuffList(this);
     this.jumpBtn = new JumpButton(this);
-    this.hud.banner(this.arena.place.name, '1분 버티면 대형 요괴');
+    for (let i = 1; i < PARAMS.place; i++) { this.arena.setPlace(i); this.arena.powerUp(i); } // 점검용: 뒤 장소부터
+    this.hud.banner(this.arena.place.name, this.sima ? `${this.region.name} · 심마 ${this.sima}단계` : '1분 버티면 대형 요괴');
     this.perf = new PerfMonitor(this);
     this.cameras.main.startFollow(this.player.sprite, false, 1, 1);
     this.auto = PARAMS.auto ? new AutoPlayer(this.rng.fork('auto')) : null;
@@ -119,6 +123,12 @@ export class GameScene extends Phaser.Scene {
     const runIndex = this.scripted ? 0 : PARAMS.debug ? 3 : this.save.runs;
     this.difficulty = BALANCE.runDifficulty[runIndex] ?? 1;
     if (!PARAMS.debug) { this.save.runs++; writeSave(this.save); }
+    // 지역·심마 (첫 판은 요괴 숲, 심마 없음)
+    this.endless = null;
+    this.regionIndex = this.scripted ? 0 : PARAMS.region ?? chosenRegion(this.save);
+    this.region = BALANCE.regions[this.regionIndex];
+    this.sima = this.scripted ? 0 : PARAMS.sima ?? chosenSima(this.save);
+    this.mults = runMults(this.region, this.sima);
     this.seed = PARAMS.seed ?? (this.scripted ? BALANCE.firstRun.seed : newSeed());
   }
 
@@ -164,6 +174,7 @@ export class GameScene extends Phaser.Scene {
     this.player.update(dt, move, now);
     if (!this.player.jumping(now)) this.arena.block(this.player, this.player.radius); // 장애물은 점프로만 넘는다
     this.arena.clamp(this.player, this.player.radius); // 결계 벽 안에만
+    if (this.endless) updateEndless(this, now);
     this.waves.update(dt, now);
     this.bosses.update(dt, now);
     if (this.state !== 'play') return; // 봉인석 붕괴로 끝남

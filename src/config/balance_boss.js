@@ -26,6 +26,13 @@ export const BOSS_BALANCE = {
     slam: {                       // 내려찍기: 내 자리와 둘레에 예고 원 → 폭발
       warnMs: 1000, radius: 70, count: [3, 5], spread: 130, damage: 30,
     },
+    rain: {                       // 천뢰 (천계 폐허): 요황에서 내 쪽으로 예고 원이 줄지어 → 차례로 폭발
+      warnMs: 900, gapMs: 90, radius: 46, spacing: 78, count: 7, lines: [1, 3], spreadRad: 0.5, damage: 26,
+    },
+    spiral: {                     // 소용돌이 탄막 (봉인의 달): 빛을 모았다가 돌면서 탄을 흘린다
+      chargeMs: 800, arms: [2, 3], shots: [18, 24], shotGapMs: 90, turnRad: 0.3,
+      bulletSpeed: 150, bulletDamage: 12, bulletLifeMs: 5000, bulletRadius: 8,
+    },
     phase2At: 0.5,                // 체력이 이 비율 아래면 2단계
     phase2SpeedMult: 1.25,
     summonEveryMs: 6000, summonCount: 5, // 2단계에서 부하 부르기

@@ -5,6 +5,7 @@
 //  runs 시작한 판 수 · firstRunDone 첫 판 각본을 봤나 · bonds { 동료: 인연 단계 } · records 점수 순위표
 //  seonok 선옥 · lamps 혼등 · upgrades { 수련: 단계 } · settings { sound, vibration, shake, leftHand }
 //  stats 개발자 통계 (systems/stats.js)
+//  region 고른 지역 · sima 고른 심마 · simaMax 열린 심마 · endlessBest 무한 모드 최고 기록(초) (6b). 기억 조각 = clears
 //  companion 고른 동료 · bondXp { 동료: 인연 경험치 } · clears 봉인 성공 횟수 · met [만난 동료] · greetDay 오늘 인사를 했나 (6a)
 import { BALANCE } from '../config/balance.js';
 import { COMPANION_KEYS } from '../data/companions.js';
@@ -29,6 +30,10 @@ export function defaultSave() {
     clears: 0,
     met: ['seoha'],
     greetDay: '',
+    region: 0,
+    sima: 0,
+    simaMax: 0,
+    endlessBest: 0,
   };
 }
 
@@ -83,6 +88,10 @@ export function migrate(s) {
     clears: num(out.clears ?? stats.clears, 10000),
     met: ['seoha', ...COMPANION_KEYS.filter((k) => k !== 'seoha' && Array.isArray(out.met) && out.met.includes(k))],
     greetDay: str(out.greetDay, /^\d{4}-\d{2}-\d{2}$/),
+    region: num(out.region, BALANCE.regions.length - 1),
+    sima: num(out.sima, BALANCE.sima.max),
+    simaMax: num(out.simaMax ?? (out.clears > 0 ? 1 : 0), BALANCE.sima.max), // 6b 전에 클리어했으면 1단계부터
+    endlessBest: num(out.endlessBest, 1e6),
   };
 }
 

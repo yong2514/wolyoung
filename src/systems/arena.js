@@ -1,5 +1,6 @@
 import { BALANCE } from '../config/balance.js';
 import { sfx } from './audio.js';
+import { regionPlaces } from './regions.js';
 
 // 활동 공간 (사용자 요청): 결계 벽으로 둘러싼 장소 하나. 가운데가 (0,0).
 //  · 주인공·요괴·카드는 벽 안에만 있고, 카메라도 벽에서 멈춘다.
@@ -13,6 +14,7 @@ export class Arena {
     const { width, height } = this.cfg;
     this.x0 = -width / 2; this.x1 = width / 2;
     this.y0 = -height / 2; this.y1 = height / 2;
+    this.places = regionPlaces(scene.region); // 고른 지역의 네 장소
     this.index = -1;
     this.placeStart = 0;   // 이 장소에서 싸우기 시작한 게임 시간
     this.rng = scene.rng.fork('arena'); // 장애물 자리 (같은 시드 = 같은 자리)
@@ -23,9 +25,9 @@ export class Arena {
     this.setPlace(0);
   }
 
-  get place() { return this.cfg.places[this.index]; }
+  get place() { return this.places[this.index]; }
 
-  get isLast() { return this.index >= this.cfg.places.length - 1; }
+  get isLast() { return this.index >= this.places.length - 1; }
 
   /** 이 장소에서 지난 시간 (ms) */
   placeTime(now) { return now - this.placeStart; }
@@ -156,8 +158,8 @@ export class Arena {
     sc.player.bonusHp = P.playerHp * i;
     sc.book.applySupports();
     sc.player.heal(P.playerHp);
-    sc.enemies.hpMult = sc.difficulty * (1 + P.enemyHp * i);
-    sc.enemies.dmgMult = 1 + P.enemyDamage * i;
+    sc.enemies.hpMult = sc.difficulty * sc.mults.hp * (1 + P.enemyHp * i);
+    sc.enemies.dmgMult = sc.mults.damage * (1 + P.enemyDamage * i);
     sc.enemies.orbMult = 1 + P.orbValue * i;
   }
 

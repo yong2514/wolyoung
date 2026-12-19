@@ -127,7 +127,7 @@ export class Companion {
     const list = sc.enemies.pool.active;
     for (let i = list.length - 1; i >= 0; i--) {
       const e = list[i];
-      if (!e.alive || Math.hypot(e.x - p.x, e.y - p.y) > R.burstRadius + e.radius) continue;
+      if (!e?.alive || Math.hypot(e.x - p.x, e.y - p.y) > R.burstRadius + e.radius) continue;
       if (e.def.boss) sc.enemies.hit(e, e.maxHp * R.bossBurstRatio, now);
       else sc.enemies.kill(e);
     }

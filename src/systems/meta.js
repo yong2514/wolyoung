@@ -40,11 +40,11 @@ export function runRewards(sc, kind) {
   const S = BALANCE.meta.seonok;
   if (sc.scripted) return { seonok: S.firstRun, lamps: 0 }; // 첫 판은 딱 정해진 만큼 (가장 싼 수련 1개)
   const placesCleared = sc.arena.index + (kind === 'clear' ? 1 : 0);
-  const seonok = Math.floor(sc.clock.now / 1000 / S.perSeconds)
+  const base = Math.floor(sc.clock.now / 1000 / S.perSeconds)
     + Math.floor(sc.stats.kills / S.perKills)
     + placesCleared * S.perPlace
-    + (kind === 'clear' ? S.clear : 0)
-    + (sc.stats.seonok ?? 0); // 보물상자에서 나온 선옥
+    + (kind === 'clear' ? S.clear : 0);
+  const seonok = Math.round(base * sc.mults.seonok) + (sc.stats.seonok ?? 0); // 지역·심마 배율 + 보물상자에서 나온 선옥
   return { seonok, lamps: kind === 'clear' ? BALANCE.meta.lamp.perClear : 0 };
 }
 

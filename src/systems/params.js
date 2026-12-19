@@ -26,5 +26,9 @@ export const PARAMS = {
   autoMax: int('autoMax', BALANCE.run.autoMaxSec, 5, 600),
   comp: debug && COMPANION_KEYS.includes(q.get('comp')) ? q.get('comp') : null, // 이 동료로 시험
   summon: debug && q.get('summon') === '1',      // 동료가 처음부터 끝까지 함께 (점검용)
+  region: debug ? int('region', null, 0, 2) : null, // 이 지역으로 시험 (0 숲 · 1 천계 · 2 달)
+  sima: debug ? int('sima', null, 0, 10) : null,     // 이 심마 단계로 시험
+  place: debug ? int('place', 1, 1, 4) : 1,          // 이 장소부터 시작 (점검용)
+  endless: auto && q.get('endless') === '1',         // 자동 플레이가 클리어하면 무한 모드로 이어서
   bond: debug ? int('bond', 0, 0, 10) : 0,       // 이 인연 단계로 시험 (0이면 저장된 단계)
 };

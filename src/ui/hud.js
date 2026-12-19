@@ -3,6 +3,7 @@ import { BALANCE } from '../config/balance.js';
 import { settings } from '../systems/settings.js';
 import { formatTime } from './overlays.js';
 import { runScore } from '../systems/score.js';
+import { endlessTime } from '../scenes/endless.js';
 
 const BAR_W = 116;  // 체력 막대 길이
 const WAVE_W = 120; // 웨이브 진행 막대 길이
@@ -21,7 +22,7 @@ export class Hud {
     // 가운데: 장소의 남은 시간 + 장소 진행 막대 (장소마다 한 칸)
     this.timeText = fix(scene.add.text(W / 2, 12, '', { fontFamily: FONT, fontSize: '24px', fontStyle: 'bold', color: '#dfe4f2' })
       .setOrigin(0.5, 0));
-    const n = BALANCE.arena.places.length;
+    const n = scene.arena.places.length;
     const x0 = W / 2 - WAVE_W / 2;
     this.waveCells = [];
     for (let i = 0; i < n; i++) {
@@ -137,6 +138,10 @@ export class Hud {
         this.set('wave', this.waveText, `${ar.place.name}의 대형 요괴`);
         this.waveText.setColor('#b9a6e8');
       }
+    } else if (sc.endless) { // 무한 모드: 버틴 시간
+      this.set('time', this.timeText, formatTime(endlessTime(sc, now)));
+      this.set('wave', this.waveText, `무한 ${sc.endless.level}단계`);
+      this.waveText.setColor('#ffd36a');
     } else {
       this.set('time', this.timeText, formatTime(Math.max(0, ar.cfg.placeSec * 1000 - ar.placeTime(now)) + 999));
       this.set('wave', this.waveText, `${ar.index + 1}번째 장소 · ${ar.place.name}`);
@@ -144,10 +149,15 @@ export class Hud {
     }
 
     this.set('kills', this.killText, `처치 ${sc.stats.kills}`);
-    const score = runScore(sc);
-    const best = sc.save.records[0]?.score ?? 0;
-    this.set('score', this.scoreText, `점수 ${score.toLocaleString('ko-KR')}`);
-    this.set('best', this.bestText, score > best ? '최고 기록 경신 중!' : `최고 ${best.toLocaleString('ko-KR')}`);
+    if (sc.endless) { // 무한 모드는 점수와 섞지 않는다
+      this.set('score', this.scoreText, '무한 모드');
+      this.set('best', this.bestText, `최고 ${formatTime(sc.save.endlessBest * 1000)}`);
+    } else {
+      const score = runScore(sc);
+      const best = sc.save.records[0]?.score ?? 0;
+      this.set('score', this.scoreText, `점수 ${score.toLocaleString('ko-KR')}`);
+      this.set('best', this.bestText, score > best ? '최고 기록 경신 중!' : `최고 ${best.toLocaleString('ko-KR')}`);
+    }
     this.set('level', this.levelText, `Lv ${sc.leveling.level}`);
     this.xpBar.width = W * sc.leveling.ratio;
     const near = sc.realm.near();

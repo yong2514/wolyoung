@@ -64,6 +64,23 @@ export function makeGroundTextures(scene, tex) {
     g.lineBetween(15, 21, 3, 13); g.lineBetween(15, 21, 27, 13);
   });
 
+  // 꺼진 석등 (천계 폐허)
+  tex('decorLantern', 40, 56, (g) => {
+    g.fillStyle(0x000000, 0.35); g.fillEllipse(20, 50, 38, 10);
+    g.fillStyle(0x6e6a60, 1); g.fillRect(8, 44, 24, 7); g.fillRect(16, 28, 8, 17);
+    g.fillStyle(0x8c887c, 1); g.fillRect(9, 14, 22, 15);
+    g.fillStyle(0x2c2a28, 1); g.fillRect(15, 17, 10, 9);                  // 꺼진 불 자리
+    g.fillStyle(0xa8a496, 1); g.fillPoints([{ x: 3, y: 15 }, { x: 12, y: 5 }, { x: 28, y: 5 }, { x: 37, y: 15 }], true);
+  });
+  // 모난 달 바위 (봉인의 달). 구슬과 헷갈리지 않게 크고 칙칙한 회색
+  tex('decorCrystal', 48, 56, (g) => {
+    g.fillStyle(0x000000, 0.35); g.fillEllipse(24, 50, 44, 10);
+    g.fillStyle(0x4a4e60, 1); g.fillPoints([{ x: 6, y: 50 }, { x: 12, y: 24 }, { x: 22, y: 34 }, { x: 24, y: 52 }], true);
+    g.fillStyle(0x5c6074, 1); g.fillPoints([{ x: 16, y: 52 }, { x: 18, y: 14 }, { x: 28, y: 4 }, { x: 36, y: 18 }, { x: 34, y: 52 }], true);
+    g.fillStyle(0x84889c, 1); g.fillPoints([{ x: 18, y: 14 }, { x: 28, y: 4 }, { x: 26, y: 50 }, { x: 16, y: 52 }], true);
+    g.fillStyle(0x4a4e60, 1); g.fillPoints([{ x: 32, y: 52 }, { x: 36, y: 30 }, { x: 44, y: 38 }, { x: 43, y: 50 }], true);
+  });
+
   // 그림자 (주인공·요괴 발밑)
   tex('shadow', 48, 16, (g) => {
     g.fillStyle(0x000000, 0.18); g.fillEllipse(24, 8, 48, 16);

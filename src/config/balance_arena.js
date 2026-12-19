@@ -30,7 +30,7 @@ export const ARENA_BALANCE = {
   ],
 
   // 장애물 부딪힘 반지름 (그림 크기에 맞춤, scale을 곱함)
-  obstacleRadius: { decorRock: 22, decorStump: 17, decorPuddle: 28, decorCrack: 22, decorPillar: 16, decorGrass: 11 },
+  obstacleRadius: { decorRock: 22, decorStump: 17, decorPuddle: 28, decorCrack: 22, decorPillar: 16, decorGrass: 11, decorLantern: 16, decorCrystal: 19 },
 };
 
 export const JUMP_BALANCE = {
