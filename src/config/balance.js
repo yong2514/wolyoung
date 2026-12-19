@@ -10,6 +10,7 @@ import { META_BALANCE } from './balance_meta.js';
 
 export const BALANCE = {
   /** 첫 판·2판·3판 난이도 비율 (요괴 체력과 수에 곱한다). 4판부터는 1.0 */
+  duel: { lamps: 1, keepIds: 200, introMs: 3800 }, // 친구 도전장: 이기면 혼등 · 기억할 도전장 수 · 시작 안내 시간
   runDifficulty: [0.6, 0.75, 0.9],
   // 점수 = 처치 수 + 버틴 초 × perSecond + 경지 보너스 + 클리어 보너스 (× 심마 배율, 6b)
   score: {

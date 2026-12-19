@@ -8,6 +8,7 @@ import { chosenCompanion, bondLevel } from '../systems/bonds.js';
 import { dayKey } from '../systems/stats.js';
 import { chosenRegion, chosenSima, shardText } from '../systems/regions.js';
 import { BALANCE } from '../config/balance.js';
+import { leaveDuel } from '../systems/duel.js';
 import { makeButton } from '../ui/button.js';
 import { menuBackground, label } from '../ui/menu.js';
 
@@ -17,6 +18,7 @@ export class MainScene extends Phaser.Scene {
   constructor() { super('Main'); }
 
   create() {
+    leaveDuel(); // 메인으로 나오면 도전장은 끝
     const save = loadSave();
     menuBackground(this);
     label(this, W / 2, H * 0.1, '월영', '60px', '#eef0ff').setStroke('#4a3590', 8);

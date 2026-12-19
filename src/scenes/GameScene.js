@@ -27,6 +27,8 @@ import { applyUpgrades } from '../systems/meta.js';
 import { chosenCompanion, bondLevel } from '../systems/bonds.js';
 import { chosenRegion, chosenSima, runMults } from '../systems/regions.js';
 import { updateEndless } from './endless.js';
+import { currentDuel, takeBroken, checkDuel } from '../systems/duel.js';
+import { showDuelIntro } from '../ui/duelIntro.js';
 import { sfx } from '../systems/audio.js';
 import { FieldCards } from '../systems/fieldCards.js';
 import { Joystick } from '../ui/joystick.js';
@@ -89,6 +91,7 @@ export class GameScene extends Phaser.Scene {
     this.jumpBtn = new JumpButton(this);
     for (let i = 1; i < PARAMS.place; i++) { this.arena.setPlace(i); this.arena.powerUp(i); } // 점검용: 뒤 장소부터
     this.hud.banner(this.arena.place.name, this.sima ? `${this.region.name} · 심마 ${this.sima}단계` : '1분 버티면 대형 요괴');
+    if (this.duel || takeBroken()) showDuelIntro(this, this.duel);
     this.perf = new PerfMonitor(this);
     this.cameras.main.startFollow(this.player.sprite, false, 1, 1);
     this.auto = PARAMS.auto ? new AutoPlayer(this.rng.fork('auto')) : null;
@@ -119,22 +122,26 @@ export class GameScene extends Phaser.Scene {
   setupRun() {
     this.save = loadSave();
     this.isDebugFirst = PARAMS.first; // 디버그로 첫 판을 시험 (저장 안 바꿈)
-    this.scripted = PARAMS.first || (!PARAMS.debug && !this.save.firstRunDone);
-    const runIndex = this.scripted ? 0 : PARAMS.debug ? 3 : this.save.runs;
-    this.difficulty = BALANCE.runDifficulty[runIndex] ?? 1;
-    if (!PARAMS.debug) { this.save.runs++; writeSave(this.save); }
+    // 친구 도전장: 보낸 사람과 같은 시드·지역·심마·난이도·동료로 (처음 온 사람도 바로. 첫 판 각본은 다음 판에)
+    const d = PARAMS.first ? null : currentDuel();
+    this.duel = d && { ...d, beaten: false, lampText: '' };
+    this.scripted = PARAMS.first || (!PARAMS.debug && !this.save.firstRunDone && !d);
+    const full = BALANCE.runDifficulty.length;
+    this.diffIndex = this.scripted ? 0 : d ? d.diff : PARAMS.debug ? full : Math.min(full, this.save.runs);
+    this.difficulty = BALANCE.runDifficulty[this.diffIndex] ?? 1;
+    if (!PARAMS.debug && (this.save.firstRunDone || this.scripted)) { this.save.runs++; writeSave(this.save); }
     // 지역·심마 (첫 판은 요괴 숲, 심마 없음)
     this.endless = null;
-    this.regionIndex = this.scripted ? 0 : PARAMS.region ?? chosenRegion(this.save);
+    this.regionIndex = this.scripted ? 0 : d?.region ?? PARAMS.region ?? chosenRegion(this.save);
     this.region = BALANCE.regions[this.regionIndex];
-    this.sima = this.scripted ? 0 : PARAMS.sima ?? chosenSima(this.save);
+    this.sima = this.scripted ? 0 : d?.sima ?? PARAMS.sima ?? chosenSima(this.save);
     this.mults = runMults(this.region, this.sima);
-    this.seed = PARAMS.seed ?? (this.scripted ? BALANCE.firstRun.seed : newSeed());
+    this.seed = d?.seed ?? PARAMS.seed ?? (this.scripted ? BALANCE.firstRun.seed : newSeed());
   }
 
   /** 고른 동료 (첫 판은 서하) · 인연 단계 보상: 7단계 전용 법술 카드, 10단계 기운 색 */
   setupCompanion() {
-    const key = this.scripted ? 'seoha' : PARAMS.comp ?? chosenCompanion(this.save);
+    const key = this.scripted ? 'seoha' : this.duel?.comp ?? PARAMS.comp ?? chosenCompanion(this.save);
     const bond = PARAMS.bond || bondLevel(this.save, key);
     const B = BALANCE.bond;
     this.companion = new Companion(this, key, bond);
@@ -196,6 +203,7 @@ export class GameScene extends Phaser.Scene {
     }
     this.effects.update(dt);
     this.firstRun.update();
+    checkDuel(this);
     this.stats.maxEnemies = Math.max(this.stats.maxEnemies, this.enemies.count);
 
     if (this.state !== 'play') return; // 요황 처치·봉인의 일격

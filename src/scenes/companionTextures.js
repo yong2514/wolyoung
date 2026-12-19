@@ -58,6 +58,7 @@ export function makeCompanionTextures(scene, tex) {
     g.fillStyle(0xdfe4f2, 1); g.fillCircle(19, 6, 4);
   });
 
+  if (scene.textures.exists('vignetteRed')) return; // 기록 카드용으로 동료 그림만 다시 그릴 때
   // 체력 20% 이하: 붉은 화면 가장자리
   const W = scene.scale.gameSize.width;
   const H = scene.scale.gameSize.height;

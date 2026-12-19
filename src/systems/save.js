@@ -6,6 +6,7 @@
 //  seonok 선옥 · lamps 혼등 · upgrades { 수련: 단계 } · settings { sound, vibration, shake, leftHand }
 //  stats 개발자 통계 (systems/stats.js)
 //  region 고른 지역 · sima 고른 심마 · simaMax 열린 심마 · endlessBest 무한 모드 최고 기록(초) (6b). 기억 조각 = clears
+//  nick 닉네임(첫 공유 때) · duels [혼등을 받았거나 내가 만든 도전장] (7, systems/duel.js)
 //  companion 고른 동료 · bondXp { 동료: 인연 경험치 } · clears 봉인 성공 횟수 · met [만난 동료] · greetDay 오늘 인사를 했나 (6a)
 import { BALANCE } from '../config/balance.js';
 import { COMPANION_KEYS } from '../data/companions.js';
@@ -34,6 +35,8 @@ export function defaultSave() {
     sima: 0,
     simaMax: 0,
     endlessBest: 0,
+    nick: '',
+    duels: [],
   };
 }
 
@@ -92,6 +95,8 @@ export function migrate(s) {
     sima: num(out.sima, BALANCE.sima.max),
     simaMax: num(out.simaMax ?? (out.clears > 0 ? 1 : 0), BALANCE.sima.max), // 6b 전에 클리어했으면 1단계부터
     endlessBest: num(out.endlessBest, 1e6),
+    nick: str(out.nick, /^[가-힣a-zA-Z0-9]{2,8}$/),
+    duels: (Array.isArray(out.duels) ? out.duels : []).filter((x) => str(x, /^[0-9a-z]{14}$/)).slice(-BALANCE.duel.keepIds),
   };
 }
 
@@ -112,20 +117,20 @@ export function resetSave() {
 }
 
 // ── 저장 코드 ──
-function hash(str) { // 글자가 바뀌었는지 알아보는 간단한 검사값 (FNV-1a)
+export function hash(str) { // 글자가 바뀌었는지 알아보는 간단한 검사값 (FNV-1a)
   let h = 2166136261 >>> 0;
   for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
   return h.toString(36);
 }
 
-function toB64(str) {
+export function toB64(str) {
   const bytes = new TextEncoder().encode(str);
   let bin = '';
   for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
   return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
-function fromB64(b) {
+export function fromB64(b) {
   const s = atob(b.replace(/-/g, '+').replace(/_/g, '/'));
   return new TextDecoder().decode(Uint8Array.from(s, (c) => c.charCodeAt(0)));
 }

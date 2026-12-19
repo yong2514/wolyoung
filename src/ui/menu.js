@@ -19,16 +19,17 @@ export function label(scene, x, y, s, size, color = '#dfe4f2', opts = {}) {
   }).setOrigin(opts.ox ?? 0.5, opts.oy ?? 0.5).setDepth(opts.depth ?? 5);
 }
 
-/** 화면 아래쪽에 잠깐 뜨는 알림 */
-export function toast(scene, msg, color = '#ffe7a8') {
-  const t = label(scene, W / 2, H * 0.5, msg, '18px', color, { depth: 400, align: 'center', wrap: W - 60 });
+/** 화면 가운데(또는 y)에 잠깐 뜨는 알림. y를 주면 바탕을 깔아 아래 글자와 안 겹치게 */
+export function toast(scene, msg, color = '#ffe7a8', y = null) {
+  const t = label(scene, W / 2, y ?? H * 0.5, msg, '18px', color, { depth: 400, align: 'center', wrap: W - 60 });
   t.setStroke('#0b0f26', 5).setPadding(8);
+  if (y !== null) t.setBackgroundColor('#0b0f26').setPadding(18, 8, 18, 8);
   scene.tweens.add({ targets: t, alpha: 0, y: t.y - 24, delay: 1300, duration: 500, onComplete: () => t.destroy() });
 }
 
 /** 글자를 클립보드에 복사. 안 되면 직접 복사할 수 있게 창으로 보여 준다 */
-export function copyText(scene, text, done = '복사했어요') {
+export function copyText(scene, text, done = '복사했어요', y = null) {
   const fallback = () => window.prompt('아래 글자를 길게 눌러 복사하세요', text);
-  if (navigator.clipboard?.writeText) navigator.clipboard.writeText(text).then(() => toast(scene, done), fallback);
+  if (navigator.clipboard?.writeText) navigator.clipboard.writeText(text).then(() => toast(scene, done, undefined, y), fallback);
   else fallback();
 }

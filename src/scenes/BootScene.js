@@ -9,6 +9,7 @@ import { PARAMS } from '../systems/params.js';
 import { loadSave, writeSave } from '../systems/save.js';
 import { applySettings } from '../systems/settings.js';
 import { noteVisit } from '../systems/stats.js';
+import { hasDuelLink } from '../systems/duel.js';
 
 // 그림 대신 쓸 도형을 미리 그려 둔다 (나중에 그림 파일로 바꿀 때: config/assets.js)
 export class BootScene extends Phaser.Scene {
@@ -133,10 +134,10 @@ export class BootScene extends Phaser.Scene {
     tex('joyKnob', 52, 52, (g) => { g.fillStyle(0xdfe4f2, 0.5); g.fillCircle(26, 26, 25); });
 
     g.destroy();
-    // 설정 불러오기 · 접속 기록 → 첫 판(각본)이나 디버그는 바로 게임, 아니면 메인 화면
+    // 설정 불러오기 · 접속 기록 → 첫 판(각본)·도전장·디버그는 바로 게임, 아니면 메인 화면
     const save = loadSave();
     applySettings(save);
     if (!PARAMS.debug) { noteVisit(save); writeSave(save); }
-    this.scene.start(PARAMS.debug || !save.firstRunDone ? 'Game' : 'Main');
+    this.scene.start(PARAMS.debug || !save.firstRunDone || hasDuelLink() ? 'Game' : 'Main');
   }
 }

@@ -5,6 +5,7 @@
 // SHOT=<경로>를 주면 첫 판 끝 화면을 사진으로 남긴다.
 import { preview } from 'vite';
 import { chromium } from 'playwright';
+import { duelTest } from './check_duel.mjs';
 
 const PORT = 4179;
 const BASE = `http://127.0.0.1:${PORT}/wolyoung/`;
@@ -156,6 +157,20 @@ async function endlessFlowTest() {
   }
 }
 
+// 도전장: 보내고 받기 → 그 주소로 연 판이 보낸 판의 조건과 똑같이 흘러가는지 (자동 플레이 40초)
+async function duelTests() {
+  if (!wanted('도전장')) return;
+  const code = await lane(() => duelTest(browser, BASE, '도전장', problems));
+  if (!code) return;
+  const opt = '?debug=1&auto=1&god=1&speed=4&autoMax=40';
+  const [a, b] = await Promise.all([
+    runOnce('도전장 보낸 판', `${opt}&seed=777&region=1&sima=2`, 120000),
+    runOnce('도전장 받은 판', `${opt}&d=${code}`, 120000),
+  ]);
+  const sig = (r) => r && [r.timeSec, r.kills, r.maxEnemies, r.level, r.spells, r.region, r.sima, r.score].join('/');
+  if (!a || sig(a) !== sig(b)) problems.push(`[도전장] 같은 판이 아님: ${sig(a)} ≠ ${sig(b)}`);
+}
+
 async function sameSeedTest() {
   const [a, b] = await Promise.all([
     runOnce('자동 플레이', '?debug=1&auto=1&seed=12345', 240000, process.env.SHOT),
@@ -209,7 +224,7 @@ async function companionTest(comp) {
 try {
   // 긴 시험부터 줄을 세우고, 짧은 시험이 빈자리를 채운다
   await Promise.all([
-    fullRunTest(), firstRunTest(), regionTest(1, 'heaven'), regionTest(2, 'moon'), sameSeedTest(), firstStillTest(),
+    fullRunTest(), firstRunTest(), regionTest(1, 'heaven'), regionTest(2, 'moon'), sameSeedTest(), firstStillTest(), duelTests(),
     ...['seoha', 'ungyeol', 'cheongran', 'mukjin'].map(companionTest),
     runOnce('합일 4종', '?debug=1&auto=1&god=1&fusions=1&fill=100&speed=4&autoMax=40&seed=3', 120000),
     lane(saveTest),

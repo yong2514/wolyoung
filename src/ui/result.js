@@ -7,7 +7,8 @@ const TAP_DELAY = 400;
 /**
  * 판의 끝 결과 화면 (사용자 요청: 최고 점수 · 순위) + 받은 선옥·혼등 · 다음 목표
  * info: { title, color, sub, score, prevBest, rank, list(순위표), timeMs, kills, button,
- *         reward?{ seonok, lamps, totalSeonok, totalLamps }, goal?, bond?(인연 한 줄), second?{ label, onTap }, third?{ label, onTap } }
+ *         reward?{ seonok, lamps, totalSeonok, totalLamps }, goal?, bond?(인연 한 줄), second?{ label, onTap }, third?{ label, onTap },
+ *         duel?{ text, win }(도전장 한 줄), share?[{ label, onTap } 2개](누르면 결과 화면 위에 공유 화면) }
  * "다시 도전"(또는 첫 판이면 "계속")이 가장 크고 엄지 자리에 있다.
  */
 export function showResult(scene, info, onNext) {
@@ -31,12 +32,18 @@ export function showResult(scene, info, onNext) {
     : `최고 기록까지 ${(info.prevBest - info.score + 1).toLocaleString('ko-KR')}점!`;
   txt(W / 2, H * 0.215 + 36, cmp, '17px', newBest ? '#ffd36a' : '#d9ccff');
 
-  // 순위표 (이 기기 안 상위 기록)
+  if (info.duel) txt(W / 2, H * 0.215 + 60, info.duel.text, '15px', info.duel.win ? '#9fe8c8' : '#ffb98a');
+
+  // 순위표 (이 기기 안 상위 기록). 공유 버튼이 있으면 7줄만, 내 순위가 그 아래면 마지막 줄에 내 기록
   const top = H * 0.32;
-  fix(scene.add.rectangle(W / 2, top + 126, W - 40, 262, 0x141a3a, 0.95).setStrokeStyle(1, 0xb9a6e8, 0.7), 302);
+  const rows = info.share ? 7 : 10;
+  const cut = (10 - rows) * 22;
+  const shown = info.list.map((r, i) => ({ r, i })).filter(({ i }) => i < rows);
+  if (info.rank > rows && info.list[info.rank - 1]) shown[rows - 1] = { r: info.list[info.rank - 1], i: info.rank - 1 };
+  fix(scene.add.rectangle(W / 2, top + 126 - cut / 2, W - 40, 262 - cut, 0x141a3a, 0.95).setStrokeStyle(1, 0xb9a6e8, 0.7), 302);
   txt(W / 2, top + 10, `내 순위 · 이번 판 ${info.rank}위`, '16px', '#b9a6e8');
-  info.list.slice(0, 10).forEach((r, i) => {
-    const y = top + 36 + i * 22;
+  shown.forEach(({ r, i }, row) => {
+    const y = top + 36 + row * 22;
     const me = i + 1 === info.rank;
     if (me) fix(scene.add.rectangle(W / 2, y, W - 48, 20, 0x4a3590, 0.9), 303);
     const c = me ? '#ffe7a8' : '#dfe4f2';
@@ -45,12 +52,12 @@ export function showResult(scene, info, onNext) {
     txt(170, y, `${r.realm}${r.clear ? ' · 봉인' : ''}`, '13px', me ? c : '#b9a6e8', false, 0);
     txt(W - 38, y, r.date, '12px', me ? c : '#8a90b0', false, 1);
   });
-  if (info.rank > 10) txt(W / 2, top + 36 + 10 * 22, `이번 판은 ${info.rank}위`, '13px', '#ffe7a8', false);
+  if (info.rank > 10) txt(W / 2, top + 36 + rows * 22, `이번 판은 ${info.rank}위`, '13px', '#ffe7a8', false);
 
   // 받은 재화와 다음 목표 한 줄
   if (info.reward) {
     const r = info.reward;
-    const y = top + 276;
+    const y = top + 276 - cut;
     txt(W / 2, y, `선옥 +${r.seonok}${r.lamps ? `  ·  혼등 +${r.lamps}` : ''}`, '20px', '#9fe8c8');
     txt(W / 2, y + 24, `가진 선옥 ${r.totalSeonok}  ·  혼등 ${r.totalLamps}`, '13px', '#8a90b0', false);
     if (info.goal) txt(W / 2, y + 46, info.goal, '15px', '#ffe7a8');
@@ -69,6 +76,8 @@ export function showResult(scene, info, onNext) {
     small(30 + 55, 110, info.second, 0x1b2148);
     small(W - 30 - 105, 210, info.third, 0x5a3a1a);
   } else if (two) small(W / 2, W - 160, info.second, 0x1b2148);
+  info.share?.forEach((b, i) => row.push(makeButton(scene, i ? W - 30 - 100 : 30 + 60, H - 252, i ? 200 : 120, 48, b.label, b.onTap,
+    { fontSize: '18px', delayMs: TAP_DELAY })));
   function destroy() { objs.forEach((o) => o.destroy()); btn.destroy(); row.forEach((b) => b.destroy()); }
   return { destroy };
 }

@@ -7,6 +7,7 @@ import { endlessTime } from '../scenes/endless.js';
 
 const BAR_W = 116;  // 체력 막대 길이
 const WAVE_W = 120; // 웨이브 진행 막대 길이
+const GOAL_W = 96; // 도전장 목표 막대
 const BOSS_W = 116; // 요황 체력 막대 길이 (체력 막대와 겹치지 않게)
 
 // 상단 표시: 영기 막대(맨 위) · 체력 · 남은 시간 · 웨이브 진행 · 경지 · 처치 · 레벨, 웨이브 알림, 일시정지 버튼
@@ -72,6 +73,12 @@ export class Hud {
     this.scoreText = fix(scene.add.text(W - 12, sy, '', { fontFamily: FONT, fontSize: '13px', fontStyle: 'bold', color: '#ffffff' })
       .setOrigin(1, 0));
     this.bestText = fix(scene.add.text(W - 12, sy + 17, '', { fontFamily: FONT, fontSize: '12px', color: '#ffd36a' }).setOrigin(1, 0));
+
+    // 친구 도전장: 점수가 오른쪽 끝 금빛 목표선(친구 점수)까지 차오른다
+    const duel = !!scene.duel;
+    this.goalBg = fix(scene.add.rectangle(W - 12, sy + 40, GOAL_W, 6, 0x0b0f26, 0.9).setOrigin(1, 0.5)).setVisible(duel);
+    this.goalFill = fix(scene.add.rectangle(W - 12 - GOAL_W, sy + 40, 0, 6, 0xb9a6e8, 1).setOrigin(0, 0.5)).setVisible(duel);
+    this.goalLine = fix(scene.add.rectangle(W - 12, sy + 40, 3, 16, 0xffd36a, 1)).setVisible(duel);
 
     // 체력 20% 이하: 화면 가장자리가 붉게 깜빡임
     this.lowHp = scene.add.image(0, 0, 'vignetteRed').setOrigin(0).setScrollFactor(0).setDepth(141).setAlpha(0);
@@ -150,13 +157,19 @@ export class Hud {
 
     this.set('kills', this.killText, `처치 ${sc.stats.kills}`);
     if (sc.endless) { // 무한 모드는 점수와 섞지 않는다
+      for (const o of [this.goalBg, this.goalFill, this.goalLine]) o.setVisible(false);
       this.set('score', this.scoreText, '무한 모드');
       this.set('best', this.bestText, `최고 ${formatTime(sc.save.endlessBest * 1000)}`);
     } else {
       const score = runScore(sc);
       const best = sc.save.records[0]?.score ?? 0;
+      const d = sc.duel;
       this.set('score', this.scoreText, `점수 ${score.toLocaleString('ko-KR')}`);
-      this.set('best', this.bestText, score > best ? '최고 기록 경신 중!' : `최고 ${best.toLocaleString('ko-KR')}`);
+      if (d) {
+        this.goalFill.width = GOAL_W * Math.min(1, score / Math.max(1, d.score));
+        this.goalFill.fillColor = d.beaten ? 0x9fe8c8 : 0xb9a6e8;
+        this.set('best', this.bestText, d.beaten ? `${d.nick} 넘음!` : `${d.nick} ${d.score.toLocaleString('ko-KR')}`);
+      } else this.set('best', this.bestText, score > best ? '최고 기록 경신 중!' : `최고 ${best.toLocaleString('ko-KR')}`);
     }
     this.set('level', this.levelText, `Lv ${sc.leveling.level}`);
     this.xpBar.width = W * sc.leveling.ratio;

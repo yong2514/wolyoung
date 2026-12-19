@@ -1,6 +1,7 @@
 import { BALANCE } from '../config/balance.js';
 import { COMPANIONS, COMPANION_KEYS } from '../data/companions.js';
 import { STORY } from '../data/story.js';
+import { PARAMS } from './params.js';
 
 // 인연 (기획서 4번): 동료마다 단계 1~10과 누적 경험치. 새 동료 만나기(봉인 성공 횟수, 사용자 결정)
 //  save.bonds { 동료: 단계 } · save.bondXp { 동료: 경험치 } · save.clears 봉인 성공 횟수 · save.met [만난 동료] · save.companion 고른 동료
@@ -70,6 +71,7 @@ export function afterRun(sc, kind) {
     dialogs.push(bondDialog('seoha', 2));
     return { dialogs, line: '서하 인연 2단계!' };
   }
+  if (!save.firstRunDone && !PARAMS.debug) return { dialogs, line: '' }; // 첫 판 전에 도전장으로 온 사람: 이야기는 첫 판부터
   const X = B().xp;
   const xp = X.run + sc.stats.revives * X.revive + (kind === 'clear' ? X.clear : 0);
   const { from, to } = addBondXp(save, key, xp);
