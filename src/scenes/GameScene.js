@@ -28,6 +28,7 @@ import { chosenCompanion, bondLevel } from '../systems/bonds.js';
 import { chosenRegion, chosenSima, runMults } from '../systems/regions.js';
 import { updateEndless } from './endless.js';
 import { currentDuel, takeBroken, checkDuel } from '../systems/duel.js';
+import { currentChallenge, chosenSky, skyRule } from '../systems/daily.js';
 import { showDuelIntro } from '../ui/duelIntro.js';
 import { sfx } from '../systems/audio.js';
 import { FieldCards } from '../systems/fieldCards.js';
@@ -55,8 +56,8 @@ export class GameScene extends Phaser.Scene {
     this.clock = new GameClock();
     this.god = PARAMS.god;
     this.state = 'play';
-    this.stats = { kills: 0, elites: 0, chests: 0, seonok: 0, revives: 0, maxEnemies: 0, firstCardMs: null, firstCardRare: null, cardPicks: {}, summons: 0, lampRevives: 0 };
-    this.run = { revivesLeft: BALANCE.revive.freePerRun, lampsLeft: BALANCE.meta.lamp.perRun }; // 인연 부활·혼등 부활 남은 횟수
+    this.stats = { kills: 0, elites: 0, chests: 0, seonok: 0, revives: 0, maxEnemies: 0, firstCardMs: null, firstCardRare: null, cardPicks: {}, summons: 0, lampRevives: 0, fusions: [] };
+    this.run = { revivesLeft: BALANCE.revive.freePerRun, lampsLeft: this.daily ? 0 : BALANCE.meta.lamp.perRun }; // 인연 부활·혼등 부활 남은 횟수
 
     this.bg = this.add.tileSprite(0, 0, W, H, 'bgtile').setOrigin(0).setScrollFactor(0).setDepth(-10);
     this.arena = new Arena(this); // 결계 벽으로 둘러싼 장소 (사용자 요청)
@@ -70,6 +71,7 @@ export class GameScene extends Phaser.Scene {
     this.enemies = new EnemySystem(this);
     this.enemies.hpMult = this.difficulty * this.mults.hp;
     this.enemies.dmgMult = this.mults.damage; // 첫 판 60% · 2판 75% · 3판 90%
+    this.enemies.orbMult = this.rule.orb;
     this.enemyBullets = new EnemyBullets(this);
     this.orbs = new Orbs(this);
     this.chests = new Chests(this);
@@ -78,19 +80,27 @@ export class GameScene extends Phaser.Scene {
     this.waves = new Waves(this);
     this.waves.countMult = this.difficulty * this.mults.count;
     this.book = new SpellBook(this);
-    this.book.learn(BALANCE.spells.startWith);
+    const C = BALANCE.daily.challenge;
+    if (this.daily) this.daily.spells.forEach((k) => this.book.learn(k, C.level)); // 오늘의 도전: 정해진 법술을 판 내내
+    else this.book.learn(BALANCE.spells.startWith);
     this.setupCompanion();
     this.joystick = new Joystick(this);
     this.fieldCards = new FieldCards(this);
     this.hud = new Hud(this);
     this.bosses = new Bosses(this);
     applyUpgrades(this); // 수련 효과 (체력·공격·흡수·시작 법술·카드 효과 시간)
+    if (this.ruleIndex) { // 천기: 내 공격력·체력
+      this.book.damageMult *= this.rule.playerDamage;
+      this.book.applySupports();
+      this.player.hp = this.player.maxHp;
+    }
     this.firstRun = new FirstRun(this);
     this.minimap = new Minimap(this);
     this.buffList = new BuffList(this);
     this.jumpBtn = new JumpButton(this);
     for (let i = 1; i < PARAMS.place; i++) { this.arena.setPlace(i); this.arena.powerUp(i); } // 점검용: 뒤 장소부터
-    this.hud.banner(this.arena.place.name, this.sima ? `${this.region.name} · 심마 ${this.sima}단계` : '1분 버티면 대형 요괴');
+    const about = [this.daily && '오늘의 도전', this.sima && `${this.region.name} · 심마 ${this.sima}단계`, this.rule.name].filter(Boolean).join(' · ');
+    this.hud.banner(this.arena.place.name, about || '1분 버티면 대형 요괴');
     if (this.duel || takeBroken()) showDuelIntro(this, this.duel);
     this.perf = new PerfMonitor(this);
     this.cameras.main.startFollow(this.player.sprite, false, 1, 1);
@@ -125,24 +135,29 @@ export class GameScene extends Phaser.Scene {
     // 친구 도전장: 보낸 사람과 같은 시드·지역·심마·난이도·동료로 (처음 온 사람도 바로. 첫 판 각본은 다음 판에)
     const d = PARAMS.first ? null : currentDuel();
     this.duel = d && { ...d, beaten: false, lampText: '' };
-    this.scripted = PARAMS.first || (!PARAMS.debug && !this.save.firstRunDone && !d);
+    this.daily = PARAMS.first || d ? null : currentChallenge(); // 오늘의 도전: 요괴 숲·심마 없음·동료와 법술 고정
+    this.scripted = PARAMS.first || (!PARAMS.debug && !this.save.firstRunDone && !d && !this.daily);
     const full = BALANCE.runDifficulty.length;
-    this.diffIndex = this.scripted ? 0 : d ? d.diff : PARAMS.debug ? full : Math.min(full, this.save.runs);
+    this.diffIndex = this.scripted ? 0 : d ? d.diff : PARAMS.debug || this.daily ? full : Math.min(full, this.save.runs);
     this.difficulty = BALANCE.runDifficulty[this.diffIndex] ?? 1;
     if (!PARAMS.debug && (this.save.firstRunDone || this.scripted)) { this.save.runs++; writeSave(this.save); }
     // 지역·심마 (첫 판은 요괴 숲, 심마 없음)
     this.endless = null;
-    this.regionIndex = this.scripted ? 0 : d?.region ?? PARAMS.region ?? chosenRegion(this.save);
+    this.regionIndex = this.scripted || this.daily ? 0 : d?.region ?? PARAMS.region ?? chosenRegion(this.save);
     this.region = BALANCE.regions[this.regionIndex];
-    this.sima = this.scripted ? 0 : d?.sima ?? PARAMS.sima ?? chosenSima(this.save);
+    this.sima = this.scripted || this.daily ? 0 : d?.sima ?? PARAMS.sima ?? chosenSima(this.save);
     this.mults = runMults(this.region, this.sima);
-    this.seed = d?.seed ?? PARAMS.seed ?? (this.scripted ? BALANCE.firstRun.seed : newSeed());
+    // 이번 주 천기 (켰을 때만)
+    this.ruleIndex = this.scripted || this.daily ? 0 : d?.rule ?? PARAMS.sky ?? chosenSky(this.save);
+    this.rule = skyRule(this.ruleIndex);
+    for (const k of ['hp', 'damage', 'count', 'seonok']) this.mults[k] *= this.rule[k];
+    this.seed = d?.seed ?? this.daily?.seed ?? PARAMS.seed ?? (this.scripted ? BALANCE.firstRun.seed : newSeed());
   }
 
   /** 고른 동료 (첫 판은 서하) · 인연 단계 보상: 7단계 전용 법술 카드, 10단계 기운 색 */
   setupCompanion() {
-    const key = this.scripted ? 'seoha' : this.duel?.comp ?? PARAMS.comp ?? chosenCompanion(this.save);
-    const bond = PARAMS.bond || bondLevel(this.save, key);
+    const key = this.scripted ? 'seoha' : this.duel?.comp ?? this.daily?.comp ?? PARAMS.comp ?? chosenCompanion(this.save);
+    const bond = this.daily ? BALANCE.daily.challenge.bond : PARAMS.bond || bondLevel(this.save, key);
     const B = BALANCE.bond;
     this.companion = new Companion(this, key, bond);
     const def = this.companion.def;

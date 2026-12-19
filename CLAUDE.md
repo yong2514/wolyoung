@@ -41,6 +41,7 @@
 - 판 밖: systems/meta.js(선옥·혼등·수련, config/balance_meta.js), save.js(v2·저장 코드·형식 검사), stats.js(개발자 통계)
 - 동료: companion.js(따라다님·부르기·solo)·companionSkills.js(4가지 법술)·bonds.js(인연·만나기), 대사 data/story/<동료>.js, CompanionScene
 - 공유: ui/recordCard.js(기록 카드)·ui/nickname.js·ShareScene, 도전장 주소와 검사 systems/duel.js(판 조건은 GameScene.setupRun), 점검 scripts/check_duel.mjs
+- 매일: daily.js(날짜→임무·도전·천기)·progress.js(출석·보상·업적)·config/balance_daily.js·data/achievements.js, TodayScene·AchievementScene. 천기 배율은 sc.rule, 오늘의 도전은 sc.daily, 점검 check_daily.mjs
 - 지역·심마·기억 조각: regions.js(배율 sc.mults)·config/balance_region.js·data/memories.js, RegionScene·MemoryScene. 무한 모드 scenes/endless.js
 - 레벨업 카드는 고르는 화면 없이 바닥에 3장 떨어지고 모두 주울 수 있음(fieldCards). 카드 효과는 45초만(spellbook base+timed). 작은 지도 ui/minimap.js (사용자 요청)
 - 판은 결계 벽 안 장소(systems/arena.js) 4곳: 장소마다 1분 → 그 장소의 대형 요괴(bosses.js) → 이기면 다음 장소(둘 다 강해짐). 장애물·점프·은형부.

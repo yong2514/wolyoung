@@ -16,7 +16,7 @@ const css = (n) => `#${n.toString(16).padStart(6, '0')}`;
 export function takeRecord(sc, score, cleared) {
   return {
     score, cleared, comp: sc.companion.key, realm: sc.realm.index, timeMs: sc.clock.now, kills: sc.stats.kills,
-    region: sc.regionIndex, sima: sc.sima, diff: sc.diffIndex, seed: sc.seed,
+    region: sc.regionIndex, sima: sc.sima, diff: sc.diffIndex, seed: sc.seed, rule: sc.ruleIndex, daily: sc.daily?.day ?? '',
     spells: sc.book.order.map((k) => `${SPELLS[k].name} ${sc.book.level(k)}`),
   };
 }
@@ -84,7 +84,8 @@ export function drawRecordCard(scene, r, nick) {
   text(`${r.score.toLocaleString('ko-KR')}점`, CW / 2, 1168, 140, '#ffffff');
   const realm = BALANCE.realms.list[r.realm];
   text(`${realm.name} 경지`, CW / 2, 1285, 62, css(realm.color));
-  text(`${BALANCE.regions[r.region].name}${r.sima ? ` · 심마 ${r.sima}단계` : ''}`, CW / 2, 1356, 36, '#b9a6e8');
+  text([r.daily ? `오늘의 도전 ${r.daily.slice(5).replace('-', '.')}` : BALANCE.regions[r.region].name, r.sima && `심마 ${r.sima}단계`,
+    r.rule && BALANCE.sky[r.rule - 1].name].filter(Boolean).join(' · '), CW / 2, 1356, 36, '#b9a6e8');
   text(`버틴 시간 ${formatTime(r.timeMs)}   ·   처치 ${r.kills.toLocaleString('ko-KR')}`, CW / 2, 1430, 44, '#dfe4f2');
 
   // 법술 조합: 폭에 맞춰 줄을 나눈다

@@ -120,6 +120,7 @@ export class Effects {
   /** 진동: 지원하는 기기만 (아이폰 사파리는 없음 → 흔들림·소리로 대신) */
   vibrate(ms) {
     if (!settings.vibration) return;
+    if (navigator.userActivation?.hasBeenActive === false) return; // 화면을 한 번도 안 눌렀으면 브라우저가 막는다
     if (typeof navigator.vibrate === 'function') navigator.vibrate(ms);
   }
 }

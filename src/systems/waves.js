@@ -49,8 +49,9 @@ export class Waves {
   startWave(idx, now) {
     this.index = idx;
     const w = this.wave;
-    this.eliteQueue = (w.elites ?? []).map((s) => now + s * 1000);
-    for (let i = 0; i < (w.chests ?? 0); i++) this.scene.chests.dropNearPlayer();
+    const R = this.scene.rule; // 이번 주 천기: 정예 배수 · 보물상자 더
+    this.eliteQueue = (w.elites ?? []).flatMap((s) => Array(R.elites).fill(now + s * 1000));
+    for (let i = 0; i < (w.chests ?? 0) + (w.boss ? 0 : R.chests); i++) this.scene.chests.dropNearPlayer();
     // 장소의 첫 웨이브는 장소 알림이, 보스 웨이브는 보스 알림이 대신
     const firstOfPlace = this.scene.arena.placeTime(now) < 1000;
     if (!w.boss && !firstOfPlace && !this.scene.endless) this.scene.hud.banner(`웨이브 ${idx + 1}`, w.label);

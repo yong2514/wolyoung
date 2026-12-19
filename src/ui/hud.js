@@ -162,7 +162,7 @@ export class Hud {
       this.set('best', this.bestText, `최고 ${formatTime(sc.save.endlessBest * 1000)}`);
     } else {
       const score = runScore(sc);
-      const best = sc.save.records[0]?.score ?? 0;
+      const best = (sc.daily ? sc.save.daily.best : sc.save.records[0]?.score) ?? 0; // 오늘의 도전은 오늘 최고와 견준다
       const d = sc.duel;
       this.set('score', this.scoreText, `점수 ${score.toLocaleString('ko-KR')}`);
       if (d) {

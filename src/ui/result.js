@@ -7,8 +7,8 @@ const TAP_DELAY = 400;
 /**
  * 판의 끝 결과 화면 (사용자 요청: 최고 점수 · 순위) + 받은 선옥·혼등 · 다음 목표
  * info: { title, color, sub, score, prevBest, rank, list(순위표), timeMs, kills, button,
- *         reward?{ seonok, lamps, totalSeonok, totalLamps }, goal?, bond?(인연 한 줄), second?{ label, onTap }, third?{ label, onTap },
- *         duel?{ text, win }(도전장 한 줄), share?[{ label, onTap } 2개](누르면 결과 화면 위에 공유 화면) }
+ *         reward?{ seonok, lamps, totalSeonok, totalLamps }, goal?, news?[임무·업적 줄들](있으면 다음 목표 대신), bond?(인연 한 줄), second?{ label, onTap }, third?{ label, onTap },
+ *         duel?{ text, win }(도전장 한 줄), share?[{ label, onTap } 1~2개](누르면 결과 화면 위에 공유 화면) }
  * "다시 도전"(또는 첫 판이면 "계속")이 가장 크고 엄지 자리에 있다.
  */
 export function showResult(scene, info, onNext) {
@@ -60,7 +60,12 @@ export function showResult(scene, info, onNext) {
     const y = top + 276 - cut;
     txt(W / 2, y, `선옥 +${r.seonok}${r.lamps ? `  ·  혼등 +${r.lamps}` : ''}`, '20px', '#9fe8c8');
     txt(W / 2, y + 24, `가진 선옥 ${r.totalSeonok}  ·  혼등 ${r.totalLamps}`, '13px', '#8a90b0', false);
-    if (info.goal) txt(W / 2, y + 46, info.goal, '15px', '#ffe7a8');
+    // 임무·업적을 이뤘으면 그것을(여러 줄이면 차례로 바꿔 보여 줌), 아니면 다음 목표 하나
+    const t = txt(W / 2, y + 46, info.news?.[0] ?? info.goal ?? '', '15px', info.news?.length ? '#ffd36a' : '#ffe7a8');
+    if (info.news?.length > 1) {
+      let i = 0;
+      const turn = scene.time.addEvent({ delay: 1800, loop: true, callback: () => { if (t.active) t.setText(info.news[++i % info.news.length]); else turn.remove(); } });
+    }
     if (info.bond) txt(W / 2, y + 68, info.bond, '15px', '#d9ccff');
   }
 
@@ -76,7 +81,8 @@ export function showResult(scene, info, onNext) {
     small(30 + 55, 110, info.second, 0x1b2148);
     small(W - 30 - 105, 210, info.third, 0x5a3a1a);
   } else if (two) small(W / 2, W - 160, info.second, 0x1b2148);
-  info.share?.forEach((b, i) => row.push(makeButton(scene, i ? W - 30 - 100 : 30 + 60, H - 252, i ? 200 : 120, 48, b.label, b.onTap,
+  info.share?.forEach((b, i) => row.push(makeButton(scene, info.share.length < 2 ? W / 2 : i ? W - 30 - 100 : 30 + 60, H - 252,
+    info.share.length < 2 ? W - 60 : i ? 200 : 120, 48, b.label, b.onTap,
     { fontSize: '18px', delayMs: TAP_DELAY })));
   function destroy() { objs.forEach((o) => o.destroy()); btn.destroy(); row.forEach((b) => b.destroy()); }
   return { destroy };

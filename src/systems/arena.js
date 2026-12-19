@@ -160,7 +160,7 @@ export class Arena {
     sc.player.heal(P.playerHp);
     sc.enemies.hpMult = sc.difficulty * sc.mults.hp * (1 + P.enemyHp * i);
     sc.enemies.dmgMult = sc.mults.damage * (1 + P.enemyDamage * i);
-    sc.enemies.orbMult = 1 + P.orbValue * i;
+    sc.enemies.orbMult = (1 + P.orbValue * i) * sc.rule.orb;
   }
 
   moveEverything(i) {

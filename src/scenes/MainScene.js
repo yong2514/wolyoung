@@ -9,8 +9,10 @@ import { dayKey } from '../systems/stats.js';
 import { chosenRegion, chosenSima, shardText } from '../systems/regions.js';
 import { BALANCE } from '../config/balance.js';
 import { leaveDuel } from '../systems/duel.js';
+import { setChallenge, chosenSky } from '../systems/daily.js';
+import { attend, checkAchievements, achievementText, todayLeft } from '../systems/progress.js';
 import { makeButton } from '../ui/button.js';
-import { menuBackground, label } from '../ui/menu.js';
+import { menuBackground, label, toast } from '../ui/menu.js';
 
 // 메인 화면 (기획서 10번): 「시작」이 가장 크고 엄지 자리. 그 아래 「수련」·「동료」·「설정」.
 // 위에는 고른 동료와 (하루 첫 접속이면) 인사 한 줄, 선옥·혼등·최고 기록, 다음 목표 한 줄
@@ -18,8 +20,12 @@ export class MainScene extends Phaser.Scene {
   constructor() { super('Main'); }
 
   create() {
-    leaveDuel(); // 메인으로 나오면 도전장은 끝
+    leaveDuel(); // 메인으로 나오면 도전장·오늘의 도전은 끝
+    setChallenge(false);
     const save = loadSave();
+    // 출석(하루 한 번)과 판 밖에서 이룬 업적
+    const news = [attend(save), achievementText(checkAchievements(save))].filter(Boolean);
+    if (news.length) writeSave(save);
     menuBackground(this);
     label(this, W / 2, H * 0.1, '월영', '60px', '#eef0ff').setStroke('#4a3590', 8);
     label(this, W / 2, H * 0.1 + 48, '달그림자 아래, 봉인을 지켜라', '15px', '#b9a6e8', { bold: false });
@@ -55,14 +61,16 @@ export class MainScene extends Phaser.Scene {
     // 지역·심마 고르기
     const region = BALANCE.regions[chosenRegion(save)];
     const sima = chosenSima(save);
-    makeButton(this, W / 2, H * 0.48 + 136, W - 60, 48, `${region.name} · ${sima ? `심마 ${sima}단계` : '심마 없음'}  ▸`,
+    makeButton(this, W / 2, H * 0.48 + 136, W - 60, 48, `${region.name} · ${sima ? `심마 ${sima}단계` : '심마 없음'}${chosenSky(save) ? ' · 천기' : ''}  ▸`,
       () => this.scene.start('Regions'), { fontSize: '18px', fill: 0x1b2148 });
 
     makeButton(this, W / 2, H - 200, W - 60, 104, '시작', () => this.scene.start('Game'), { fontSize: '40px', fill: 0x4a3590 });
-    const third = (W - 80) / 3;
-    [['수련', 'Upgrade'], ['동료', 'Companions'], ['설정', 'Settings']].forEach(([text, scene], i) => {
-      makeButton(this, 30 + third / 2 + i * (third + 10), H - 82, third, 64, text, () => this.scene.start(scene), { fontSize: '22px' });
+    const w = (W - 60 - 24) / 4;
+    [['오늘', 'Today'], ['수련', 'Upgrade'], ['동료', 'Companions'], ['설정', 'Settings']].forEach(([text, scene], i) => {
+      makeButton(this, 30 + w / 2 + i * (w + 8), H - 82, w, 64, text, () => this.scene.start(scene), { fontSize: '21px' });
     });
+    if (todayLeft(save)) this.add.circle(30 + w - 9, H - 105, 5, 0xffd36a).setDepth(320); // 오늘 할 일이 남았다는 작은 점
+    if (news.length) toast(this, news.join('\n'), '#ffe7a8', 300, 2600);
     window.__wolyoung.screen = 'main';
   }
 }

@@ -7,12 +7,15 @@
 //  stats 개발자 통계 (systems/stats.js)
 //  region 고른 지역 · sima 고른 심마 · simaMax 열린 심마 · endlessBest 무한 모드 최고 기록(초) (6b). 기억 조각 = clears
 //  nick 닉네임(첫 공유 때) · duels [혼등을 받았거나 내가 만든 도전장] (7, systems/duel.js)
+//  attend { n 모두 며칠, day 마지막 날 } · daily 오늘 칸(systems/daily.js today) · skyWeek 천기를 켠 주 (8)
+//  ach [이룬 업적] · totals { kills, elites } 모두 합친 수 · fused [완성해 본 합일] (8)
 //  companion 고른 동료 · bondXp { 동료: 인연 경험치 } · clears 봉인 성공 횟수 · met [만난 동료] · greetDay 오늘 인사를 했나 (6a)
 import { BALANCE } from '../config/balance.js';
 import { COMPANION_KEYS } from '../data/companions.js';
 
 const KEY = 'wolyoung.save';
 const VERSION = 2;
+const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 export function defaultSave() {
   return {
@@ -37,6 +40,12 @@ export function defaultSave() {
     endlessBest: 0,
     nick: '',
     duels: [],
+    attend: { n: 0, day: '' },
+    daily: { day: '', progress: [0, 0, 0], bonus: false, best: 0, played: false, cleared: false },
+    skyWeek: 0,
+    ach: [],
+    totals: { kills: 0, elites: 0 },
+    fused: [],
   };
 }
 
@@ -73,6 +82,8 @@ export function migrate(s) {
     score: num(r.score), date: str(r.date, /^\d{2}\.\d{2}$/), realm: str(r.realm, /^[가-힣]{1,4}$/),
     kills: num(r.kills), sec: num(r.sec), clear: r.clear === true,
   })).sort((a, b) => b.score - a.score);
+  const daily = obj(out.daily);
+  const words = (a, max) => [...new Set((Array.isArray(a) ? a : []).filter((x) => str(x, /^[a-zA-Z0-9]{1,20}$/)))].slice(0, max);
   const settings = {};
   for (const k of Object.keys(d.settings)) settings[k] = typeof obj(out.settings)[k] === 'boolean' ? out.settings[k] : d.settings[k];
   return {
@@ -97,6 +108,16 @@ export function migrate(s) {
     endlessBest: num(out.endlessBest, 1e6),
     nick: str(out.nick, /^[가-힣a-zA-Z0-9]{2,8}$/),
     duels: (Array.isArray(out.duels) ? out.duels : []).filter((x) => str(x, /^[0-9a-z]{14}$/)).slice(-BALANCE.duel.keepIds),
+    attend: { n: num(obj(out.attend).n, 100000), day: str(obj(out.attend).day, DAY_RE) },
+    daily: {
+      day: str(daily.day, DAY_RE),
+      progress: [0, 1, 2].map((i) => (Number.isFinite(daily.progress?.[i]) ? Math.min(1e7, Math.max(0, daily.progress[i])) : 0)), // 소수도 있다 (분)
+      bonus: daily.bonus === true, best: num(daily.best), played: daily.played === true, cleared: daily.cleared === true,
+    },
+    skyWeek: num(out.skyWeek, 1e5),
+    ach: words(out.ach, 60),
+    totals: { kills: num(obj(out.totals).kills), elites: num(obj(out.totals).elites) },
+    fused: words(out.fused, 20),
   };
 }
 

@@ -30,5 +30,7 @@ export const PARAMS = {
   sima: debug ? int('sima', null, 0, 10) : null,     // 이 심마 단계로 시험
   place: debug ? int('place', 1, 1, 4) : 1,          // 이 장소부터 시작 (점검용)
   endless: auto && q.get('endless') === '1',         // 자동 플레이가 클리어하면 무한 모드로 이어서
+  sky: debug ? int('sky', null, 0, 8) : null,        // 이 천기로 시험 (1~8)
+  daily: debug && /^20\d{2}-[01]\d-[0-3]\d$/.test(q.get('daily') ?? '') && !Number.isNaN(Date.parse(q.get('daily'))) ? q.get('daily') : null, // 이 날짜의 오늘의 도전
   bond: debug ? int('bond', 0, 0, 10) : 0,       // 이 인연 단계로 시험 (0이면 저장된 단계)
 };

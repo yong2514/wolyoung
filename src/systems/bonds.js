@@ -72,9 +72,10 @@ export function afterRun(sc, kind) {
     return { dialogs, line: '서하 인연 2단계!' };
   }
   if (!save.firstRunDone && !PARAMS.debug) return { dialogs, line: '' }; // 첫 판 전에 도전장으로 온 사람: 이야기는 첫 판부터
+  const met = save.met.includes(key) || isUnlocked(save, key); // 도전장·오늘의 도전으로 빌린 동료는 만난 뒤부터 인연이 쌓인다
   const X = B().xp;
   const xp = X.run + sc.stats.revives * X.revive + (kind === 'clear' ? X.clear : 0);
-  const { from, to } = addBondXp(save, key, xp);
+  const { from, to } = met ? addBondXp(save, key, xp) : { from: 1, to: 1 };
   for (let L = from + 1; L <= to; L++) dialogs.push(bondDialog(key, L));
   if (kind === 'clear') save.clears++;
   for (const k of COMPANION_KEYS) { // 새로 만난 동료
@@ -84,7 +85,7 @@ export function afterRun(sc, kind) {
   }
   const name = COMPANIONS[key].name;
   const left = bondToNext(save, key);
-  const line = to > from ? `${name} 인연 ${to}단계!` : `${name} 인연 +${xp}` + (left === null ? '' : ` (${to + 1}단계까지 ${left})`);
+  const line = !met ? '' : to > from ? `${name} 인연 ${to}단계!` : `${name} 인연 +${xp}` + (left === null ? '' : ` (${to + 1}단계까지 ${left})`);
   return { dialogs, line };
 }
 

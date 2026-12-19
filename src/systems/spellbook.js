@@ -56,7 +56,7 @@ export class SpellBook {
   }
 
   /** 카드 효과 시간 (ms): effectSec + 수련 */
-  effectMs() { return BALANCE.fieldCards.effectSec * 1000 + this.effectBonusMs; }
+  effectMs() { return (BALANCE.fieldCards.effectSec * 1000 + this.effectBonusMs) * this.scene.rule.effect; }
 
   /** 카드 효과: gain단계를 effectMs 동안 (주운 카드·보물상자) */
   addTimed(key, gain, now) {
@@ -148,7 +148,7 @@ export class SpellBook {
     this.lifesteal = S.lifesteal.perLevel * this.level('lifesteal');
     sc.orbs.magnetRange = BALANCE.orbs.magnetRange * (1 + S.magnet.perLevel * this.level('magnet')) * (sc.metaMagnet ?? 1); // 수련
     sc.leveling.gainMult = 1 + S.xpGain.perLevel * this.level('xpGain');
-    const maxHp = BALANCE.player.maxHp + S.maxHp.perLevel * this.level('maxHp') + (p.bonusHp || 0) + (p.metaHp || 0); // bonusHp: 장소마다 강해짐 · metaHp: 수련
+    const maxHp = sc.rule.playerHp * (BALANCE.player.maxHp + S.maxHp.perLevel * this.level('maxHp') + (p.bonusHp || 0) + (p.metaHp || 0)); // bonusHp: 장소마다 강해짐 · metaHp: 수련
     if (maxHp > p.maxHp) p.hp += maxHp - p.maxHp;
     p.maxHp = maxHp;
     p.hp = Math.min(p.hp, maxHp);

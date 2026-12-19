@@ -72,7 +72,7 @@ export function nextGoal(save) {
 
 /** 판을 시작할 때 수련 효과 적용 (첫 판 각본은 빼고) */
 export function applyUpgrades(sc) {
-  if (sc.scripted) return;
+  if (sc.scripted || sc.daily) return; // 오늘의 도전은 모두 같은 조건
   const s = sc.save;
   const u = U();
   const p = sc.player;

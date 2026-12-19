@@ -11,6 +11,7 @@ import { noteRunEnd, noteChoice } from '../systems/stats.js';
 import { afterRun } from '../systems/bonds.js';
 import { afterClear } from '../systems/regions.js';
 import { checkDuel, duelLine } from '../systems/duel.js';
+import { afterRunProgress } from '../systems/progress.js';
 import { takeRecord } from '../ui/recordCard.js';
 import { askNickname } from '../ui/nickname.js';
 import { startEndless, endEndless, endlessTime } from './endless.js';
@@ -125,6 +126,7 @@ function endRun(sc, kind) {
   const bond = afterRun(sc, kind); // 인연 경험치·새 동료 (첫 판은 서하 인연 2단계)
   const won = kind === 'clear' && !first && (sc.save.firstRunDone || PARAMS.debug) ? afterClear(sc.save, sc.sima) : null; // 기억 조각·새 지역·다음 심마
   if (won) bond.dialogs.push(...won.dialogs);
+  const news = afterRunProgress(sc, kind, score); // 임무·오늘의 도전·업적 (받은 것은 결과 화면에)
   const goal = nextGoal(sc.save);
   if (!PARAMS.debug || (first && !sc.isDebugFirst)) writeSave(sc.save);
 
@@ -140,11 +142,11 @@ function endRun(sc, kind) {
   }, !PARAMS.debug);
   if (won && PARAMS.endless) { startEndless(sc); return; }
   if (sc.auto) { finishAuto(sc, e.auto); if (first) playDialogs(sc, bond.dialogs, true, () => { window.__wolyoung.dialogDone = true; }); return; }
-  showResult(sc, { title: e.title, color: e.color, sub: won?.line || e.sub, score, prevBest, rank, list,
+  showResult(sc, { title: e.title, color: e.color, sub: won?.line || (sc.daily ? '오늘의 도전' : e.sub), news, score, prevBest, rank, list,
     timeMs: sc.clock.now, kills: sc.stats.kills, button: first ? '계속' : '다시 도전',
     reward: { seonok: reward.seonok, lamps: lampsGot, totalSeonok: sc.save.seonok, totalLamps: sc.save.lamps }, goal, bond: bond.line,
     duel: duelLine(sc, score),
-    share: first ? null : [{ label: '기록 카드', onTap: () => share('card') }, { label: '친구에게 도전장', onTap: () => share('duel') }],
+    share: first ? null : [{ label: '기록 카드', onTap: () => share('card') }, { label: '친구에게 도전장', onTap: () => share('duel') }].slice(0, sc.daily ? 1 : 2), // 오늘의 도전은 이미 모두 같은 판
     second: first ? null : { label: '메인', onTap: () => choose('toMain') },
     third: won ? { label: '무한 모드로 계속', onTap: () => choose('endless') } : null,
   }, () => (first ? playDialogs(sc, bond.dialogs, false, () => sc.scene.start('Main')) : choose('retry'))); // 첫 판: 대화 뒤 메인
@@ -186,6 +188,8 @@ export function finishAuto(sc, reason) {
     rank: sc.stats.rank ?? null,
     region: sc.region.key,
     sima: sc.sima,
+    rule: sc.ruleIndex,
+    daily: sc.daily?.day ?? null,
     endlessSec: sc.endless ? Math.round(endlessTime(sc) / 1000) : null, // 무한 모드로 버틴 시간
     endlessLevel: sc.endless?.level ?? 0,
     companion: sc.companion.key,

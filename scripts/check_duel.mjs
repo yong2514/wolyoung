@@ -12,6 +12,7 @@ async function phone(browser, errs, share) {
     set('canShare', on ? () => true : undefined);
   }, share);
   const page = await ctx.newPage();
+  page.setDefaultNavigationTimeout(90000); // 다른 시험과 함께 돌면 여는 데 오래 걸릴 수 있다
   page.on('pageerror', (e) => errs.push('페이지 오류: ' + e.message));
   page.on('console', (m) => { if (m.type() === 'error') errs.push('콘솔 오류: ' + m.text()); });
   const until = (expr) => page.waitForFunction(`(() => { const w = window.__wolyoung; const S = w?.game?.scene.getScene('Game'); return ${expr}; })()`, null, { timeout: 30000, polling: 50 });
@@ -118,9 +119,13 @@ export async function duelTest(browser, BASE, name, problems) {
       need(await B.G('return S.duel === null;'), `고친 주소를 받아들임 ${d}`);
     }
     await B.shot('duel_bad');
+    // 7단계 때 만든 예전 주소(1로 시작, 천기 없음)도 열린다
+    await B.open(`${BASE}?d=1.7Jib7Lmc6rWs.3c1.2.1.0.0.3.go4x.07fnrkq02e3t78`);
+    await B.until("S?.state === 'play' && S.duel");
+    need(await B.G("return S.duel.nick === '옛친구' && S.duel.score === 4321 && S.seed === 777777 && S.ruleIndex === 0;"), '예전 도전장 주소가 다르게 열림');
     console.log(`  ${name}: 기록 카드 ${Math.round(file[1] / 1024)}KB · 보내기 · 같은 판 · 혼등 한 번만 · 고친 주소 ${bad.length}개 거부 (오류 ${errs.length})`);
   } catch (e) {
-    errs.push('점검 실패: ' + e.message.split('\n')[0]);
+    errs.push('점검 실패: ' + e.message.split('\n')[0] + ' @' + (e.stack.match(/check_duel\.mjs:(\d+)/g) ?? []).join(' '));
     if (SHOTS) { await A.page.screenshot({ path: `${SHOTS}/failA.png` }); await B.page.screenshot({ path: `${SHOTS}/failB.png` }); }
   } finally {
     problems.push(...errs.map((e) => `[${name}] ${e}`));

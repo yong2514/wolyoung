@@ -7,6 +7,7 @@ import { COMPANION_BALANCE, REVIVE_BALANCE, FIRST_RUN, BOND_BALANCE } from './ba
 import { REGIONS, SHARD_BALANCE, SIMA_BALANCE, ENDLESS_BALANCE } from './balance_region.js';
 import { ARENA_BALANCE, JUMP_BALANCE, VEIL_BALANCE } from './balance_arena.js';
 import { META_BALANCE } from './balance_meta.js';
+import { DAILY_BALANCE, SKY_RULES } from './balance_daily.js';
 
 export const BALANCE = {
   /** 첫 판·2판·3판 난이도 비율 (요괴 체력과 수에 곱한다). 4판부터는 1.0 */
@@ -27,6 +28,8 @@ export const BALANCE = {
   shard: SHARD_BALANCE,         // 기억 조각
   sima: SIMA_BALANCE,           // 심마 단계
   endless: ENDLESS_BALANCE,     // 무한 모드
+  daily: DAILY_BALANCE,         // 임무·출석·오늘의 도전 → balance_daily.js
+  sky: SKY_RULES,               // 이번 주 천기 8개 → balance_daily.js
   firstRun: FIRST_RUN,          // 첫 판 각본 → balance_companion.js
 
   player: {

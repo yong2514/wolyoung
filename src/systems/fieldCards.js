@@ -154,6 +154,7 @@ export class FieldCards {
   fuse(key) {
     const sc = this.scene;
     sc.book.fuse(key, sc.clock.now);
+    sc.stats.fusions.push(key); // 업적
     const p = sc.player;
     sc.effects.flash('ring', p.x, p.y, { life: 700, scale: 0.3, scaleTo: 5, tint: GOLD, depth: 40 });
     sc.effects.burst(p.x, p.y, GOLD, 20);

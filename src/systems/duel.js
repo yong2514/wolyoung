@@ -6,30 +6,33 @@ import { runScore } from './score.js';
 import { PARAMS } from './params.js';
 
 // 친구 도전장 (기획서 10번). 서버 없이 주소 하나에 기록과 그 판의 조건을 담는다.
-//  ?d=1.<닉네임>.<점수>.<경지>.<동료>.<지역>.<심마>.<난이도>.<시드>.<검증값>  (숫자는 36진수)
+//  ?d=2.<닉네임>.<점수>.<경지>.<동료>.<지역>.<심마>.<난이도>.<시드>.<천기>.<검증값>  (숫자는 36진수). 1로 시작하는 예전 주소는 천기가 없다
 //  정해진 형식만 받고, 검증값이 맞지 않으면 기록 없이 일반 판. 검증값은 주소만 고치는 것을 막는 정도다(서버가 없어 완벽하진 않다)
 //  save.nick 닉네임 · save.duels [혼등을 이미 받았거나 내가 만든 도전장의 검증값]
 export const NICK_RE = /^[가-힣a-zA-Z0-9]{2,8}$/;
-const FORM = /^1\.([A-Za-z0-9_-]{2,40})\.([0-9a-z]{1,6})\.(\d)\.(\d)\.(\d)\.([0-9a-z])\.(\d)\.([0-9a-z]{1,7})\.([0-9a-z]{14})$/;
+const FORM = /^([12])\.([A-Za-z0-9_-]{2,40})\.([0-9a-z]{1,6})\.(\d)\.(\d)\.(\d)\.([0-9a-z])\.(\d)\.([0-9a-z]{1,7})(?:\.(\d))?\.([0-9a-z]{14})$/;
 const b36 = (n) => n.toString(36);
 const checkValue = (body) => ['달그림자', '봉인석'].map((salt) => hash(`${salt}|${body}|${salt}`).padStart(7, '0')).join('');
 
-/** d: { nick, score, realm, comp(동료 키), region, sima, diff, seed } → 주소에 넣을 글자 */
+/** d: { nick, score, realm, comp(동료 키), region, sima, diff, seed, rule } → 주소에 넣을 글자 */
 export function encodeDuel(d) {
-  const body = ['1', toB64(d.nick), b36(d.score), d.realm, COMPANION_KEYS.indexOf(d.comp), d.region, b36(d.sima), d.diff, b36(d.seed)].join('.');
+  const body = ['2', toB64(d.nick), b36(d.score), d.realm, COMPANION_KEYS.indexOf(d.comp), d.region, b36(d.sima), d.diff, b36(d.seed), d.rule].join('.');
   return `${body}.${checkValue(body)}`;
 }
 
 /** 주소의 글자 → 도전장 (형식·범위·검증값이 하나라도 안 맞으면 null) */
 export function decodeDuel(code) {
   const m = FORM.exec(String(code));
-  if (!m || checkValue(code.slice(0, -15)) !== m[9]) return null;
+  if (!m || checkValue(code.slice(0, -15)) !== m[11] || (m[1] === '2') !== (m[10] !== undefined)) return null;
   let nick;
-  try { nick = fromB64(m[1]); } catch { return null; }
+  try { nick = fromB64(m[2]); } catch { return null; }
   const n = (i) => parseInt(m[i], 36);
-  const d = { id: m[9], nick, score: n(2), realm: n(3), comp: COMPANION_KEYS[n(4)], region: n(5), sima: n(6), diff: n(7), seed: n(8) };
+  const d = {
+    id: m[11], nick, score: n(3), realm: n(4), comp: COMPANION_KEYS[n(5)], region: n(6), sima: n(7), diff: n(8), seed: n(9),
+    rule: m[10] === undefined ? 0 : n(10),
+  };
   const ok = NICK_RE.test(nick) && BALANCE.realms.list[d.realm] && d.comp && BALANCE.regions[d.region]
-    && d.sima <= BALANCE.sima.max && d.diff <= BALANCE.runDifficulty.length && d.seed <= 0xffffffff;
+    && d.sima <= BALANCE.sima.max && d.diff <= BALANCE.runDifficulty.length && d.seed <= 0xffffffff && d.rule <= BALANCE.sky.length;
   return ok ? d : null;
 }
 

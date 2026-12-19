@@ -6,6 +6,7 @@
 import { preview } from 'vite';
 import { chromium } from 'playwright';
 import { duelTest } from './check_duel.mjs';
+import { dailyTest, veteranDaily } from './check_daily.mjs';
 
 const PORT = 4179;
 const BASE = `http://127.0.0.1:${PORT}/wolyoung/`;
@@ -79,7 +80,7 @@ async function saveTest() {
     await A.page.evaluate(() => {
       const w = window.__wolyoung.save;
       const s = w.load();
-      Object.assign(s, { seonok: 123, firstRunDone: true, runs: 4 });
+      Object.assign(s, { seonok: 123, firstRunDone: true, runs: 4, attend: { n: 1, day: '9999-12-31' } }); // 출석은 이미 받은 것으로 (선옥이 안 늘게)
       s.upgrades.hp = 2;
       s.records = [{ score: 5000, date: '12.12', realm: '축기', kills: 300, sec: 200, clear: false }];
       w.write(s);
@@ -102,7 +103,7 @@ async function saveTest() {
     await toMain(B.page);
     const b = await B.page.evaluate(() => window.__wolyoung.save.load());
     if (b.seonok !== 123 || b.upgrades.hp !== 2 || b.records[0]?.score !== 5000) errs.push('다른 브라우저로 옮긴 저장이 다름');
-    for (const key of ['Upgrade', 'Settings', 'Companions', 'Regions', 'Memories', 'Main']) {
+    for (const key of ['Upgrade', 'Settings', 'Companions', 'Regions', 'Memories', 'Today', 'Achievements', 'Main']) {
       await B.page.evaluate((k) => { window.__wolyoung.game.scene.getScenes(true)[0].scene.start(k); }, key); // { }: 돌려주면 게임 전체를 옮겨 적느라 1분 넘게 멈춘다
       await B.page.waitForTimeout(400);
     }
@@ -171,6 +172,25 @@ async function duelTests() {
   if (!a || sig(a) !== sig(b)) problems.push(`[도전장] 같은 판이 아님: ${sig(a)} ≠ ${sig(b)}`);
 }
 
+// 오늘의 도전: 처음 온 사람과 오래 한 사람의 판이 똑같이 흘러가는지 (자동 플레이 40초)
+async function dailyTests() {
+  if (!wanted('오늘의 도전')) return;
+  const q = '?debug=1&auto=1&god=1&speed=4&autoMax=40&daily=2026-12-26';
+  const [a, b] = await Promise.all([
+    runOnce('오늘의 도전 새 사람', q, 120000),
+    lane(() => veteranDaily(browser, BASE + q, BASE)).catch((e) => { problems.push(`[오늘의 도전] ${e.message.split('\n')[0]}`); return null; }),
+    lane(() => dailyTest(browser, BASE, '오늘의 도전 흐름', problems)),
+  ]);
+  const sig = (r) => r && [r.timeSec, r.kills, r.maxEnemies, r.level, r.spells, r.companion, r.region, r.sima, r.rule, r.score].join('/');
+  if (!a || sig(a) !== sig(b)) problems.push(`[오늘의 도전] 사람마다 판이 다름: ${sig(a)} ≠ ${sig(b)}`);
+}
+
+// 천기 8개를 하나씩 (자동 플레이 35초): 오류 없이 돌고 그 규칙이 실제로 적용되는지
+async function skyTest(i) {
+  const r = await runOnce(`천기 ${i}`, `?debug=1&auto=1&god=1&sky=${i}&place=2&speed=8&autoMax=35&seed=11`, 120000);
+  if (r && r.rule !== i) problems.push(`[천기 ${i}] 적용된 규칙 ${r.rule}`);
+}
+
 async function sameSeedTest() {
   const [a, b] = await Promise.all([
     runOnce('자동 플레이', '?debug=1&auto=1&seed=12345', 240000, process.env.SHOT),
@@ -224,7 +244,8 @@ async function companionTest(comp) {
 try {
   // 긴 시험부터 줄을 세우고, 짧은 시험이 빈자리를 채운다
   await Promise.all([
-    fullRunTest(), firstRunTest(), regionTest(1, 'heaven'), regionTest(2, 'moon'), sameSeedTest(), firstStillTest(), duelTests(),
+    fullRunTest(), firstRunTest(), regionTest(1, 'heaven'), regionTest(2, 'moon'), sameSeedTest(), firstStillTest(), duelTests(), dailyTests(),
+    ...[1, 2, 3, 4, 5, 6, 7, 8].map(skyTest),
     ...['seoha', 'ungyeol', 'cheongran', 'mukjin'].map(companionTest),
     runOnce('합일 4종', '?debug=1&auto=1&god=1&fusions=1&fill=100&speed=4&autoMax=40&seed=3', 120000),
     lane(saveTest),
