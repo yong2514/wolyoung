@@ -17,7 +17,9 @@ export class DialogScene extends Phaser.Scene {
 
     this.add.rectangle(0, 0, W, H, 0x0b0f26, 0.92).setOrigin(0);
     this.add.text(W / 2, 46, data.title, { fontFamily: FONT, fontSize: '18px', fontStyle: 'bold', color: '#b9a6e8' }).setOrigin(0.5);
-    const portrait = this.add.image(W / 2, H * 0.36, def.portrait);
+    // 동료(왼쪽)와 월영(오른쪽)이 마주 본다. 말하는 사람이 밝게
+    const portrait = this.add.image(W * 0.28, H * 0.4, def.portrait).setFlipX(true);
+    const me = this.add.image(W * 0.72, H * 0.4, 'playerPortrait').setScale(0.95);
     const box = this.add.rectangle(W / 2, H - 190, W - 32, 170, 0x141a3a, 0.95).setStrokeStyle(2, 0xb9a6e8, 0.9);
     const who = this.add.text(36, box.y - 70, '', { fontFamily: FONT, fontSize: '18px', fontStyle: 'bold', color: '#d9ccff' });
     const text = this.add.text(36, box.y - 40, '', {
@@ -29,7 +31,9 @@ export class DialogScene extends Phaser.Scene {
       const l = data.lines[i];
       who.setText(l.who);
       text.setText(l.text);
-      portrait.setAlpha(l.who === def.name ? 1 : 0.45); // 말하는 사람이 동료일 때 밝게
+      const talks = l.who === def.name;
+      portrait.setAlpha(talks ? 1 : 0.45);
+      me.setAlpha(talks ? 0.45 : 1);
     };
     show();
 

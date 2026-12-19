@@ -36,7 +36,7 @@
 - `src/main.js` 게임 시작 설정
 - `src/config/` balance.js(밸런스), assets.js(이미지·소리 경로), display.js(화면 크기·색)
 - `src/data/` story.js(동료 대사), spells.js, enemies.js
-- `src/scenes/` BootScene(모든 그림을 코드로 그림, 도구 systems/paint.js: player·enemy·enemyType·boss·effect·ground·companion·menu Textures, companionPortraits) → MainScene(첫 판 뒤·디버그 아님) / GameScene(한 판)
+- `src/scenes/` BootScene(모든 그림을 코드로 그림, 도구 systems/paint.js·brush.js(번지는 그늘·머리카락·옷감): figureTextures(주인공·동료 몸, 걷기 8장·서기 4장)·companionPortraits+portraitParts(얼굴)·enemy·enemyType·boss·effect·ground·companion·menu Textures) → MainScene(첫 판 뒤·디버그 아님) / GameScene(한 판)
   UpgradeScene(수련)·SettingsScene(설정·저장 코드·개발자 통계)·ReviveScene·DialogScene. 판 끝은 runEnd.js
 - 판 밖: systems/meta.js(선옥·혼등·수련, config/balance_meta.js), save.js(v2·저장 코드·형식 검사), stats.js(개발자 통계)
 - 동료: companion.js(따라다님·부르기·solo)·companionSkills.js(4가지 법술)·bonds.js(인연·만나기), 대사 data/story/<동료>.js, CompanionScene

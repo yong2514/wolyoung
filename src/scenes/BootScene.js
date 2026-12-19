@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { TILE_SCALE } from '../systems/hidpi.js';
 import { makeNumberFont } from './numberFont.js';
 import { makeEnemyTextures } from './enemyTextures.js';
-import { makePlayerTexture } from './playerTexture.js';
+import { makeFigures } from './figureTextures.js';
 import { makeBossTextures } from './bossTextures.js';
 import { makeGroundTextures } from './groundTextures.js';
 import { makeCompanionTextures } from './companionTextures.js';
@@ -20,12 +20,12 @@ export class BootScene extends Phaser.Scene {
 
   create() {
     makeNumberFont(this);       // 피해 숫자
-    makePlayerTexture(this);    // 월영: 여자 도사 (사용자 요청)
+    makeFigures(this);          // 월영(여자 도사, 사용자 요청)·동료 4명
     makeEnemyTextures(this);    // 요괴
     makeBossTextures(this);     // 요장·요황
     makeEffectTextures(this);   // 법술·구슬·카드·상자
     makeGroundTextures(this, TILE_SCALE); // 바닥·장식·그림자·화면 가장자리
-    makeCompanionTextures(this); // 동료 4명·손가락 안내·붉은 가장자리
+    makeCompanionTextures(this); // 동료 초상·손가락 안내·붉은 가장자리
     makeMenuTextures(this);     // 메뉴 밤하늘
 
     // 설정 불러오기 · 접속 기록 → 첫 판(각본)·도전장·디버그는 바로 게임, 아니면 메인 화면

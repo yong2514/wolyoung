@@ -1,8 +1,6 @@
 import { BALANCE } from '../config/balance.js';
 import { sfx } from './audio.js';
-import { WALK_FRAMES } from '../scenes/playerTexture.js';
-
-const WALK_FRAME_MS = 120; // 걷기 그림 한 장을 보여 주는 시간 (게임 시간)
+import { FIGURE, figureFrame } from '../scenes/figureTextures.js';
 
 // 플레이어 "월영": 이동, 체력, 맞기, 맞은 뒤 무적, 점프(장애물 넘기), 은형(투명)
 export class Player {
@@ -25,7 +23,7 @@ export class Player {
     this.shadow = scene.add.image(0, 0, 'shadow').setDepth(2).setScale(0.8); // 발밑 그림자
     this.aura = scene.add.image(0, 0, 'aura').setDepth(19);
     this.auraScale = 1; // 경지가 오를수록 커짐 (realm.js)
-    this.sprite = scene.add.image(0, 0, 'player').setDepth(20).setOrigin(0.5, 0.6); // 기준점 = 몸 가운데
+    this.sprite = scene.add.image(0, 0, 'player').setDepth(20).setOrigin(0.5, FIGURE.originY); // 기준점 = 몸 가운데
     this.walkT = 0; // 걷는 동안 통통 튀는 시간
   }
 
@@ -71,10 +69,10 @@ export class Player {
     } else if ((this.stillT = (this.stillT ?? 0) + dt) > 80) { // 손가락이 잠깐 멈춘 것은 걷기로 본다
       this.walkT = 0;
     }
-    // 걷기: 다리 그림 4장을 번갈아, 살짝 통통. 멈추면 서 있는 그림
-    const frame = this.walkT ? `player_w${Math.floor(this.walkT / WALK_FRAME_MS) % WALK_FRAMES}` : 'player';
+    // 걷기 8장(옷자락·머리카락이 날림), 멈추면 숨쉬는 4장
+    const frame = figureFrame('player', this.walkT, now);
     if (this.sprite.texture.key !== frame) this.sprite.setTexture(frame);
-    let lift = this.walkT ? Math.abs(Math.sin((this.walkT / WALK_FRAME_MS) * (Math.PI / 2))) * 2 : 0;
+    let lift = 0;
     let shadowK = 1;
     if (this.jumping(now)) { // 점프: 포물선으로 떠오르고 그림자는 작아짐
       const k = Math.sin(((now - this.jumpAt) / BALANCE.jump.durationMs) * Math.PI);

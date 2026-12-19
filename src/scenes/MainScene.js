@@ -36,8 +36,10 @@ export class MainScene extends Phaser.Scene {
     const key = chosenCompanion(save);
     const def = COMPANIONS[key];
     const bond = bondLevel(save, key);
-    const pic = this.add.image(W / 2, H * 0.32, def.portrait).setScale(0.62).setAlpha(0);
-    this.tweens.add({ targets: pic, alpha: 1, y: H * 0.315, duration: 500, ease: 'Cubic.easeOut' });
+    // 동료(왼쪽)와 월영(오른쪽)이 마주 본다
+    const pics = [this.add.image(W * 0.29, H * 0.32, def.portrait).setFlipX(true), this.add.image(W * 0.71, H * 0.32, 'playerPortrait')];
+    for (const p of pics) p.setScale(0.64).setAlpha(0);
+    this.tweens.add({ targets: pics, alpha: 1, y: H * 0.315, duration: 500, ease: 'Cubic.easeOut' });
     label(this, W / 2, H * 0.32 + 86, `${def.name} · 인연 ${bond}단계`, '15px', `#${def.color.toString(16).padStart(6, '0')}`);
 
     // 하루 첫 접속 인사 (새벽 4시 기준). 같은 날 다시 와도 한 번만
@@ -72,7 +74,7 @@ export class MainScene extends Phaser.Scene {
       makeButton(this, 30 + w / 2 + i * (w + 8), H - 82, w, 64, text, () => this.scene.start(scene), { fontSize: '21px' });
     });
     if (todayLeft(save)) this.add.circle(30 + w - 9, H - 105, 5, 0xffd36a).setDepth(320); // 오늘 할 일이 남았다는 작은 점
-    if (news.length) toast(this, news.join('\n'), '#ffe7a8', 300, 2600);
+    if (news.length) toast(this, news.join('\n'), '#ffe7a8', 490, 2600);
     if (save.firstRunDone) keepStorage(); // 기록을 지우지 말아 달라고 요청
     // 첫 클리어 뒤 한 번: 홈 화면에 추가하면 기록이 안전하다는 안내 (다른 알림이 떠 있으면 다음에)
     if (!save.installSeen && !isApp() && !news.length && (save.clears || save.records.some((r) => r.clear))) {

@@ -2,6 +2,7 @@ import { BALANCE } from '../config/balance.js';
 import { FONT } from '../config/display.js';
 import { COMPANIONS } from '../data/companions.js';
 import { STORY } from '../data/story.js';
+import { FIGURE, ensureFrames, figureFrame } from '../scenes/figureTextures.js';
 import { sfx } from './audio.js';
 import { makeSkill } from './companionSkills.js';
 
@@ -22,7 +23,8 @@ export class Companion {
     this.x = p.x - this.cfg.followDist;
     this.y = p.y;
     this.shadow = scene.add.image(this.x, this.y, 'shadow').setDepth(2).setScale(0.75);
-    this.sprite = scene.add.image(this.x, this.y, this.def.texture).setDepth(18).setOrigin(0.5, 0.6);
+    ensureFrames(scene, this.def.texture);
+    this.sprite = scene.add.image(this.x, this.y, this.def.texture).setDepth(18).setOrigin(0.5, FIGURE.originY);
     this.bubble = scene.add.text(0, 0, '', {
       fontFamily: FONT, fontSize: '15px', fontStyle: 'bold', color: '#0b0f26',
       backgroundColor: '#dfe4f2', padding: { x: 8, y: 4 },
@@ -113,10 +115,9 @@ export class Companion {
       this.walkT = 0;
     }
     if (Math.abs(dx) > 1) this.sprite.flipX = dx < 0;
-    const bob = this.walkT ? -Math.abs(Math.sin(this.walkT / 120)) * 2 : 0;
-    this.sprite.setPosition(this.x, this.y + bob);
+    this.sprite.setTexture(figureFrame(this.def.texture, this.walkT, now)).setPosition(this.x, this.y);
     this.shadow.setPosition(this.x, this.y + 20);
-    this.bubble.setPosition(this.x, this.y - 40);
+    this.bubble.setPosition(this.x, this.y - 58);
   }
 
   /** 부활 순간: 크게 한 번 — 둘레 요괴를 쓸어내고(보스는 큰 피해) 동료 법술 그림 */
@@ -141,7 +142,7 @@ export class Companion {
   say(text, ms = 1800) {
     if (!this.active) { // 곁에 없을 때는 주인공 머리 위에 목소리만
       const p = this.scene.player;
-      this.bubble.setPosition(p.x, p.y - 44);
+      this.bubble.setPosition(p.x, p.y - 60);
     }
     this.bubble.setText(text).setVisible(true);
     this.scene.time.delayedCall(ms, () => this.bubble.setVisible(false));
