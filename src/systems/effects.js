@@ -44,7 +44,7 @@ export class Effects {
     f.s1 = opts.scaleTo ?? f.s0;
     f.sx = opts.scaleX ?? 1;
     f.sy = opts.scaleY ?? 1;
-    f.sprite.setTexture(key).setPosition(x, y).setOrigin(opts.originX ?? 0.5, opts.originY ?? 0.5).setTint(opts.tint ?? 0xffffff)
+    f.sprite.setTexture(key, opts.frame).setFlipX(Boolean(opts.flipX)).setPosition(x, y).setOrigin(opts.originX ?? 0.5, opts.originY ?? 0.5).setTint(opts.tint ?? 0xffffff)
       .setAlpha(f.alpha).setDepth(opts.depth ?? 29).setRotation(opts.rotation ?? 0).setVisible(true);
     f.sprite.setScale(f.s0 * f.sx, f.s0 * f.sy);
   }
@@ -54,7 +54,7 @@ export class Effects {
     if (this.flashes.count >= BALANCE.feel.soulMax) return;
     const s = e.radius / e.def.radius;
     this.flash(e.def.texture, e.x, e.y, {
-      life: BALANCE.feel.soulMs, tint: 0xb9a0ff, alpha: 0.9, scale: s, scaleTo: s * 1.5, scaleX: e.sprite.flipX ? -1 : 1, depth: 12,
+      life: BALANCE.feel.soulMs, tint: 0xb9a0ff, alpha: 0.9, scale: s, scaleTo: s * 1.5, flipX: e.sprite.flipX, frame: e.sprite.frame.name, originY: e.sprite.originY, depth: 12,
     });
   }
 

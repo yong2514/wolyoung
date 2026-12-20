@@ -3,7 +3,7 @@ import { GAME_WIDTH as W, GAME_HEIGHT as H } from '../config/display.js';
 import { ENEMIES, topTier } from '../data/enemies.js';
 import { Pool } from './pool.js';
 import { sfx } from './audio.js';
-import { bob, updateTint } from './enemyLook.js';
+import { bob, updateTint, dress, look, sortDepth } from './enemyLook.js';
 import { stepEnemy, resetAi } from './enemyAI.js';
 
 const TAU = Math.PI * 2;
@@ -20,6 +20,7 @@ export class EnemySystem {
     this.dmgMult = 1;     // 공격력 배율 (장소마다 강해짐)
     this.orbMult = 1;     // 떨어뜨리는 영기 배율 (장소마다 커짐)
     this.nextId = 1;
+    this.sortAt = 0;      // 앞뒤 순서를 다시 맞출 시각
     this.near = [];
     this.pool = new Pool(() => ({
       sprite: scene.add.image(0, 0, 'jabgwi').setVisible(false).setDepth(10),
@@ -54,7 +55,8 @@ export class EnemySystem {
     e.kbx = 0; e.kby = 0;
     e.shed = undefined;
     resetAi(e);
-    e.sprite.setTexture(def.texture).setPosition(x, y).setScale(elite ? E.scale : 1).clearTint().setVisible(true);
+    dress(e);
+    e.sprite.setPosition(x, y).setScale(elite ? E.scale : 1).clearTint().setVisible(true);
     e.glow.setVisible(elite).setScale(e.radius / 20);
     e.shadow.setVisible(true).setScale(e.radius / 16);
     e.warn.setVisible(false);
@@ -115,7 +117,7 @@ export class EnemySystem {
       const dx = p.x - e.x;
       const dy = p.y - e.y;
       if (e.def.boss) { // 보스는 bosses.js가 움직인다
-        e.sprite.flipX = dx < 0;
+        look(e, dx, dy, now);
         if (e.flashUntil && now >= e.flashUntil) e.flashUntil = 0;
         updateTint(e, now);
         continue;
@@ -135,7 +137,7 @@ export class EnemySystem {
         stepEnemy(this, e, s, now, now < e.slowUntil ? e.slowMult : 1);
       }
       if (!e.alive) continue; // 자폭함
-      e.sprite.flipX = dx < 0;
+      look(e, dx, dy, now);
       if (e.flashUntil && now >= e.flashUntil) e.flashUntil = 0;
       updateTint(e, now);
     }
@@ -189,6 +191,8 @@ export class EnemySystem {
       e.shadow.setPosition(e.x, e.y + e.radius * 0.85);
       if (e.elite) e.glow.setPosition(e.x, e.y);
     }
+
+    if (now >= this.sortAt) { this.sortAt = now + BALANCE.feel.sortMs; sortDepth(list, this.scene.arena); }
 
     const n = grid.queryInto(p.x, p.y, p.radius + 40, near);
     for (let j = 0; j < n; j++) {

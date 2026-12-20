@@ -36,8 +36,8 @@ export async function appTest(browser, BASE, name, problems) {
   const A = await open(browser, errs, { deviceScaleFactor: 3, hasTouch: true });
   const I = await open(browser, errs, { userAgent: IPHONE });
   try {
-    // 첫 로딩 크기 (압축): 화면 + 코드 + 작은 아이콘
-    const js = readdirSync('dist/assets').map((f) => gzipSync(readFileSync(`dist/assets/${f}`)).length);
+    // 첫 로딩 크기 (압축): 화면 + 코드 + 첫 판에 쓰는 3D 그림 + 작은 아이콘
+    const js = readdirSync('dist/assets').filter((f) => !/^(ungyeol|cheongran|mukjin)-/.test(f)).map((f) => gzipSync(readFileSync(`dist/assets/${f}`)).length);
     const kb = (gzipSync(readFileSync('dist/index.html')).length + js.reduce((a, n) => a + n, 0) + readFileSync('dist/icon-192.png').length) / 1024;
     need(kb < 2048, `첫 로딩 ${Math.round(kb)}KB (2MB 이하여야 함)`);
 
@@ -103,7 +103,7 @@ export async function appTest(browser, BASE, name, problems) {
     need(!bad.length, `홈 화면에 추가할 수 없음 ${JSON.stringify(bad)}`);
     await A.page.goto(`${BASE}?x=1`);
     await A.page.evaluate(() => navigator.serviceWorker.ready.then(() => null));
-    await A.page.waitForFunction(async () => (await (await caches.open('wolyoung-1')).keys()).some((k) => k.url.includes('/assets/')), null, { timeout: 20000 });
+    await A.page.waitForFunction(async () => (await (await caches.open('wolyoung-1')).keys()).filter((k) => k.url.endsWith('.webp')).length === 18, null, { timeout: 20000 });
     const urls = await A.page.evaluate(async () => (await (await caches.open('wolyoung-1')).keys()).map((k) => k.url));
     need(!urls.some((u) => u.includes('?')), `주소 뒤의 값이 저장됨 ${urls}`);
     await A.ctx.setOffline(true);

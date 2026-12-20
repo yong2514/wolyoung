@@ -31,6 +31,7 @@ import { currentDuel, takeBroken, checkDuel } from '../systems/duel.js';
 import { currentChallenge, chosenSky, skyRule } from '../systems/daily.js';
 import { showDuelIntro } from '../ui/duelIntro.js';
 import { sfx } from '../systems/audio.js';
+import { loadSheets, sheetsReady } from '../systems/sheets.js';
 import { TILE_SCALE } from '../systems/hidpi.js';
 import { FieldCards } from '../systems/fieldCards.js';
 import { Joystick } from '../ui/joystick.js';
@@ -49,8 +50,15 @@ const GRID_MARGIN = 200; // 화면 둘레로 이만큼 더 격자에 넣는다
 export class GameScene extends Phaser.Scene {
   constructor() { super('Game'); }
 
-  create() {
+  init() {
     this.setupRun();
+    this.companionKey = this.scripted ? 'seoha' : this.duel?.comp ?? this.daily?.comp ?? PARAMS.comp ?? chosenCompanion(this.save);
+  }
+
+  preload() { loadSheets(this, [this.companionKey]); } // 함께할 동료의 3D 그림만
+
+  create() {
+    if (!sheetsReady(this, [this.companionKey], () => this.scene.restart())) return;
     this.rng = new Rng(this.seed);
     this.fxRng = this.rng.fork('fx');
     this.cardRng = this.rng.fork('cards'); // 카드 순서 전용 → 같은 시드면 같은 카드
@@ -157,7 +165,7 @@ export class GameScene extends Phaser.Scene {
 
   /** 고른 동료 (첫 판은 서하) · 인연 단계 보상: 7단계 전용 법술 카드, 10단계 기운 색 */
   setupCompanion() {
-    const key = this.scripted ? 'seoha' : this.duel?.comp ?? this.daily?.comp ?? PARAMS.comp ?? chosenCompanion(this.save);
+    const key = this.companionKey;
     const bond = this.daily ? BALANCE.daily.challenge.bond : PARAMS.bond || bondLevel(this.save, key);
     const B = BALANCE.bond;
     this.companion = new Companion(this, key, bond);

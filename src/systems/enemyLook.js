@@ -1,6 +1,27 @@
 import { BALANCE } from '../config/balance.js';
+import { facing, footOrigin, demonFrame, setFrame } from './sheets.js';
 
 // 요괴 겉모습만 바꾸는 것들 (게임 흐름에는 영향 없음)
+
+/** 나올 때: 3D 그림 고르고 발을 그림자에 맞춘다 */
+export function dress(e) {
+  e.dir = 0;
+  e.sprite.setTexture(e.def.texture, 0).setOrigin(0.5, footOrigin(e.def.texture, e.def.radius * 0.85)).setFlipX(false);
+}
+
+/** (dx, dy) 쪽을 바라보며 걷는다. 돌진귀는 정한 방향을 그대로 본다 */
+export function look(e, dx, dy, now) {
+  if (e.ai.st === 'windup' || e.ai.st === 'dash') if (e.ai.dx || e.ai.dy) { dx = e.ai.dx; dy = e.ai.dy; }
+  e.sprite.flipX = dx < 0;
+  e.dir = facing(dx, dy, e.dir);
+  setFrame(e.sprite, demonFrame(e.dir, now, e.id));
+}
+
+/** 아래쪽(앞)에 있는 요괴가 앞에 보이게 가끔 순서를 맞춘다 */
+export function sortDepth(list, arena) {
+  const h = arena.y1 - arena.y0;
+  for (const e of list) e.sprite.setDepth(10 + Math.min(1, Math.max(0, (e.y - arena.y0) / h)));
+}
 
 /** 살아 있는 듯 통통. 폭귀는 부풀어 오르는 그림을 enemyAI가 따로 그린다 */
 export function bob(e, now) {

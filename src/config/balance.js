@@ -142,7 +142,9 @@ export const BALANCE = {
   },
 
   feel: {
-    enemyBob: 0.07, enemyBobSpeed: 0.009, // 요괴가 통통거리는 크기·빠르기 (그림만)
+    anim: { walkMs: 70, idleMs: 260, demonMs: 130, turn: 0.25 }, // 3D 그림: 걷기·서기·요괴 한 장 시간, 도는 빠르기(0~1)
+    enemyBob: 0.05, enemyBobSpeed: 0.009, // 요괴가 통통거리는 크기·빠르기 (그림만)
+    sortMs: 120, // 요괴 앞뒤 순서를 맞추는 간격
     soulMs: 320, soulMax: 30,             // 쓰러진 요괴의 혼: 보이는 시간, 한꺼번에 보이는 수
     killShake: { durationMs: 60, intensity: 0.003 },  // 처치 때 화면 흔들림
     hurtShake: { durationMs: 160, intensity: 0.012 }, // 맞을 때 화면 흔들림

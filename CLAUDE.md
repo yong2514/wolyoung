@@ -11,7 +11,7 @@
 ## 명령어 (Node는 PATH에 없을 수 있음: `C:\Program Files\nodejs`를 PATH 앞에 붙여 실행)
 - `npm run dev` 개발 서버(같은 와이파이 휴대폰: http://<노트북 IP>:5173)
 - `npm run check` 빌드 + Playwright 점검(자동 플레이 한 판, 같은 시드 재현, 잡귀 150마리 평균 50프레임은 GPU·2배 화면으로 잼). 단계 끝에 반드시 통과. `ONLY=이름조각,…`으로 일부만
-- `node scripts/shot.mjs <png> "<?값>" <ms> ["S.book.learn('lotus')"]` 빌드본 화면 사진(확인용, S=게임 장면). `node scripts/sheet.mjs <png> "그림이름,…" [배율]` 그림 모아 보기
+- `node scripts/shot.mjs <png> "<?값>" <ms> ["S.book.learn('lotus')"]` 빌드본 화면 사진(확인용, S=게임 장면). `node scripts/sheet.mjs <png> "그림이름,…" [배율]` 코드로 그린 그림 모아 보기. `node scripts/render3d.mjs ["이름,…"]` 3D 모형을 고친 뒤 다시 찍기(OUT=<폴더>면 미리 보기만)
 - `node scripts/profile.mjs`(GPU=1 DPR=2) 느린 곳 찾기, `node scripts/icons.mjs` 앱 아이콘. `node scripts/probe.mjs "<?값>" <초> "<식>"` 3초마다 게임 안 값을 찍기(밸런스 확인용). 모든 node를 끄는 taskkill은 쓰지 않는다(개발 서버도 꺼짐)
 - `npm run build` → `dist/`. main에 push하면 GitHub Actions가 GitHub Pages로 배포(`.github/workflows/deploy.yml`)
 - 배포 주소: https://yong2514.github.io/wolyoung/ (Vite base `/wolyoung/`, vite.config.js). gh는 `C:\Program Files\GitHub CLI`
@@ -34,9 +34,9 @@
 
 ## 폴더
 - `src/main.js` 게임 시작 설정
-- `src/config/` balance.js(밸런스), assets.js(이미지·소리 경로), display.js(화면 크기·색)
+- `src/config/` balance.js(밸런스), assets.js(소리 경로), display.js(화면 크기·색)
 - `src/data/` story.js(동료 대사), spells.js, enemies.js
-- `src/scenes/` BootScene(모든 그림을 코드로 그림, 도구 systems/paint.js·brush.js(번지는 그늘·머리카락·옷감): figureTextures(주인공·동료 몸, 걷기 8장·서기 4장)·companionPortraits+portraitParts(얼굴)·enemy·enemyType·boss·effect·ground·companion·menu Textures) → MainScene(첫 판 뒤·디버그 아님) / GameScene(한 판)
+- `src/scenes/` BootScene(3D 그림을 받고 나머지는 코드로 그림, 도구 systems/paint.js·brush.js: companionPortraits+portraitParts(얼굴)·attack·effect·ground·companion·menu Textures). 주인공·동료·요괴 몸은 3D: 모형 models/(three.js, 개발용만) → scripts/render3d.mjs가 5방향으로 찍음 → src/sprites/*.webp + sheets.json → systems/sheets.js(받기·방향·걸음). three를 src에서 부르지 않는다 → MainScene(첫 판 뒤·디버그 아님) / GameScene(한 판)
   UpgradeScene(수련)·SettingsScene(설정·저장 코드·개발자 통계)·ReviveScene·DialogScene. 판 끝은 runEnd.js
 - 판 밖: systems/meta.js(선옥·혼등·수련, config/balance_meta.js), save.js(v2·저장 코드·형식 검사), stats.js(개발자 통계)
 - 동료: companion.js(따라다님·부르기·solo)·companionSkills.js(4가지 법술)·bonds.js(인연·만나기), 대사 data/story/<동료>.js, CompanionScene

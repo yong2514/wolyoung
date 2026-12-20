@@ -1,6 +1,8 @@
 import { BALANCE } from '../config/balance.js';
 import { sfx } from './audio.js';
-import { FIGURE, figureFrame } from '../scenes/figureTextures.js';
+import { facing, footOrigin, personFrame, setFrame } from './sheets.js';
+
+const FOOT = 22; // 기준점(몸 가운데)에서 발까지
 
 // 플레이어 "월영": 이동, 체력, 맞기, 맞은 뒤 무적, 점프(장애물 넘기), 은형(투명)
 export class Player {
@@ -23,7 +25,11 @@ export class Player {
     this.shadow = scene.add.image(0, 0, 'shadow').setDepth(2).setScale(0.8); // 발밑 그림자
     this.aura = scene.add.image(0, 0, 'aura').setDepth(19);
     this.auraScale = 1; // 경지가 오를수록 커짐 (realm.js)
-    this.sprite = scene.add.image(0, 0, 'player').setDepth(20).setOrigin(0.5, FIGURE.originY); // 기준점 = 몸 가운데
+    this.sprite = scene.add.image(0, 0, 'player').setDepth(20).setOrigin(0.5, footOrigin('player', FOOT)); // 기준점 = 몸 가운데
+    this.faceLeft = false; // 마지막으로 간 좌우 (점프 방향)
+    this.lookX = 0;        // 바라보는 쪽 (손가락이 떨려도 부드럽게)
+    this.lookY = 1;
+    this.dir = 0;
     this.walkT = 0; // 걷는 동안 통통 튀는 시간
   }
 
@@ -51,7 +57,7 @@ export class Player {
     let my = move.direct ? move.y : move.y * this.speed * s;
     if (this.jumping(now)) { // 점프: 가던 방향으로 앞으로 날아간다 (요괴·장애물 넘기)
       const J = BALANCE.jump;
-      const fx = this.dirX || (this.sprite.flipX ? -1 : 1);
+      const fx = this.dirX || (this.faceLeft ? -1 : 1);
       const fy = this.dirY;
       const f = Math.hypot(fx, fy) || 1;
       mx += (fx / f) * J.distance * (dt / J.durationMs);
@@ -63,15 +69,19 @@ export class Player {
       this.y += my;
       this.dirX = mx / m;
       this.dirY = my / m;
-      if (Math.abs(mx) > 0.2) this.sprite.flipX = mx < 0; // 가는 쪽을 본다
+      if (Math.abs(mx) > 0.2) this.faceLeft = mx < 0;
+      const turn = BALANCE.feel.anim.turn; // 가는 쪽을 본다 (앞·옆·뒤)
+      this.lookX += (this.dirX - this.lookX) * turn;
+      this.lookY += (this.dirY - this.lookY) * turn;
+      this.dir = facing(this.lookX, this.lookY, this.dir);
+      if (Math.abs(this.lookX) > 0.08) this.sprite.flipX = this.lookX < 0;
       this.walkT += dt;
       this.stillT = 0;
     } else if ((this.stillT = (this.stillT ?? 0) + dt) > 80) { // 손가락이 잠깐 멈춘 것은 걷기로 본다
       this.walkT = 0;
     }
     // 걷기 8장(옷자락·머리카락이 날림), 멈추면 숨쉬는 4장
-    const frame = figureFrame('player', this.walkT, now);
-    if (this.sprite.texture.key !== frame) this.sprite.setTexture(frame);
+    setFrame(this.sprite, personFrame(this.dir, this.walkT, now));
     let lift = 0;
     let shadowK = 1;
     if (this.jumping(now)) { // 점프: 포물선으로 떠오르고 그림자는 작아짐
@@ -80,7 +90,7 @@ export class Player {
       shadowK = 1 - 0.4 * k;
     }
     this.sprite.setPosition(this.x, this.y - lift);
-    this.shadow.setPosition(this.x, this.y + 22).setScale(0.8 * shadowK);
+    this.shadow.setPosition(this.x, this.y + FOOT).setScale(0.8 * shadowK);
     this.aura.setPosition(this.x, this.y - lift).setScale(this.auraScale * (1 + 0.08 * Math.sin(now / 250)));
     // 은형: 반투명으로 일렁임 · 맞은 뒤 무적: 깜빡임
     if (this.veiled(now)) this.sprite.setAlpha(BALANCE.veil.alpha + 0.12 * Math.sin(now / 90));

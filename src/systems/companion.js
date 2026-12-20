@@ -2,7 +2,7 @@ import { BALANCE } from '../config/balance.js';
 import { FONT } from '../config/display.js';
 import { COMPANIONS } from '../data/companions.js';
 import { STORY } from '../data/story.js';
-import { FIGURE, ensureFrames, figureFrame } from '../scenes/figureTextures.js';
+import { facing, footOrigin, personFrame, setFrame } from './sheets.js';
 import { sfx } from './audio.js';
 import { makeSkill } from './companionSkills.js';
 
@@ -23,14 +23,14 @@ export class Companion {
     this.x = p.x - this.cfg.followDist;
     this.y = p.y;
     this.shadow = scene.add.image(this.x, this.y, 'shadow').setDepth(2).setScale(0.75);
-    ensureFrames(scene, this.def.texture);
-    this.sprite = scene.add.image(this.x, this.y, this.def.texture).setDepth(18).setOrigin(0.5, FIGURE.originY);
+    this.sprite = scene.add.image(this.x, this.y, this.def.texture).setDepth(18).setOrigin(0.5, footOrigin(this.def.texture, 20));
     this.bubble = scene.add.text(0, 0, '', {
       fontFamily: FONT, fontSize: '15px', fontStyle: 'bold', color: '#0b0f26',
       backgroundColor: '#dfe4f2', padding: { x: 8, y: 4 },
     }).setOrigin(0.5, 1).setDepth(70).setVisible(false);
     this.skill = makeSkill(this);
     this.walkT = 0;
+    this.dir = 0;
     this.active = false;   // 지금 함께 있나
     this.until = 0;        // 이때 떠남
     this.soloUntil = 0;    // 전용 법술 카드: 이때까지 내가 직접 씀
@@ -114,10 +114,11 @@ export class Companion {
     } else {
       this.walkT = 0;
     }
-    if (Math.abs(dx) > 1) this.sprite.flipX = dx < 0;
-    this.sprite.setTexture(figureFrame(this.def.texture, this.walkT, now)).setPosition(this.x, this.y);
+    if (d > 2) { this.dir = facing(dx, dy, this.dir); if (Math.abs(dx) > 1) this.sprite.flipX = dx < 0; }
+    setFrame(this.sprite, personFrame(this.dir, this.walkT, now));
+    this.sprite.setPosition(this.x, this.y);
     this.shadow.setPosition(this.x, this.y + 20);
-    this.bubble.setPosition(this.x, this.y - 58);
+    this.bubble.setPosition(this.x, this.y - 72);
   }
 
   /** 부활 순간: 크게 한 번 — 둘레 요괴를 쓸어내고(보스는 큰 피해) 동료 법술 그림 */
@@ -142,7 +143,7 @@ export class Companion {
   say(text, ms = 1800) {
     if (!this.active) { // 곁에 없을 때는 주인공 머리 위에 목소리만
       const p = this.scene.player;
-      this.bubble.setPosition(p.x, p.y - 60);
+      this.bubble.setPosition(p.x, p.y - 74);
     }
     this.bubble.setText(text).setVisible(true);
     this.scene.time.delayedCall(ms, () => this.bubble.setVisible(false));
