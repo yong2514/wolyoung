@@ -38,7 +38,6 @@ import { Joystick } from '../ui/joystick.js';
 import { Hud } from '../ui/hud.js';
 import { Minimap } from '../ui/minimap.js';
 import { BuffList } from '../ui/buffs.js';
-import { JumpButton } from '../ui/jumpButton.js';
 import { DebugPanel } from '../ui/debug.js';
 import { showPause, runCountdown } from '../ui/overlays.js';
 import { onDeath, clearRun, loseRun, finishAuto } from './runEnd.js';
@@ -106,7 +105,6 @@ export class GameScene extends Phaser.Scene {
     this.firstRun = new FirstRun(this);
     this.minimap = new Minimap(this);
     this.buffList = new BuffList(this);
-    this.jumpBtn = new JumpButton(this);
     for (let i = 1; i < PARAMS.place; i++) { this.arena.setPlace(i); this.arena.powerUp(i); } // 점검용: 뒤 장소부터
     const about = [this.daily && '오늘의 도전', this.sima && `${this.region.name} · 심마 ${this.sima}단계`, this.rule.name].filter(Boolean).join(' · ');
     this.hud.banner(this.arena.place.name, about || '1분 버티면 대형 요괴');
@@ -195,7 +193,6 @@ export class GameScene extends Phaser.Scene {
     this.hud.update();
     this.minimap.update();
     this.buffList.update();
-    this.jumpBtn.update();
     this.firstRun.tick(this.clock.now);
     this.perf.update(delta);
     this.debug?.update();
@@ -206,7 +203,7 @@ export class GameScene extends Phaser.Scene {
     const now = this.clock.now;
     const move = this.auto ? this.auto.vector(dt, this) : this.joystick.take(); // 사람: 손가락 따라 그대로
     this.player.update(dt, move, now);
-    if (!this.player.jumping(now)) this.arena.block(this.player, this.player.radius); // 장애물은 점프로만 넘는다
+    this.arena.block(this.player, this.player.radius); // 장애물은 돌아서 간다
     this.arena.clamp(this.player, this.player.radius); // 결계 벽 안에만
     if (this.endless) updateEndless(this, now);
     this.waves.update(dt, now);

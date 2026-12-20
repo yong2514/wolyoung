@@ -5,7 +5,7 @@ import { ENEMY_TYPES, ELITE, CHEST, WAVES, REALMS } from './balance_waves.js';
 import { BOSS_BALANCE } from './balance_boss.js';
 import { COMPANION_BALANCE, REVIVE_BALANCE, FIRST_RUN, BOND_BALANCE } from './balance_companion.js';
 import { REGIONS, SHARD_BALANCE, SIMA_BALANCE, ENDLESS_BALANCE } from './balance_region.js';
-import { ARENA_BALANCE, JUMP_BALANCE, VEIL_BALANCE } from './balance_arena.js';
+import { ARENA_BALANCE, VEIL_BALANCE } from './balance_arena.js';
 import { META_BALANCE } from './balance_meta.js';
 import { DAILY_BALANCE, SKY_RULES } from './balance_daily.js';
 
@@ -34,14 +34,14 @@ export const BALANCE = {
 
   player: {
     maxHp: 100,           // 시작 최대 체력
-    speed: 330,           // 이동 속도 (픽셀/초). 화면 폭 390 → 1초에 화면의 약 85%
+    speed: 265,           // 자동 플레이의 이동 속도 (픽셀/초). 사람은 아래 drag.ratio
     radius: 14,           // 몸 크기 (부딪힘 판정 반지름)
     hurtInvulnMs: 350,    // 맞은 뒤 무적 시간 (사용자 요청 '너무 안 죽어'로 500→350)
   },
 
   // 손가락 따라 움직이기 (사용자 요청): 손가락이 움직인 거리 × ratio 만큼 주인공이 움직인다
   drag: {
-    ratio: 2,             // 손가락 이동량의 2배 (카메라가 주인공을 가운데 두어서 1배면 느리게 느껴짐, 사용자 요청)
+    ratio: 1.6,           // 손가락 이동량의 1.6배 (1배는 느리고 2배는 빨라서, 사용자 요청)
     maxStep: 40,          // 한 걸음(1/60초)에 이보다 많이 움직이면 나눠서 (장애물을 뚫지 않게)
   },
   // 요괴 왕(대형 요괴)을 이겼을 때 큰 폭발 연출 (사용자 요청)
@@ -92,7 +92,6 @@ export const BALANCE = {
   },
 
   arena: ARENA_BALANCE,   // 장소·장애물 → balance_arena.js
-  jump: JUMP_BALANCE,     // 점프 → balance_arena.js
   veil: VEIL_BALANCE,     // 은형부 카드 → balance_arena.js
 
   enemies: {

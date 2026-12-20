@@ -6,7 +6,7 @@ import { regionPlaces } from './regions.js';
 
 // 활동 공간 (사용자 요청): 결계 벽으로 둘러싼 장소 하나. 가운데가 (0,0).
 //  · 주인공·요괴·카드는 벽 안에만 있고, 카메라도 벽에서 멈춘다.
-//  · 장식은 장애물: 주인공·요괴가 지나갈 수 없다 (주인공은 점프로 넘는다).
+//  · 장식은 장애물: 주인공·요괴가 지나갈 수 없다.
 //  · 장소마다 placeSec(1분) 동안 싸우고 → 그 장소의 대형 요괴(bosses.js) → 쓰러뜨리면 다음 장소로(travel).
 //    옮길 때 주인공·요괴 모두 강해진다(power). 남은 요괴는 사라지고 구슬은 영기로, 카드·보물상자는 새 장소 안으로.
 export class Arena {
@@ -92,11 +92,6 @@ export class Arena {
       hit = true;
     }
     return hit;
-  }
-
-  /** (x,y)에서 dist 안에 장애물이 있나 (점프 버튼 반짝임) */
-  obstacleNear(x, y, dist) {
-    return this.obstacles.some((b) => Math.hypot(b.x - x, b.y - y) < b.r + dist);
   }
 
   /** 벽 안 + 장애물 밖 자리 (카드·보물상자 놓을 때) */

@@ -201,7 +201,7 @@ export class EnemySystem {
       const dx = e.x - p.x;
       const dy = e.y - p.y;
       const r = e.radius + p.radius;
-      if (dx * dx + dy * dy < r * r) { p.hurt(e.damage, now, true); break; } // 몸으로 부딪힘 (점프·은형 중엔 안 다침)
+      if (dx * dx + dy * dy < r * r) { p.hurt(e.damage, now, true); break; } // 몸으로 부딪힘 (은형 중엔 안 다침)
     }
   }
 
