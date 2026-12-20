@@ -14,6 +14,7 @@ import { Chests } from '../systems/chests.js';
 import { Realm } from '../systems/realm.js';
 import { Bosses } from '../systems/bosses.js';
 import { Arena } from '../systems/arena.js';
+import { Scenery } from '../systems/scenery.js';
 import { Player } from '../systems/player.js';
 import { SpellBook } from '../systems/spellbook.js';
 import { Orbs } from '../systems/orbs.js';
@@ -76,6 +77,7 @@ export class GameScene extends Phaser.Scene {
     this.grid.bodyPad = BALANCE.boss.yohwang.radius; // 가장 큰 요괴(요황) 몸만큼 넓게 검사
     this.effects = new Effects(this);
     this.player = new Player(this);
+    this.scenery = new Scenery(this); // 바닥 얼룩·발밑 빛·벽 빛·빛가루 (깊이감)
     this.enemies = new EnemySystem(this);
     this.enemies.hpMult = this.difficulty * this.mults.hp;
     this.enemies.dmgMult = this.mults.damage; // 첫 판 60% · 2판 75% · 3판 90%
@@ -107,7 +109,7 @@ export class GameScene extends Phaser.Scene {
     this.buffList = new BuffList(this);
     for (let i = 1; i < PARAMS.place; i++) { this.arena.setPlace(i); this.arena.powerUp(i); } // 점검용: 뒤 장소부터
     const about = [this.daily && '오늘의 도전', this.sima && `${this.region.name} · 심마 ${this.sima}단계`, this.rule.name].filter(Boolean).join(' · ');
-    this.hud.banner(this.arena.place.name, about || '1분 버티면 대형 요괴');
+    this.hud.banner(this.arena.place.name, about || `${BALANCE.arena.placeSec}초 버티면 대형 요괴`);
     if (this.duel || takeBroken()) showDuelIntro(this, this.duel);
     this.perf = new PerfMonitor(this);
     this.arena.follow(this.player.sprite);
@@ -190,6 +192,8 @@ export class GameScene extends Phaser.Scene {
     // 배경음: 평소 · 대형 요괴 · 판이 끝나면 조용한 곡. 멈춰 있을 때는 작게
     const over = this.state === 'over';
     sfx.music.set(over ? 'menu' : this.bosses.current?.alive ? 'boss' : 'battle', !over && this.state !== 'play' && this.state !== 'travel');
+    this.scenery.update(time);
+    this.arena.seeThrough(this.player);
     this.hud.update();
     this.minimap.update();
     this.buffList.update();

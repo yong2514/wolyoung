@@ -39,7 +39,7 @@ begin
   if abs(new.score - expected) > 1 then raise exception 'bad score' using errcode = '22023'; end if;
   if new.kills > 60 + new.sec * 12            -- 너무 많이 잡음
     or new.sec < new.realm * 5                -- 너무 빨리 돌파
-    or (new.clear and new.sec < 240)          -- 장소 네 곳에서 1분씩은 버텨야 봉인할 수 있다
+    or (new.clear and new.sec < 120)          -- 장소 네 곳에서 30초씩은 버텨야 봉인할 수 있다
   then raise exception 'impossible run' using errcode = '22023'; end if;
   -- 한꺼번에 쏟아붓는 것 막기 · 두 달 지난 기록 지우기
   if (select count(*) from public.scores where created_at > now() - interval '1 minute') >= 120 then

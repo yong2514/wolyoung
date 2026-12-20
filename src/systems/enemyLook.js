@@ -19,8 +19,7 @@ export function look(e, dx, dy, now) {
 
 /** 아래쪽(앞)에 있는 요괴가 앞에 보이게 가끔 순서를 맞춘다 */
 export function sortDepth(list, arena) {
-  const h = arena.y1 - arena.y0;
-  for (const e of list) e.sprite.setDepth(10 + Math.min(1, Math.max(0, (e.y - arena.y0) / h)));
+  for (const e of list) e.sprite.setDepth(arena.depthAt(e.y + e.radius));
 }
 
 /** 살아 있는 듯 통통. 폭귀는 부풀어 오르는 그림을 enemyAI가 따로 그린다 */

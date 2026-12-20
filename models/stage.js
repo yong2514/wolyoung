@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { person, PEOPLE } from './people.js';
 import { demon, DEMONS } from './demons.js';
 import { boss } from './bosses.js';
+import { prop, PROPS } from './props.js';
 
 // 촬영장: 모형을 5방향(앞·앞옆·옆·뒤옆·뒤)으로 돌려 가며 찍어 한 장에 모은다. 왼쪽은 게임에서 뒤집어 쓴다.
 const EL = (30 * Math.PI) / 180; // 내려다보는 각도
@@ -17,6 +18,7 @@ export const SHOTS = {
   ...Object.fromEntries(PEOPLE.map((k) => [k, { w: 92, h: 104, cy: 41, frames: [...walk, ...idle], make: (a, m) => person(k, a, m) }])),
   ...Object.fromEntries(Object.entries(DEMONS).map(([k, d]) => [k, { w: d.w, h: d.h, cy: d.cy, frames: four, make: (a) => demon(k, a) }])),
   yojang: { w: 132, h: 136, cy: 50, frames: four, make: (a) => boss('yojang', a) },
+  props: { w: 170, h: 156, cy: 58, dirs: 1, frames: PROPS.map((k) => [k]), make: (k) => prop(k) }, // 배경 물건: 한 방향, 칸마다 다른 물건
   yohwang: { w: 176, h: 178, cy: 66, frames: four, make: (a) => boss('yohwang', a) },
 };
 
@@ -74,20 +76,21 @@ const free = (root) => root.traverse((o) => { o.geometry?.dispose(); if (o.mater
 export async function shoot(name, quality = 0.78) {
   const S = SHOTS[name];
   const { w, h, cy, frames } = S;
+  const dirs = S.dirs ?? DIRS;
   const cols = frames.length;
   renderer.setSize(w * SCALE * SS, h * SCALE * SS, false);
   const cam = new THREE.OrthographicCamera(-w / 2, w / 2, h / 2, -h / 2, 1, 900);
   cam.position.set(0, cy + Math.sin(EL) * 400, Math.cos(EL) * 400);
   cam.lookAt(0, cy, 0);
-  const sheet = Object.assign(document.createElement('canvas'), { width: w * SCALE * cols, height: h * SCALE * DIRS });
+  const sheet = Object.assign(document.createElement('canvas'), { width: w * SCALE * cols, height: h * SCALE * dirs });
   const ctx = sheet.getContext('2d');
   for (let f = 0; f < cols; f++) {
     const root = S.make(...frames[f]);
     scene.add(root);
-    for (let d = 0; d < DIRS; d++) {
+    for (let d = 0; d < dirs; d++) {
       root.rotation.y = (d * Math.PI) / 4;
       const [solid, full] = [false, true].map((glow) => { // 테두리는 빛 번짐을 뺀 몸에만
-        root.traverse((o) => { if (o.isSprite) o.visible = glow; });
+        root.traverse((o) => { if (o.isSprite || o.userData.soft) o.visible = glow; });
         renderer.render(scene, cam);
         const cell = Object.assign(document.createElement('canvas'), { width: w * SCALE, height: h * SCALE });
         const c = cell.getContext('2d');

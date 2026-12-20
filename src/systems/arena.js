@@ -3,11 +3,17 @@ import { GAME_WIDTH as VW, GAME_HEIGHT as VH } from '../config/display.js';
 import { sfx } from './audio.js';
 import { followInBounds } from './hidpi.js';
 import { regionPlaces } from './regions.js';
+import { footOrigin } from './sheets.js';
+
+// 3D로 찍은 배경 물건(models/props.js)의 그림 칸. 없는 것(갈라진 땅)은 2D 그림. TALL: 키 큰 것(주인공이 뒤에 서면 비쳐 보이게)
+const PROP_FRAME = { decorRock: 0, decorStump: 1, decorPuddle: 2, decorPillar: 3, decorGrass: 4, decorLantern: 5, decorCrystal: 6, decorTree: 7 };
+const FLAT = { decorPuddle: 1, decorCrack: 1 };
+const TALL = { decorPillar: 62, decorLantern: 54, decorCrystal: 52, decorTree: 118 };
 
 // 활동 공간 (사용자 요청): 결계 벽으로 둘러싼 장소 하나. 가운데가 (0,0).
 //  · 주인공·요괴·카드는 벽 안에만 있고, 카메라도 벽에서 멈춘다.
 //  · 장식은 장애물: 주인공·요괴가 지나갈 수 없다.
-//  · 장소마다 placeSec(1분) 동안 싸우고 → 그 장소의 대형 요괴(bosses.js) → 쓰러뜨리면 다음 장소로(travel).
+//  · 장소마다 placeSec(30초) 동안 싸우고 → 그 장소의 대형 요괴(bosses.js) → 쓰러뜨리면 다음 장소로(travel).
 //    옮길 때 주인공·요괴 모두 강해진다(power). 남은 요괴는 사라지고 구슬은 영기로, 카드·보물상자는 새 장소 안으로.
 export class Arena {
   constructor(scene) {
@@ -22,7 +28,7 @@ export class Arena {
     this.rng = scene.rng.fork('arena'); // 장애물 자리 (같은 시드 = 같은 자리)
     this.wall = scene.add.graphics().setDepth(3);
     this.obstacles = []; // { img, x, y, r }
-    for (let i = 0; i < this.cfg.decor; i++) this.obstacles.push({ img: scene.add.image(0, 0, 'decorRock').setDepth(4), x: 0, y: 0, r: 0 });
+    for (let i = 0; i < this.cfg.decor; i++) this.obstacles.push({ img: scene.add.image(0, 0, 'props', 0), x: 0, y: 0, r: 0, tall: 0 });
     this.setPlace(0);
   }
 
@@ -65,7 +71,31 @@ export class Arena {
         if (clear) break;
       }
       placed.push(o);
-      o.img.setTexture(kind).setPosition(o.x, o.y).setTint(pl.light).setScale(scale).setFlipX(rng.next() < 0.5);
+      const flip = rng.next() < 0.5;
+      const f = PROP_FRAME[kind];
+      if (f === undefined) o.img.setTexture(kind).setOrigin(0.5);
+      else o.img.setTexture('props', f).setOrigin(0.5, footOrigin('props', 0));
+      o.tall = (TALL[kind] ?? 0) * scale;
+      o.flat = !!FLAT[kind];
+      o.over = false;
+      o.img.setPosition(o.x, o.y).setTint(pl.light).setScale(scale).setFlipX(flip && !f).setAlpha(1).setDepth(FLAT[kind] ? 4 : this.depthAt(o.y)); // 그림자 방향이 같게, 바위만 뒤집음
+    }
+    sc.scenery?.setPlace(pl);
+  }
+
+  /** 아래쪽(앞)에 있을수록 앞에 그린다: 요괴와 배경 물건이 서로 가린다 (주인공·동료는 늘 요괴 앞, 잘 보이게) */
+  depthAt(y) { return 10 + Math.min(1, Math.max(0, (y - this.y0) / (this.y1 - this.y0))); }
+
+  /** 주인공이 물건 뒤에 서면 그 물건을 주인공 앞에 그린다. 키 큰 것은 비쳐 보이게 (보기용) */
+  seeThrough(p) {
+    for (const o of this.obstacles) {
+      if (o.flat) continue;
+      const h = o.tall || o.r * 1.3;
+      const behind = p.y + 20 < o.y && o.y - p.y < h + 24 && Math.abs(p.x - o.x) < (o.tall ? o.tall * 0.4 : o.r) + 16;
+      if (behind !== o.over) { o.over = behind; o.img.setDepth(behind ? 21 : this.depthAt(o.y)); }
+      if (!o.tall) continue;
+      const a = o.img.alpha + ((behind ? 0.45 : 1) - o.img.alpha) * 0.2;
+      o.img.setAlpha(Math.abs(a - 1) < 0.01 ? 1 : a);
     }
   }
 

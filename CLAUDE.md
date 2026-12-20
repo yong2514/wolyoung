@@ -35,7 +35,7 @@
 ## 폴더
 - `src/main.js` 게임 시작 설정, `src/config/` balance.js(밸런스), assets.js(소리 경로), display.js(화면 크기·색)
 - `src/data/` story.js(동료 대사), spells.js, enemies.js
-- `src/scenes/` BootScene(3D 그림을 받고 나머지는 코드로 그림, 도구 systems/paint.js·brush.js: companionPortraits+portraitParts(얼굴)·attack·effect·ground·companion·menu Textures). 주인공·동료·요괴 몸은 3D: 모형 models/(three.js, 개발용만) → scripts/render3d.mjs가 5방향으로 찍음 → src/sprites/*.webp + sheets.json → systems/sheets.js(받기·방향·걸음). three를 src에서 부르지 않는다 → MainScene(첫 판 뒤·디버그 아님) / GameScene(한 판)
+- `src/scenes/` BootScene(3D 그림을 받고 나머지는 코드로 그림, 도구 systems/paint.js·brush.js: companionPortraits+portraitParts(얼굴)·attack·effect·ground·companion·menu Textures). 주인공·동료·요괴 몸은 3D: 모형 models/(three.js, 개발용만) → scripts/render3d.mjs가 5방향으로 찍음 → src/sprites/*.webp + sheets.json → systems/sheets.js(받기·방향·걸음). 배경 물건도 3D(models/props.js → props.webp, arena.js PROP_FRAME·물건 뒤에 서면 비쳐 보임), 깊이감 꾸밈은 systems/scenery.js(바닥 얼룩·발밑 빛·벽 빛·빛가루). three를 src에서 부르지 않는다 → MainScene(첫 판 뒤·디버그 아님) / GameScene(한 판)
   UpgradeScene(수련)·SettingsScene(설정·저장 코드·개발자 통계)·ReviveScene·DialogScene. 판 끝은 runEnd.js
 - 판 밖: systems/meta.js(선옥·혼등·수련, config/balance_meta.js), save.js(v2·저장 코드·형식 검사), stats.js(개발자 통계)
 - 동료: companion.js(따라다님·부르기·solo)·companionSkills.js(4가지 법술)·bonds.js(인연·만나기), 대사 data/story/<동료>.js, CompanionScene
@@ -44,7 +44,7 @@
 - 매일: daily.js(날짜→임무·도전·천기)·progress.js(출석·보상·업적)·config/balance_daily.js·data/achievements.js, TodayScene·AchievementScene. 천기 배율은 sc.rule, 오늘의 도전은 sc.daily, 점검 check_daily.mjs
 - 지역·심마·기억 조각: regions.js(배율 sc.mults)·config/balance_region.js·data/memories.js, RegionScene·MemoryScene. 무한 모드 scenes/endless.js
 - 레벨업 카드는 고르는 화면 없이 바닥에 3장 떨어지고 모두 주울 수 있음(fieldCards). 카드 효과는 45초만(spellbook base+timed). 작은 지도 ui/minimap.js (사용자 요청)
-- 판은 결계 벽 안 장소(systems/arena.js) 4곳: 장소마다 1분 → 그 장소의 대형 요괴(bosses.js) → 이기면 다음 장소(둘 다 강해짐). 장애물(돌아서 감)·은형부. 점프는 뺌.
+- 판은 결계 벽 안 장소(systems/arena.js) 4곳: 장소마다 30초(placeSec, 웨이브 15초씩) → 그 장소의 대형 요괴(bosses.js) → 이기면 다음 장소(둘 다 강해짐). 장애물(돌아서 감)·은형부. 점프는 뺌.
   주인공은 손가락 이동량의 1.6배(drag.ratio)로 따라 움직인다(ui/joystick.js). 모두 사용자 요청 — 기획서의 웨이브 7개·3:30 요황·조이스틱과 다름
 - 요괴: enemies(풀·맞기·죽기)·enemyAI(행동·예고)·enemyBullets·waves(웨이브)·chests·realm(경지 돌파)·bosses(요장·요황)
 - `src/systems/` rng·clock·pool·grid·params(주소 값)·settings·audio(합성음)·effects(조각·숫자·flash·흔들림·진동)·enemies·player·perf·autoplay

@@ -38,10 +38,10 @@ export const ELITE = { hpMult: 7, damageMult: 1.4, scale: 1.5, orbMult: 4 };
 // 보물상자: 가진 법술 하나 즉시 강화 (올릴 게 없으면 선옥)
 export const CHEST = { radius: 18, seonok: 15 };
 
-// 웨이브 (30초씩): 장소마다 2개씩 쓴다 (systems/waves.js). 마지막은 대형 요괴가 나왔을 때. mix는 요괴 종류 비율 (chaser = 잡귀~혈귀)
+// 웨이브 (15초씩): 장소마다 2개씩 쓴다 (systems/waves.js). 마지막은 대형 요괴가 나왔을 때. mix는 요괴 종류 비율 (chaser = 잡귀~혈귀)
 // rate: 1초에 나오는 수, elites: 그 웨이브에서 정예가 나오는 초, chests: 웨이브 시작 때 놓는 보물상자 수
 export const WAVES = {
-  waveSec: 30,
+  waveSec: 15,
   list: [
     { label: '몸풀기', rate: 1.6, mix: { chaser: 1 } },
     { label: '몸풀기', rate: 2.4, mix: { chaser: 0.8, charger: 0.2 } },

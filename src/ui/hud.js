@@ -15,13 +15,15 @@ export class Hud {
   constructor(scene) {
     this.scene = scene;
     const fix = (o) => o.setScrollFactor(0).setDepth(150);
+    scene.add.image(0, 0, 'hudScrim').setOrigin(0).setScrollFactor(0).setDepth(149); // 위쪽을 살짝 어둡게 → 글자가 또렷하게
     fix(scene.add.rectangle(16, 18, BAR_W + 4, 12, 0x0b0f26, 0.8).setOrigin(0).setStrokeStyle(1, 0xdfe4f2, 0.5));
     this.hpBar = fix(scene.add.rectangle(18, 20, BAR_W, 8, 0x8fd0ff, 1).setOrigin(0));
+    this.hpGloss = fix(scene.add.rectangle(18, 20, BAR_W, 3, 0xffffff, 0.35).setOrigin(0)); // 막대 위쪽 반짝임
     this.hpText = fix(scene.add.text(16, 34, '', { fontFamily: FONT, fontSize: '13px', color: '#dfe4f2' }));
     this.realmText = fix(scene.add.text(16, 52, '', { fontFamily: FONT, fontSize: '15px', fontStyle: 'bold', color: '#b9a6e8' }));
 
     // 가운데: 장소의 남은 시간 + 장소 진행 막대 (장소마다 한 칸)
-    this.timeText = fix(scene.add.text(W / 2, 12, '', { fontFamily: FONT, fontSize: '24px', fontStyle: 'bold', color: '#dfe4f2' })
+    this.timeText = fix(scene.add.text(W / 2, 12, '', { fontFamily: FONT, fontSize: '24px', fontStyle: 'bold', color: '#ffffff', stroke: '#0b0f26', strokeThickness: 4 })
       .setOrigin(0.5, 0));
     const n = scene.arena.places.length;
     const x0 = W / 2 - WAVE_W / 2;
@@ -110,7 +112,7 @@ export class Hud {
     const p = sc.player;
     const now = sc.clock.now;
     const k = Math.max(0, p.hp / p.maxHp);
-    this.hpBar.width = BAR_W * k;
+    this.hpBar.width = this.hpGloss.width = BAR_W * k;
     const low = k <= BALANCE.revive.lowHpRatio && p.hp > 0;
     this.hpBar.fillColor = low ? 0xff7a5a : 0x8fd0ff;
     this.lowHp.setAlpha(low ? 0.45 + 0.45 * Math.sin(sc.time.now / 160) : 0);

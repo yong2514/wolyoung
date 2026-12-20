@@ -1,5 +1,5 @@
 // 장소·장애물·은형부 밸런스 (balance.js에서 불러 쓴다). 시간 ms, 거리 픽셀
-// 사용자 요청: 장소마다 1분 → 그 장소의 대형 요괴 → 쓰러뜨리면 다음 장소 (주인공·요괴 모두 강해짐).
+// 사용자 요청: 장소마다 30초 → 그 장소의 대형 요괴 → 쓰러뜨리면 다음 장소 (주인공·요괴 모두 강해짐).
 //             장식은 장애물(지나갈 수 없음, 돌아서 간다). 은형부 카드: 잠깐 투명해져 부딪쳐도 괜찮음
 
 export const ARENA_BALANCE = {
@@ -7,7 +7,7 @@ export const ARENA_BALANCE = {
   height: 1900,         // 장소 높이 (화면 844의 약 2.3배)
   spawnInset: 30,       // 요괴는 벽에서 이만큼 안쪽, 화면 밖에서 나온다
   fadeMs: 400,          // 장소를 옮길 때 어두워지는·밝아지는 시간 (실제 시간)
-  placeSec: 60,         // 장소마다 싸우는 시간. 끝나면 그 장소의 대형 요괴가 나온다
+  placeSec: 30,         // 장소마다 싸우는 시간. 끝나면 그 장소의 대형 요괴가 나온다
   travelDelayMs: 2200,  // 대형 요괴를 쓰러뜨리고 다음 장소로 가기까지 (게임 시간, 보물상자 줍기)
   decor: 30,            // 장소마다 놓이는 장애물 수
   startClear: 170,      // 장소 가운데(시작 자리) 이 거리 안에는 장애물을 두지 않음
@@ -23,14 +23,14 @@ export const ARENA_BALANCE = {
 
   // bg 바닥 색, wall 벽 색, decor 장애물 종류, light 장애물에 비치는 빛 색, boss 그 장소의 대형 요괴
   places: [
-    { name: '달빛 숲', bg: 0x2a3462, wall: 0xb9a6e8, decor: ['decorRock', 'decorStump', 'decorGrass'], light: 0xb0b8d8, boss: 'yojang' },
+    { name: '달빛 숲', bg: 0x2a3462, wall: 0xb9a6e8, decor: ['decorTree', 'decorRock', 'decorStump', 'decorGrass'], light: 0xb0b8d8, boss: 'yojang' },
     { name: '연꽃 호수', bg: 0x1e3c68, wall: 0x8fd0ff, decor: ['decorPuddle', 'decorRock', 'decorGrass'], light: 0xa8bce0, boss: 'yojang' },
     { name: '부서진 사당', bg: 0x3a3448, wall: 0xd9ccff, decor: ['decorPillar', 'decorCrack', 'decorRock'], light: 0xc8beb4, boss: 'yojang' },
     { name: '봉인의 제단', bg: 0x44284e, wall: 0xffd36a, decor: ['decorPillar', 'decorCrack'], light: 0xd0b4c4, boss: 'yohwang' },
   ],
 
   // 장애물 부딪힘 반지름 (그림 크기에 맞춤, scale을 곱함)
-  obstacleRadius: { decorRock: 22, decorStump: 17, decorPuddle: 28, decorCrack: 22, decorPillar: 16, decorGrass: 11, decorLantern: 16, decorCrystal: 19 },
+  obstacleRadius: { decorTree: 13, decorRock: 22, decorStump: 17, decorPuddle: 28, decorCrack: 22, decorPillar: 16, decorGrass: 11, decorLantern: 16, decorCrystal: 19 },
 };
 
 export const VEIL_BALANCE = {
