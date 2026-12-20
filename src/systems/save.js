@@ -9,7 +9,7 @@
 //  nick 닉네임(첫 공유 때) · duels [혼등을 받았거나 내가 만든 도전장] (7, systems/duel.js)
 //  attend { n 모두 며칠, day 마지막 날 } · daily 오늘 칸(systems/daily.js today) · skyWeek 천기를 켠 주 (8)
 //  ach [이룬 업적] · totals { kills, elites } 모두 합친 수 · fused [완성해 본 합일] (8)
-//  installSeen 홈 화면 안내를 봤나 (9)
+//  installSeen 홈 화면 안내를 봤나 (9) · rank 주간 순위 (10, systems/ranking.js)
 //  companion 고른 동료 · bondXp { 동료: 인연 경험치 } · clears 봉인 성공 횟수 · met [만난 동료] · greetDay 오늘 인사를 했나 (6a)
 import { BALANCE } from '../config/balance.js';
 import { COMPANION_KEYS } from '../data/companions.js';
@@ -48,6 +48,7 @@ export function defaultSave() {
     totals: { kills: 0, elites: 0 },
     fused: [],
     installSeen: false,
+    rank: { on: false, week: 0, best: null, sent: 0 },
   };
 }
 
@@ -121,7 +122,16 @@ export function migrate(s) {
     totals: { kills: num(obj(out.totals).kills), elites: num(obj(out.totals).elites) },
     fused: words(out.fused, 20),
     installSeen: out.installSeen === true,
+    rank: rankOf(obj(out.rank), num),
   };
+}
+
+/** 주간 순위 칸: 정해진 모양만 */
+function rankOf(r, num) {
+  const b = r.best;
+  const best = b && typeof b === 'object' && num(b.score) > 0
+    ? { score: num(b.score, 1e7), realm: num(b.realm, 4), kills: num(b.kills, 1e6), sec: num(b.sec, 1e5), clear: b.clear === true, sima: num(b.sima, 10) } : null;
+  return { on: r.on === true, week: num(r.week, 1e5), best, sent: num(r.sent, 1e7) };
 }
 
 export function loadSave() {

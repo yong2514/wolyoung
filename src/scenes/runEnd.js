@@ -14,6 +14,8 @@ import { checkDuel, duelLine } from '../systems/duel.js';
 import { afterRunProgress } from '../systems/progress.js';
 import { takeRecord } from '../ui/recordCard.js';
 import { askNickname } from '../ui/nickname.js';
+import { noteRank } from '../systems/ranking.js';
+import { adsOn } from '../systems/ads.js';
 import { startEndless, endEndless, endlessTime } from './endless.js';
 
 const LAMP_LINE = '혼등이 아직 꺼지지 않았어요. 한 번 더 일어나요.';
@@ -32,7 +34,9 @@ export function onDeath(sc) {
   const scripted = sc.firstRun.sealStruck && !sc.firstRun.scriptRevived; // 첫 판 각본 부활 (횟수에 안 셈)
   // 인연 부활을 썼으면 혼등을 하나 태워 한 번 더 (판당 최대 2번, 혼등이 있을 때만)
   const lamp = !scripted && sc.run.revivesLeft <= 0 && sc.run.lampsLeft > 0 && sc.save.lamps > 0;
-  if (!scripted && sc.run.revivesLeft <= 0 && !lamp) {
+  // 혼등이 없으면 광고 부활 (켜 두었을 때만. 혼등 부활과 합쳐 판에 한 번)
+  const ad = !scripted && !lamp && sc.run.revivesLeft <= 0 && sc.run.lampsLeft > 0 && adsOn();
+  if (!scripted && sc.run.revivesLeft <= 0 && !lamp && !ad) {
     sc.time.delayedCall(900, () => endRun(sc, 'dead'));
     return;
   }
@@ -43,20 +47,20 @@ export function onDeath(sc) {
     onUpdate: () => { c.sprite.setPosition(c.x, c.y); c.shadow.setPosition(c.x, c.y + 20); } });
   const line = scripted ? STORY.seoha.scriptRevive : lamp ? LAMP_LINE : reviveLine(c.key, c.bond, sc.fxRng);
   sc.time.delayedCall(700, () => sc.scene.launch('Revive', {
-    companion: c.key, line, scripted, auto: !!sc.auto, lamps: lamp ? sc.save.lamps : 0,
-    onRevive: () => revive(sc, scripted, lamp),
+    companion: c.key, line, scripted, auto: !!sc.auto, lamps: lamp ? sc.save.lamps : 0, ad,
+    onRevive: () => revive(sc, scripted, lamp, ad),
     onGiveUp: () => endRun(sc, 'dead'),
   }));
 }
 
 /** 인연 부활(혼등 부활): 체력 50%(인연 5단계부터 70%), 3초 무적, 동료 법술이 크게 터져 주변을 쓸어낸다 */
-function revive(sc, scripted, lamp) {
+function revive(sc, scripted, lamp, ad) {
   const R = BALANCE.revive;
   const p = sc.player;
   const now = sc.clock.now;
   sc.effects.setGray(false);
   const B = BALANCE.bond;
-  p.hp = p.maxHp * (lamp ? BALANCE.meta.lamp.reviveHpRatio : sc.companion.bond >= B.reviveHpAt ? B.reviveHpRatio : R.hpRatio);
+  p.hp = p.maxHp * (lamp || ad ? BALANCE.meta.lamp.reviveHpRatio : sc.companion.bond >= B.reviveHpAt ? B.reviveHpRatio : R.hpRatio);
   p.invulnUntil = now + R.invulnMs;
   sc.companion.burst(now);
   if (!sc.companion.active) sc.time.delayedCall(900, () => { if (!sc.companion.active) sc.companion.leave(); }); // 살려 주고 떠남
@@ -65,6 +69,7 @@ function revive(sc, scripted, lamp) {
     sc.run.lampsLeft--; sc.stats.revives++; sc.stats.lampRevives++;
     sc.save.lamps--;
     if (!PARAMS.debug) writeSave(sc.save);
+  } else if (ad) { sc.run.lampsLeft--; sc.stats.revives++;
   } else { sc.run.revivesLeft--; sc.stats.revives++; }
   sc.cameras.main.flash(300, 230, 220, 255);
   sc.state = 'play';
@@ -127,6 +132,7 @@ function endRun(sc, kind) {
   const won = kind === 'clear' && !first && (sc.save.firstRunDone || PARAMS.debug) ? afterClear(sc.save, sc.sima) : null; // 기억 조각·새 지역·다음 심마
   if (won) bond.dialogs.push(...won.dialogs);
   const news = afterRunProgress(sc, kind, score); // 임무·오늘의 도전·업적 (받은 것은 결과 화면에)
+  if (!PARAMS.debug && !first) noteRank(sc.save, { score, realm: sc.realm.index, kills: rec.kills, sec: Math.floor(sc.clock.now / 1000), clear: rec.clear, sima: sc.sima });
   const goal = nextGoal(sc.save);
   if (!PARAMS.debug || (first && !sc.isDebugFirst)) writeSave(sc.save);
 

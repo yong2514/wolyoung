@@ -2,7 +2,7 @@ import { NICK_RE } from '../systems/duel.js';
 import { writeSave } from '../systems/save.js';
 
 // 닉네임 묻기: 첫 공유 때 한 번만 (기획서 10번). 한글·영문·숫자 2~8자. 한글 입력을 위해 이 창만 HTML 입력 칸을 쓴다
-export function askNickname(save, done, persist = true) {
+export function askNickname(save, done, persist = true, title = '친구에게 보일 이름') {
   if (NICK_RE.test(save.nick)) { done(save.nick); return; }
   const el = (tag, css, text = '') => {
     const e = document.createElement(tag);
@@ -28,7 +28,7 @@ export function askNickname(save, done, persist = true) {
   const row = el('div', 'display:flex;gap:10px;margin-top:12px;');
   const cancel = btn('취소', '#1b2148', 'button');
   row.append(cancel, btn('확인', '#4a3590', 'submit'));
-  box.append(el('div', 'font-size:20px;font-weight:bold;', '친구에게 보일 이름'), input, msg, row);
+  box.append(el('div', 'font-size:20px;font-weight:bold;', title), input, msg, row);
   back.append(box);
   cancel.addEventListener('click', () => back.remove());
   box.addEventListener('submit', (e) => {

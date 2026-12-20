@@ -33,14 +33,14 @@
 - 자동 점검이 읽는 값: `window.__wolyoung` (game, errors, ready, result, screen, save{load,code,put,write})
 
 ## 폴더
-- `src/main.js` 게임 시작 설정
-- `src/config/` balance.js(밸런스), assets.js(소리 경로), display.js(화면 크기·색)
+- `src/main.js` 게임 시작 설정, `src/config/` balance.js(밸런스), assets.js(소리 경로), display.js(화면 크기·색)
 - `src/data/` story.js(동료 대사), spells.js, enemies.js
 - `src/scenes/` BootScene(3D 그림을 받고 나머지는 코드로 그림, 도구 systems/paint.js·brush.js: companionPortraits+portraitParts(얼굴)·attack·effect·ground·companion·menu Textures). 주인공·동료·요괴 몸은 3D: 모형 models/(three.js, 개발용만) → scripts/render3d.mjs가 5방향으로 찍음 → src/sprites/*.webp + sheets.json → systems/sheets.js(받기·방향·걸음). three를 src에서 부르지 않는다 → MainScene(첫 판 뒤·디버그 아님) / GameScene(한 판)
   UpgradeScene(수련)·SettingsScene(설정·저장 코드·개발자 통계)·ReviveScene·DialogScene. 판 끝은 runEnd.js
 - 판 밖: systems/meta.js(선옥·혼등·수련, config/balance_meta.js), save.js(v2·저장 코드·형식 검사), stats.js(개발자 통계)
 - 동료: companion.js(따라다님·부르기·solo)·companionSkills.js(4가지 법술)·bonds.js(인연·만나기), 대사 data/story/<동료>.js, CompanionScene
 - 홈 화면 앱: public/(manifest·sw.js·아이콘)·systems/app.js·ui/installGuide.js, 점검 check_app.mjs. 공유: ui/recordCard.js(기록 카드)·ui/nickname.js·ShareScene, 도전장 주소와 검사 systems/duel.js(판 조건은 GameScene.setupRun), 점검 scripts/check_duel.mjs
+- 인터넷(10단계, 비어 있으면 숨김): config/online.js(주소·공개 키만, 비밀 키 금지)·ranking.js·RankScene·supabase/ranking.sql(점수 공식이 바뀌면 함께)·ads.js(광고 부활, 꺼 둠), 점검 check_rank.mjs(진짜 Postgres=pglite)
 - 매일: daily.js(날짜→임무·도전·천기)·progress.js(출석·보상·업적)·config/balance_daily.js·data/achievements.js, TodayScene·AchievementScene. 천기 배율은 sc.rule, 오늘의 도전은 sc.daily, 점검 check_daily.mjs
 - 지역·심마·기억 조각: regions.js(배율 sc.mults)·config/balance_region.js·data/memories.js, RegionScene·MemoryScene. 무한 모드 scenes/endless.js
 - 레벨업 카드는 고르는 화면 없이 바닥에 3장 떨어지고 모두 주울 수 있음(fieldCards). 카드 효과는 45초만(spellbook base+timed). 작은 지도 ui/minimap.js (사용자 요청)

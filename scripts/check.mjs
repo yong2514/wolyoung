@@ -9,6 +9,7 @@ import { chromium } from 'playwright';
 import { duelTest } from './check_duel.mjs';
 import { dailyTest, veteranDaily } from './check_daily.mjs';
 import { appTest, launchGpu } from './check_app.mjs';
+import { rankTest } from './check_rank.mjs';
 
 const PORT = 4179;
 const BASE = `http://127.0.0.1:${PORT}/wolyoung/`;
@@ -254,6 +255,7 @@ try {
     ...['seoha', 'ungyeol', 'cheongran', 'mukjin'].map(companionTest),
     runOnce('합일 4종', '?debug=1&auto=1&god=1&fusions=1&fill=100&speed=4&autoMax=40&seed=3', 120000),
     lane(saveTest),
+    wanted('순위') ? lane(() => rankTest(browser, BASE, '순위', problems)) : null,
     wanted('앱') ? lane(() => appTest(browser, BASE, '앱', problems)) : null,
     runOnce('또렷한 화면 같은 시드', '?debug=1&auto=1&seed=12345&speed=4&autoMax=40', 120000, undefined, browser, 2).then((r) => { sharp = r; }),
     runOnce('보통 화면 같은 시드', '?debug=1&auto=1&seed=12345&speed=4&autoMax=40', 120000).then((r) => { plain = r; }),

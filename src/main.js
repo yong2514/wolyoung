@@ -13,6 +13,7 @@ import { MemoryScene } from './scenes/MemoryScene.js';
 import { TodayScene } from './scenes/TodayScene.js';
 import { AchievementScene } from './scenes/AchievementScene.js';
 import { ShareScene } from './scenes/ShareScene.js';
+import { RankScene } from './scenes/RankScene.js';
 import { loadSave, writeSave, exportCode, importCode } from './systems/save.js';
 import { sfx } from './systems/audio.js';
 import { installHiDpi } from './systems/hidpi.js';
@@ -56,5 +57,5 @@ window.__wolyoung.game = new Phaser.Game({
   audio: { noAudio: true }, // 소리는 systems/audio.js가 직접 만든다
   input: { activePointers: 2 },
   banner: false,
-  scene: [BootScene, MainScene, UpgradeScene, SettingsScene, CompanionScene, RegionScene, MemoryScene, TodayScene, AchievementScene, GameScene, ReviveScene, DialogScene, ShareScene],
+  scene: [BootScene, MainScene, UpgradeScene, SettingsScene, CompanionScene, RegionScene, MemoryScene, TodayScene, AchievementScene, GameScene, ReviveScene, DialogScene, ShareScene, RankScene],
 });

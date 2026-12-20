@@ -12,6 +12,7 @@ import { leaveDuel } from '../systems/duel.js';
 import { setChallenge, chosenSky } from '../systems/daily.js';
 import { attend, checkAchievements, achievementText, todayLeft } from '../systems/progress.js';
 import { keepStorage, isApp } from '../systems/app.js';
+import { rankingOn } from '../systems/ranking.js';
 import { showInstallGuide } from '../ui/installGuide.js';
 import { makeButton } from '../ui/button.js';
 import { menuBackground, label, toast } from '../ui/menu.js';
@@ -69,8 +70,9 @@ export class MainScene extends Phaser.Scene {
       () => this.scene.start('Regions'), { fontSize: '18px', fill: 0x1b2148 });
 
     makeButton(this, W / 2, H - 200, W - 60, 104, '시작', () => this.scene.start('Game'), { fontSize: '40px', fill: 0x4a3590 });
-    const w = (W - 60 - 24) / 4;
-    [['오늘', 'Today'], ['수련', 'Upgrade'], ['동료', 'Companions'], ['설정', 'Settings']].forEach(([text, scene], i) => {
+    const menu = [['오늘', 'Today'], ['수련', 'Upgrade'], ['동료', 'Companions'], ...(rankingOn() ? [['순위', 'Rank']] : []), ['설정', 'Settings']];
+    const w = (W - 60 - 8 * (menu.length - 1)) / menu.length;
+    menu.forEach(([text, scene], i) => {
       makeButton(this, 30 + w / 2 + i * (w + 8), H - 82, w, 64, text, () => this.scene.start(scene), { fontSize: '21px' });
     });
     if (todayLeft(save)) this.add.circle(30 + w - 9, H - 105, 5, 0xffd36a).setDepth(320); // 오늘 할 일이 남았다는 작은 점
