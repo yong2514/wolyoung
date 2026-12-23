@@ -1,0 +1,71 @@
+import { newSeed } from '../src/systems/rng.js';
+import { loadModels } from './assets.js';
+import { loadPhysics } from './physics.js';
+import { loadNav } from './nav.js';
+import { View } from './view.js';
+import { Input } from './input.js';
+import { Game } from './game.js';
+import { C3D } from './config.js';
+
+// 월영 3D: 받기(모형·물리·길 찾기) → 시작 → 한 판 → 결과 → 다시
+const $ = (id) => document.getElementById(id);
+const q = new URLSearchParams(location.search);
+const debug = q.get('debug') === '1';
+const opts = { auto: debug && q.get('auto') === '1', god: debug && q.get('god') === '1', speed: debug ? Math.min(8, Number(q.get('speed')) || 1) : 1, seed: debug && /^\d{1,9}$/.test(q.get('seed') ?? '') ? Number(q.get('seed')) : null };
+const hook = (window.__w3d = { ready: false, errors: [], game: null, fps: 0, C3D });
+addEventListener('error', (e) => hook.errors.push(String(e.message)));
+addEventListener('unhandledrejection', (e) => hook.errors.push(String(e.reason)));
+
+async function boot() {
+  const say = (t) => { $('coverText').textContent = t; };
+  let models;
+  try {
+    [models] = await Promise.all([loadModels((k) => { $('barFill').style.width = `${Math.round(k * 100)}%`; }), loadPhysics(), loadNav()]);
+  } catch (e) {
+    hook.errors.push(String(e));
+    say('받지 못했어요.\n인터넷을 확인하고 화면을 눌러 주세요.');
+    addEventListener('pointerup', () => location.reload(), { once: true });
+    return;
+  }
+  const view = new View($('view'));
+  const input = new Input($('view'));
+  let game = null;
+  const start = () => {
+    game?.dispose();
+    game = hook.game = new Game(view, models, input, { ...opts, seed: opts.seed ?? newSeed() });
+    game.onOver = (g) => {
+      say(`쓰러졌다\n\n버틴 시간 ${Math.floor(g.clock.now / 1000)}초 · 처치 ${g.stats.kills}\n점수 ${g.score}`);
+      $('start').textContent = '다시 하기';
+      $('start').hidden = false;
+      $('cover').style.display = 'flex';
+      hook.over = { sec: Math.floor(g.clock.now / 1000), kills: g.stats.kills, level: g.leveling.level };
+    };
+    input.reset();
+    $('cover').style.display = 'none';
+  };
+  $('bar').style.display = 'none';
+  say('손가락을 끌어 월영을 움직여요.\n비검은 저절로 날아가요.');
+  $('start').hidden = false;
+  $('start').addEventListener('click', start);
+  if (opts.auto) start();
+  hook.ready = true;
+
+  let last = performance.now();
+  let acc = 0;
+  let n = 0;
+  let slow = 0;
+  const loop = (t) => {
+    const d = t - last;
+    last = t;
+    acc += d; n++;
+    if (acc >= 1000) {
+      hook.fps = Math.round((n * 1000) / acc); acc = 0; n = 0;
+      slow = game?.state === 'play' && hook.fps < C3D.perf.lowFps ? slow + 1 : 0; // 느린 기기: 그림자 → 또렷함 순서로 낮춘다
+      if (slow >= C3D.perf.sec) { slow = 0; view.degrade(); hook.quality = view.quality; }
+    }
+    if (game) game.frame(d, t); else view.render();
+    requestAnimationFrame(loop);
+  };
+  requestAnimationFrame(loop);
+}
+boot();

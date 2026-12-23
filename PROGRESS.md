@@ -267,3 +267,17 @@
   점프는 가던 방향으로 110 날아가 요괴·장애물을 넘음(공중+착지 0.2초 몸 부딪힘 무시). 요황 체력 2500
 - 밸런스: 장소마다 영기 +25%(power.orbValue), 레벨당 필요 영기 +3, 요장 2200·요황 3000 (무적 자동 플레이 325초 클리어)
 - (사용자 요청) 서하는 카드로만: 서하 카드(카드 무리에 18%, 주우면 15초 함께, 함께일 때 또 주우면 +15초). 「서하」 버튼 없앰. 작은 지도에 서하 카드는 은빛 네모+'서하', 왼쪽 목록에 서하 남은 시간
+
+## 3D 월영 (사용자 요청 2026-12, 주소 /wolyoung/3d/ · 2D 월영은 그대로 둠)
+오픈소스: three.js(화면) · Jolt Physics(쓰러진 요괴가 구르고 날아감, 땅·장애물) · Recast Navigation(요괴 무리 길 찾기 Crowd)
+· meshoptimizer(모형 면 줄이기·압축) · FastNoiseLite(지형. FastNoise2는 웹용이 없어 같은 만든이 것). 나머지 목록은 Godot·C++ 전용이라 못 씀.
+- 입구 `3d/index.html` → `src3d/main.js`. vite 입구 2개(main, game3d). 2D의 balance·rng·clock·leveling을 같이 쓴다. 수치는 `src3d/config.js`.
+- `src3d/` terrain(노이즈 땅) · view(카메라·달빛 그림자, 느리면 degrade로 화질 낮춤) · world(장애물·풀·결계) · physics(Jolt) · nav(Recast)
+  · player · enemies(InstancedMesh) · combat(비검·구슬) · fx · hud(HTML, textContent만) · input · game · assets(모형 풀기)
+- 모형 굽기: `npm run bake3d ["이름,…"]` → `src3d/meshes/models.bin`·`.json`(약 1.8MB). models/kit.js 모형을 그대로 씀.
+  요괴·물건은 걸음마다 면 줄이기. player·yojang·yohwang은 보이는 면만 남기고 모든 걸음이 같은 짜임(뒤 장은 첫 장과의 차이만 저장).
+- 점검: `node scripts/check_3d.mjs [초] ["?debug=1&auto=1&seed=5"]` (SHOT=사진, AGAIN=1 다시 하기, JS=코드). `npm run check` 끝에도 돈다.
+- sw.js는 /3d/ 화면을 담지 않는다(늘 인터넷에서). 받는 양이 크다(압축해도 약 2.5MB).
+- 1단계(뼈대) 끝: 지형·월영·요괴 무리·비검·구슬과 레벨·웨이브 15초·결과와 다시 하기.
+- 다음: 레벨업 카드·법술·합일 → 특수 요괴 행동 → 장소 4곳·대형 요괴(30초) → 동료 카드 → 부활·저장·수련 → 물리 장난감(폭발 항아리).
+- 알려진 문제: 실제 휴대폰에서 프레임을 못 봤다(컴퓨터 60). 동료 모형은 아직 안 구움. 성장은 임시(2레벨마다 비검 단계).

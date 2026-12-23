@@ -53,7 +53,7 @@
   - 법술이 사라질 수 있으니(합일 재료·호신강기) 화면에 남는 그림이 있으면 destroy()를 둔다
   - 법술마다 최대 단계가 다를 수 있다(balance의 maxLevel → book.maxLevel(key)). 카드 3장은 같은 단계만(사용자 요청)
 - `src/ui/` joystick·hud·minimap·button·skillButton·targeting(멸요인)·overlays(판의 끝·일시정지·3초 세기)·debug(HTML 패널)
-- `scripts/check.mjs` 자동 점검, `docs/기획서.md` 기획 전문, `PROGRESS.md` 진행 상황
+- `scripts/check.mjs` 자동 점검, `docs/기획서.md` 기획 전문, `PROGRESS.md` 진행 상황(3D판 `/3d/`·`src3d/`·굽기 설명도 거기에)
 
 ## 작업 방식
 - 단계마다(중간에도 잘 돌아가는 지점마다) git 커밋. PROGRESS.md에 끝난 것·다음 할 일·알려진 문제를 적는다.

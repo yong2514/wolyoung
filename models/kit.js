@@ -3,6 +3,9 @@ import * as THREE from 'three';
 // 3D 모형 도구 (개발용. 게임에는 들어가지 않는다 → scripts/render3d.mjs가 사진으로 찍어 src/sprites에 넣음)
 // 자리: y가 위, +z가 얼굴 쪽. 크기 단위 = 게임 픽셀. 바닥이 y=0
 
+/** 촘촘함 배율: 3D 게임용으로 구울 때(models/bake.js)만 낮춘다. 그림으로 찍을 때는 1 */
+export const LOD = { k: 1, u: 1 }; // u: 휘어진 면(옷·몸. 겹친 옷이 서로 뚫지 않게 따로), k: 관·공
+const lod = (n, min, k = LOD.k) => Math.max(min, Math.round(n * k));
 export const lerp = (a, b, t) => a + (b - a) * t;
 const C = (c) => new THREE.Color(c);
 export const v3 = (p) => (p.isVector3 ? p : new THREE.Vector3(...p));
@@ -33,7 +36,8 @@ export function mesh(geo, material, parent, pos = [0, 0, 0], rot = [0, 0, 0], sc
 }
 
 /** 휘어진 면: fn(u, v) → [x, y, z]. color(u, v) → 색 (있으면 재질에 vc: true) */
-export function surface(fn, nu, nv, material, parent, color = null, closed = false) {
+export function surface(fn, nu0, nv0, material, parent, color = null, closed = false) {
+  const [nu, nv] = [lod(nu0, 4, LOD.u), lod(nv0, 3, LOD.u)];
   const pos = [];
   const col = [];
   const uv = [];
@@ -73,7 +77,8 @@ export const mixC = (a, b, t) => C(a).lerp(C(b), Math.min(1, Math.max(0, t)));
 export const fade = (...list) => (u, v) => (list.length === 2 ? mixC(list[0], list[1], v) : v < 0.5 ? mixC(list[0], list[1], v * 2) : mixC(list[1], list[2], v * 2 - 1));
 
 /** 길을 따라 굵기가 변하는 관 (머리카락·뿔·팔·꼬리). r(t) → [가로, 세로] 또는 수. up: 납작한 면이 향할 쪽 */
-export function sweep(points, r, material, parent, { seg = 20, radial = 10, color = null, up = [0, 0, 1], open = false } = {}) {
+export function sweep(points, r, material, parent, { seg: seg0 = 20, radial: radial0 = 10, color = null, up = [0, 0, 1], open = false } = {}) {
+  const [seg, radial] = [lod(seg0, 4), lod(radial0, 5)];
   const curve = new THREE.CatmullRomCurve3(points.map(v3), false, 'centripetal');
   const U = v3(up);
   const at = (u, v) => {
@@ -106,7 +111,8 @@ export const taper = (w, d = w, p = 0.7) => (t) => [Math.max(0.02, w * (1 - t) *
 
 /** 찌그러뜨린 공. shape(p: Vector3) 로 모양을 다듬는다 */
 export function blob(r, material, parent, pos, scale = [1, 1, 1], shape = null, n = 48) {
-  const g = new THREE.SphereGeometry(r, n, Math.round(n * 0.7));
+  const k = material.map ? 1 : LOD.k; // 그림을 입힌 것(얼굴)은 촘촘하게 둔다
+  const g = new THREE.SphereGeometry(r, lod(n, 10, k), lod(n * 0.7, 8, k));
   if (shape) {
     const a = g.attributes.position;
     const p = new THREE.Vector3();

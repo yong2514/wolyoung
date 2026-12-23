@@ -1,0 +1,71 @@
+import * as THREE from 'three';
+import { BALANCE } from '../src/config/balance.js';
+import { modelMaterial } from './assets.js';
+import { C3D } from './config.js';
+
+// 월영: 손가락을 따라 움직이고, 걷는 쪽을 바라본다. 걸음 8장 + 숨쉬기 4장을 바꿔 끼운다
+export class Player {
+  constructor(game) {
+    const cfg = BALANCE.player;
+    this.game = game;
+    this.x = 0; this.z = 0; this.y = 0;
+    this.radius = cfg.radius;
+    this.speed = cfg.speed;
+    this.maxHp = cfg.maxHp;
+    this.hp = cfg.maxHp;
+    this.invulnUntil = 0;
+    this.angle = 0;      // 바라보는 쪽 (0 = 화면 앞쪽)
+    this.walkT = 0;
+    this.stillT = 0;
+    this.frames = game.models.player;
+    this.mesh = new THREE.Mesh(this.frames[8], modelMaterial({ rimK: 0.7 }));
+    this.mesh.castShadow = true;
+    game.view.scene.add(this.mesh);
+    // 발밑에 번지는 기운 (땅 위에 깔리는 빛)
+    const L = C3D.light;
+    this.aura = new THREE.Mesh(new THREE.PlaneGeometry(L.auraSize, L.auraSize).rotateX(-Math.PI / 2),
+      new THREE.MeshBasicMaterial({ map: game.fx.glowTex, color: L.aura, transparent: true, opacity: L.auraAlpha, blending: THREE.AdditiveBlending, depthWrite: false }));
+    this.aura.renderOrder = 1;
+    game.view.scene.add(this.aura);
+  }
+
+  /** move: { x, z } 이번 걸음에 움직일 거리 */
+  update(dt, move, now) {
+    const g = this.game;
+    const m = Math.hypot(move.x, move.z);
+    if (m > 0.05) {
+      this.x += move.x;
+      this.z += move.z;
+      let d = Math.atan2(move.x, move.z) - this.angle;
+      d = Math.atan2(Math.sin(d), Math.cos(d));
+      this.angle += d * BALANCE.feel.anim.turn;
+      this.walkT += dt;
+      this.stillT = 0;
+    } else if ((this.stillT += dt) > 80) this.walkT = 0;
+    g.world.block(this, this.radius);
+    g.world.clamp(this, this.radius);
+    this.y = g.terrain.heightAt(this.x, this.z);
+    const A = BALANCE.feel.anim;
+    this.frame = this.walkT > 0 ? Math.floor(this.walkT / A.walkMs) % 8 : 8 + (Math.floor(now / A.idleMs) % 4);
+  }
+
+  draw(now) {
+    this.mesh.geometry = this.frames[this.frame ?? 8];
+    this.mesh.position.set(this.x, this.y, this.z);
+    this.mesh.rotation.y = this.angle;
+    this.aura.position.set(this.x, this.y + 4, this.z);
+    this.mesh.visible = !(now < this.invulnUntil && Math.floor(now / 70) % 2); // 맞은 뒤 깜빡임
+  }
+
+  hurt(dmg, now) {
+    const g = this.game;
+    if (g.god || now < this.invulnUntil || this.hp <= 0) return;
+    this.hp = Math.max(0, this.hp - dmg);
+    this.invulnUntil = now + BALANCE.player.hurtInvulnMs;
+    g.hud.number(this.x, this.y + 70, this.z, Math.round(dmg), '#ff6b4a');
+    g.fx.shake(10);
+    if (navigator.vibrate) navigator.vibrate(BALANCE.feel.vibrateHurtMs);
+  }
+
+  heal(v) { if (this.hp > 0) this.hp = Math.min(this.maxHp, this.hp + v); }
+}

@@ -1,0 +1,185 @@
+import * as THREE from 'three';
+import { BALANCE } from '../src/config/balance.js';
+import { C3D } from './config.js';
+import { modelMaterial } from './assets.js';
+import { M } from './physics.js';
+
+// 요괴: 길 찾기 무리(Recast)가 움직이고, 종류·걸음마다 한 번에 그린다(InstancedMesh).
+// 쓰러지면 물리(Jolt)로 날아가 구른다.
+const FRAMES = 4;
+const WHITE = new THREE.Color(1, 1, 1);
+const FLASH = new THREE.Color(3.2, 3.2, 3.2);
+const GOLD = new THREE.Color(1.5, 1.25, 0.7);
+
+export class Enemies {
+  constructor(game) {
+    this.game = game;
+    this.list = [];
+    this.cap = C3D.enemyCap;
+    this.nextId = 0;
+    this.cursor = 0;
+    this.hpMult = 1;
+    this.dmgMult = 1;
+    this.mat = modelMaterial();
+    this.sets = {}; // 종류 → 걸음마다 InstancedMesh
+    this.defs = { ...Object.fromEntries(BALANCE.enemies.tiers.map((t) => [t.key, t])), ...BALANCE.enemies.types };
+    this.m4 = new THREE.Matrix4();
+    // 쓰러진 요괴 (물리로 구르는 몸)
+    this.corpses = [];
+    this.corpsePool = [];
+    for (let i = 0; i < C3D.corpse.cap; i++) {
+      const g = new THREE.Group();
+      const mesh = new THREE.Mesh(undefined, this.mat);
+      mesh.castShadow = true;
+      g.add(mesh);
+      g.visible = false;
+      game.view.scene.add(g);
+      this.corpsePool.push({ g, mesh, body: null, until: 0 });
+    }
+  }
+
+  set(key) {
+    if (this.sets[key]) return this.sets[key];
+    const frames = this.game.models[key].map((geo) => {
+      const im = new THREE.InstancedMesh(geo, this.mat, this.cap);
+      im.count = 0;
+      im.frustumCulled = false;
+      im.castShadow = true;
+      im.setColorAt(0, WHITE);
+      this.game.view.scene.add(im);
+      return im;
+    });
+    return (this.sets[key] = frames);
+  }
+
+  /** 내 레벨에 맞는 쫓아오는 요괴 (가끔 한 단계 아래) */
+  chaserKey() {
+    const g = this.game;
+    const tiers = BALANCE.enemies.tiers;
+    let i = 0;
+    while (i + 1 < tiers.length && g.leveling.level >= tiers[i + 1].fromLevel) i++;
+    if (i > 0 && g.rng.chance(BALANCE.enemies.lowerTierChance)) i--;
+    return tiers[i].key;
+  }
+
+  /** 주인공 둘레 먼 곳에서 나온다 */
+  spawnRing(key, now, elite = false) {
+    if (this.list.length >= this.cap) return;
+    const g = this.game;
+    const a = g.rng.next() * Math.PI * 2;
+    const pt = { x: g.player.x + Math.cos(a) * C3D.spawnDist, z: g.player.z + Math.sin(a) * C3D.spawnDist };
+    g.world.clamp(pt, 40);
+    g.world.block(pt, 30);
+    const def = this.defs[key];
+    const E = BALANCE.enemies;
+    const grow = def.noGrowth ? 1 : 1 + E.hpGrowthPerMin * (now / 60000);
+    const k = elite ? E.elite : { hpMult: 1, damageMult: 1, scale: 1, orbMult: 1 };
+    const speed = def.speed * (1 + (g.rng.next() - 0.5) * E.speedJitter);
+    const e = {
+      id: this.nextId++, key, def, elite, x: pt.x, z: pt.z, y: 0, angle: 0, born: now, flashUntil: 0,
+      hp: def.hp * grow * this.hpMult * k.hpMult, damage: def.damage * E.damageMult * this.dmgMult * k.damageMult,
+      radius: def.radius * k.scale, scale: k.scale, orb: Math.round(def.orb * k.orbMult),
+    };
+    e.agent = g.nav.add(e.x, e.z, e.radius, speed);
+    g.nav.goto(e.agent, g.player.x, g.player.z);
+    this.list.push(e);
+  }
+
+  update(dt, now) {
+    const g = this.game;
+    const p = g.player;
+    const list = this.list;
+    // 한 걸음에 몇 마리씩만 길을 다시 묻는다 (주인공이 움직이므로)
+    for (let i = 0; i < C3D.nav.retarget && list.length; i++) {
+      this.cursor = (this.cursor + 1) % list.length;
+      g.nav.goto(list[this.cursor].agent, p.x, p.z);
+    }
+    g.nav.step(dt / 1000);
+    for (const e of list) {
+      const pos = e.agent.interpolatedPosition;
+      const [nx, nz] = [pos.x * M, pos.z * M];
+      const [vx, vz] = [nx - e.x, nz - e.z];
+      e.x = nx; e.z = nz;
+      const [dx, dz] = [p.x - e.x, p.z - e.z];
+      const d2 = dx * dx + dz * dz;
+      // 가까우면 주인공을, 멀면 가는 쪽을 본다
+      let want = d2 < 200 * 200 || vx * vx + vz * vz < 0.01 ? Math.atan2(dx, dz) : Math.atan2(vx, vz);
+      want -= e.angle;
+      e.angle += Math.atan2(Math.sin(want), Math.cos(want)) * 0.2;
+      const r = e.radius + p.radius;
+      if (d2 < r * r && now - e.born > C3D.spawnRiseMs) p.hurt(e.damage, now);
+    }
+    // 쓰러진 요괴: 물리 몸을 따라 구르다 작아지며 사라진다
+    for (let i = this.corpses.length - 1; i >= 0; i--) {
+      const c = this.corpses[i];
+      const left = c.until - now;
+      if (left <= 0) { g.physics.release(c.body); c.g.visible = false; this.corpsePool.push(c); this.corpses.splice(i, 1); continue; }
+      c.g.position.fromArray(c.body.pos);
+      c.g.quaternion.fromArray(c.body.quat);
+      c.g.scale.setScalar(c.scale * Math.min(1, left / 300));
+    }
+  }
+
+  /** 맞음. (dx, dz): 맞은 방향 */
+  damage(e, dmg, dx, dz, now) {
+    const g = this.game;
+    e.hp -= dmg;
+    e.flashUntil = now + 90;
+    g.hud.number(e.x, e.y + e.radius * 2.6, e.z, Math.round(dmg));
+    g.fx.burst(e.x, e.y + e.radius, e.z, 3, 0xd9ccff, 110);
+    if (e.hp <= 0) this.kill(e, dx, dz, now);
+  }
+
+  kill(e, dx, dz, now) {
+    const g = this.game;
+    const K = C3D.corpse;
+    this.list.splice(this.list.indexOf(e), 1);
+    g.nav.remove(e.agent);
+    g.stats.kills++;
+    if (e.elite) g.stats.elites++;
+    g.orbs.drop(e.x, e.z, e.orb);
+    g.fx.burst(e.x, e.y + e.radius, e.z, e.elite ? 16 : 7, 0xb98cff, 200);
+    g.fx.shake(e.elite ? 6 : 1.5);
+    const c = this.corpsePool.pop();
+    if (!c) return;
+    const f = g.fxRng;
+    const d = Math.hypot(dx, dz) || 1;
+    c.body = g.physics.toss(e.x, e.y + 22, e.z, (dx / d) * K.push + f.range(-90, 90), K.up + f.range(0, 140), (dz / d) * K.push + f.range(-90, 90),
+      [f.range(-K.spin, K.spin), f.range(-K.spin, K.spin), f.range(-K.spin, K.spin)]);
+    c.mesh.geometry = g.models[e.key][0];
+    c.mesh.position.y = -e.radius;
+    c.mesh.rotation.y = e.angle;
+    c.scale = e.scale;
+    c.until = now + K.lifeMs;
+    c.g.visible = true;
+    this.corpses.push(c);
+  }
+
+  /** 그리기: 종류·걸음마다 자리를 채운다 */
+  draw(now, t) {
+    const g = this.game;
+    for (const frames of Object.values(this.sets)) for (const im of frames) im.count = 0;
+    const el = this.m4.elements;
+    const A = BALANCE.feel;
+    for (const e of this.list) {
+      const frames = this.set(e.key);
+      const im = frames[(Math.floor(now / A.anim.demonMs) + e.id) % FRAMES];
+      e.y = g.terrain.heightAt(e.x, e.z);
+      const rise = Math.min(1, (now - e.born) / C3D.spawnRiseMs); // 땅에서 솟아오름
+      const w = Math.sin(t * A.enemyBobSpeed + e.id * 1.7) * A.enemyBob;
+      const s = e.scale * (0.3 + 0.7 * rise);
+      const [c, sn] = [Math.cos(e.angle), Math.sin(e.angle)];
+      el[0] = c * s * (1 + w); el[1] = 0; el[2] = -sn * s * (1 + w); el[3] = 0;
+      el[4] = 0; el[5] = s * (1 - w); el[6] = 0; el[7] = 0;
+      el[8] = sn * s * (1 + w); el[9] = 0; el[10] = c * s * (1 + w); el[11] = 0;
+      el[12] = e.x; el[13] = e.y - (1 - rise) * e.radius * 2; el[14] = e.z; el[15] = 1;
+      const i = im.count++;
+      im.setMatrixAt(i, this.m4);
+      im.setColorAt(i, now < e.flashUntil ? FLASH : e.elite ? GOLD : WHITE);
+    }
+    for (const frames of Object.values(this.sets)) for (const im of frames) {
+      im.instanceMatrix.needsUpdate = true;
+      im.instanceColor.needsUpdate = true;
+    }
+  }
+}

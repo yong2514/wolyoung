@@ -7,15 +7,20 @@
     "dev": "vite --host",
     "build": "vite build",
     "preview": "vite preview --host",
-    "check": "vite build && node scripts/check.mjs"
+    "check": "vite build && node scripts/check.mjs && node scripts/check_3d.mjs 20",
+    "bake3d": "node scripts/bake3d.mjs"
   },
   "dependencies": {
-    "phaser": "3.90.0"
+    "fastnoise-lite": "^1.1.1",
+    "jolt-physics": "^1.1.2",
+    "meshoptimizer": "^1.3.0",
+    "phaser": "3.90.0",
+    "recast-navigation": "^0.44.0"
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.6.3",
     "playwright": "1.65.1",
-    "three": "0.187.0",
+    "three": "^0.187.0",
     "vite": "6.4.6"
   }
 }

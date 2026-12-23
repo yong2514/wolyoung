@@ -33,6 +33,7 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== SCOPE.origin || !url.pathname.startsWith(SCOPE.pathname)) return;
+  if (e.request.mode === 'navigate' && url.pathname.startsWith(`${SCOPE.pathname}3d/`)) return; // 3D 월영은 담지 않는다 (늘 인터넷에서)
   if (e.request.mode === 'navigate') {
     // 주소 뒤의 값(도전장 등)은 담지 않는다. 화면은 늘 같은 파일 하나
     const fresh = fetch(e.request);

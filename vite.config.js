@@ -7,7 +7,7 @@ const listSprites = {
   name: 'list-sprites',
   transformIndexHtml: {
     order: 'post',
-    handler: (html, ctx) => Object.keys(ctx.bundle ?? {}).filter((f) => f.endsWith('.webp'))
+    handler: (html, ctx) => (ctx.filename.replace(/\\/g, '/').endsWith('3d/index.html') ? [] : Object.keys(ctx.bundle ?? {})).filter((f) => f.endsWith('.webp'))
       .map((f) => ({ tag: 'link', attrs: { rel: 'prefetch', as: 'image', href: `/wolyoung/${f}` }, injectTo: 'head' })),
   },
 };
@@ -17,7 +17,8 @@ export default defineConfig(({ command, isPreview }) => ({
   plugins: [listSprites],
   build: {
     target: 'es2020',
-    chunkSizeWarningLimit: 2000,
+    chunkSizeWarningLimit: 4000,
+    rollupOptions: { input: { main: 'index.html', game3d: '3d/index.html' } }, // 2D 월영 + 3D 월영(/3d/)
   },
   server: { host: true, port: 5173 },
   preview: { host: true, port: 4173 },
