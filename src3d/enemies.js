@@ -10,6 +10,8 @@ const FRAMES = 4;
 const WHITE = new THREE.Color(1, 1, 1);
 const FLASH = new THREE.Color(3.2, 3.2, 3.2);
 const GOLD = new THREE.Color(1.5, 1.25, 0.7);
+const ICE = new THREE.Color(0.55, 0.95, 1.7);
+const SEAL = new THREE.Color(1.6, 1.45, 0.9);
 
 export class Enemies {
   constructor(game) {
@@ -79,6 +81,7 @@ export class Enemies {
       id: this.nextId++, key, def, elite, x: pt.x, z: pt.z, y: 0, angle: 0, born: now, flashUntil: 0,
       hp: def.hp * grow * this.hpMult * k.hpMult, damage: def.damage * E.damageMult * this.dmgMult * k.damageMult,
       radius: def.radius * k.scale, scale: k.scale, orb: Math.round(def.orb * k.orbMult),
+      speed, speedK: 1, slowMult: 1, slowUntil: 0, stunUntil: 0, dead: false,
     };
     e.agent = g.nav.add(e.x, e.z, e.radius, speed);
     g.nav.goto(e.agent, g.player.x, g.player.z);
@@ -96,6 +99,8 @@ export class Enemies {
     }
     g.nav.step(dt / 1000);
     for (const e of list) {
+      const k = now < e.stunUntil ? 0.01 : now < e.slowUntil ? e.slowMult : 1; // 멈춤(봉인)·느려짐(빙결)
+      if (k !== e.speedK) { e.speedK = k; e.agent.maxSpeed = (e.speed * k) / M; }
       const pos = e.agent.interpolatedPosition;
       const [nx, nz] = [pos.x * M, pos.z * M];
       const [vx, vz] = [nx - e.x, nz - e.z];
@@ -107,7 +112,7 @@ export class Enemies {
       want -= e.angle;
       e.angle += Math.atan2(Math.sin(want), Math.cos(want)) * 0.2;
       const r = e.radius + p.radius;
-      if (d2 < r * r && now - e.born > C3D.spawnRiseMs) p.hurt(e.damage, now);
+      if (d2 < r * r && now - e.born > C3D.spawnRiseMs && now >= e.stunUntil) p.hurt(e.damage, now);
     }
     // 쓰러진 요괴: 물리 몸을 따라 구르다 작아지며 사라진다
     for (let i = this.corpses.length - 1; i >= 0; i--) {
@@ -120,9 +125,44 @@ export class Enemies {
     }
   }
 
+  /** (x, z) 둘레 r 안(몸 크기 포함)의 요괴를 out에 담아 돌려준다 (법술이 씀. 담은 뒤 쓰러져도 안전하게 e.dead를 본다) */
+  within(x, z, r, out) {
+    out.length = 0;
+    for (const e of this.list) { const rr = r + e.radius; if ((e.x - x) ** 2 + (e.z - z) ** 2 <= rr * rr) out.push(e); }
+    return out;
+  }
+
+  nearest(x, z, range) {
+    let best = null;
+    let bd = range * range;
+    for (const e of this.list) { const d = (e.x - x) ** 2 + (e.z - z) ** 2; if (d < bd) { bd = d; best = e; } }
+    return best;
+  }
+
+  /** 법술로 때림. (fx, fz): 맞은 쪽 (없으면 주인공 쪽에서) */
+  hit(e, dmg, now, fx = this.game.player.x, fz = this.game.player.z) {
+    if (!e.dead) this.damage(e, dmg, e.x - fx, e.z - fz, now);
+  }
+
+  slow(e, mult, ms, now) {
+    e.slowMult = Math.min(now < e.slowUntil ? e.slowMult : 1, mult);
+    e.slowUntil = Math.max(e.slowUntil, now + ms);
+  }
+
+  stun(e, ms, now) { e.stunUntil = Math.max(e.stunUntil, now + ms); }
+
+  /** 밀어내기 (호신강기) */
+  push(e, dx, dz) {
+    e.x += dx; e.z += dz;
+    this.game.world.clamp(e, e.radius);
+    e.agent.teleport({ x: e.x / M, y: 0, z: e.z / M });
+    this.game.nav.goto(e.agent, this.game.player.x, this.game.player.z);
+  }
+
   /** 맞음. (dx, dz): 맞은 방향 */
   damage(e, dmg, dx, dz, now) {
     const g = this.game;
+    if (g.book.lifesteal) g.player.heal(Math.min(dmg, e.hp) * g.book.lifesteal); // 흡혈공
     e.hp -= dmg;
     e.flashUntil = now + 90;
     g.hud.number(e.x, e.y + e.radius * 2.6, e.z, Math.round(dmg));
@@ -133,6 +173,7 @@ export class Enemies {
   kill(e, dx, dz, now) {
     const g = this.game;
     const K = C3D.corpse;
+    e.dead = true;
     this.list.splice(this.list.indexOf(e), 1);
     g.nav.remove(e.agent);
     g.stats.kills++;
@@ -175,7 +216,7 @@ export class Enemies {
       el[12] = e.x; el[13] = e.y - (1 - rise) * e.radius * 2; el[14] = e.z; el[15] = 1;
       const i = im.count++;
       im.setMatrixAt(i, this.m4);
-      im.setColorAt(i, now < e.flashUntil ? FLASH : e.elite ? GOLD : WHITE);
+      im.setColorAt(i, now < e.flashUntil ? FLASH : now < e.stunUntil ? SEAL : now < e.slowUntil ? ICE : e.elite ? GOLD : WHITE);
     }
     for (const frames of Object.values(this.sets)) for (const im of frames) {
       im.instanceMatrix.needsUpdate = true;

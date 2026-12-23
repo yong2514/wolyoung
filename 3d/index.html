@@ -25,6 +25,25 @@
     #banner { position: absolute; left: 0; right: 0; top: 17%; text-align: center; font-size: 30px; font-weight: 800; text-shadow: 0 0 12px #0b0f26, 0 2px 4px #0b0f26; opacity: 0; transition: opacity .4s; }
     #banner small { display: block; font-size: 16px; font-weight: 500; color: #b9a6e8; margin-top: 6px; }
     .num { position: absolute; left: 0; top: 0; font-size: 17px; font-weight: 800; color: #fff; text-shadow: 0 1px 3px #0b0f26, 0 0 2px #0b0f26; will-change: transform, opacity; opacity: 0; }
+    .tag { position: absolute; left: 0; top: 0; font-size: 13px; font-weight: 800; white-space: nowrap; text-shadow: 0 1px 3px #0b0f26, 0 0 3px #0b0f26; display: none; will-change: transform; }
+    .tag.far { font-size: 12px; padding: 3px 9px; border-radius: 11px; background: rgba(11,15,38,.78); border: 1px solid currentColor; }
+    #toasts { position: absolute; left: 0; right: 0; top: 29%; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+    #toasts div { font-size: 21px; font-weight: 800; text-shadow: 0 0 8px #0b0f26, 0 2px 4px #0b0f26; animation: toast 1.7s forwards; }
+    @keyframes toast { 0% { opacity: 0; transform: translateY(10px) scale(1.15); } 12% { opacity: 1; transform: none; } 70% { opacity: 1; } 100% { opacity: 0; transform: translateY(-16px); } }
+    #spells { position: absolute; left: 8px; right: 8px; bottom: 12px; display: flex; flex-wrap: wrap-reverse; gap: 4px; }
+    #spells div { font-size: 11px; padding: 2px 7px; border-radius: 9px; background: rgba(11,15,38,.62); color: #a9b8ff; border-left: 3px solid currentColor; transition: opacity .3s; }
+    #spells .support { color: #8fe0d0; }
+    #spells .fusion { color: #ffd36a; font-weight: 700; }
+    #skill { position: absolute; right: 16px; bottom: 120px; width: 72px; height: 72px; border-radius: 50%; border: 2px solid #e6dcff; background: radial-gradient(#6a4fc0, #2a1f5c); color: #fff; font: inherit; font-size: 28px; font-weight: 800; pointer-events: auto; box-shadow: 0 0 18px #b9a6e8; }
+    #skill.wait { opacity: .5; box-shadow: none; font-size: 22px; }
+    #skill[hidden], #aim[hidden] { display: none; }
+    #aim { position: absolute; inset: 0; background: rgba(11,15,38,.3); }
+    #aim p { position: absolute; left: 0; right: 0; margin: 0; text-align: center; font-weight: 700; text-shadow: 0 0 6px #0b0f26, 0 1px 3px #0b0f26; }
+    #aimHint { top: 17%; font-size: 20px; }
+    #aimCount { bottom: 178px; font-size: 17px; color: #e6dcff; }
+    #aim button { position: absolute; bottom: 86px; height: 72px; border-radius: 16px; border: 2px solid #d9ccff; color: #fff; font: inherit; font-weight: 800; pointer-events: auto; }
+    #aimCancel { left: 18px; width: 100px; font-size: 20px; background: #1d2350; }
+    #aimFire { right: 18px; width: 200px; font-size: 28px; background: #4a3590; }
     #low { position: absolute; inset: 0; box-shadow: inset 0 0 90px 30px rgba(255,60,40,.55); opacity: 0; }
     #cover { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; background: rgba(8,10,28,.88); text-align: center; }
     #cover h1 { margin: 0; font-size: 34px; letter-spacing: 6px; color: #fff; text-shadow: 0 0 24px #b9a6e8; }
@@ -43,6 +62,10 @@
     <div id="time"></div><div id="wave"></div>
     <div id="kills"></div><div id="level"></div>
     <div id="banner"></div>
+    <div id="toasts"></div>
+    <div id="spells"></div>
+    <button id="skill" hidden>멸</button>
+    <div id="aim" hidden><p id="aimHint">화면을 끌어 원을 옮기세요</p><p id="aimCount"></p><button id="aimCancel">취소</button><button id="aimFire">발동</button></div>
     <div id="low"></div>
   </div>
   <div id="cover"><h1>월영</h1><p id="coverText">월영을 부르는 중</p><div id="bar"><div id="barFill"></div></div><button id="start" hidden>시작</button></div>

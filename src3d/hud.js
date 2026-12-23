@@ -1,7 +1,9 @@
 import * as THREE from 'three';
+import { SPELLS } from '../src/data/spells.js';
 import { C3D } from './config.js';
 
-// 화면 표시 (HTML): 체력 · 영기 · 시간 · 처치 · 레벨 · 알림 · 피해 숫자. 글자는 textContent로만 넣는다
+// 화면 표시 (HTML): 체력 · 영기 · 시간 · 처치 · 레벨 · 알림 · 피해 숫자 · 가진 법술 · 카드 이름표 · 멸요인 버튼.
+// 글자는 textContent로만 넣는다
 const $ = (id) => document.getElementById(id);
 const mmss = (ms) => { const s = Math.floor(ms / 1000); return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; };
 
@@ -12,7 +14,9 @@ export class Hud {
     this.nums = [];
     this.v = new THREE.Vector3();
     const root = $('hud');
-    root.querySelectorAll('.num').forEach((n) => n.remove());
+    root.querySelectorAll('.num, .tag').forEach((n) => n.remove());
+    $('toasts').replaceChildren();
+    $('spells').replaceChildren();
     for (let i = 0; i < C3D.numbers; i++) {
       const el = document.createElement('div');
       el.className = 'num';
@@ -21,6 +25,11 @@ export class Hud {
     }
     this.cursor = 0;
     this.bannerTimer = 0;
+    this.chipAt = 0;
+    this.skill(false);
+    this.aim(false);
+    $('aimFire').onclick = () => this.game.endAim(true);
+    $('aimCancel').onclick = () => this.game.endAim(false);
   }
 
   set(id, value, prop = 'textContent') {
@@ -40,6 +49,17 @@ export class Hud {
     this.bannerTimer = setTimeout(() => { b.style.opacity = 0; }, 2000);
   }
 
+  /** 주운 카드 알림: 여러 개면 아래로 쌓였다가 사라진다 */
+  toast(text, color = '#dfe4f2') {
+    const box = $('toasts');
+    while (box.children.length >= C3D.hud.toasts) box.firstChild.remove();
+    const el = document.createElement('div');
+    el.textContent = text;
+    el.style.color = color;
+    box.appendChild(el);
+    setTimeout(() => el.remove(), C3D.hud.toastMs);
+  }
+
   /** 세계의 (x, y, z)에 뜨는 숫자 */
   number(x, y, z, text, color = '#ffffff') {
     const n = this.nums[this.cursor = (this.cursor + 1) % this.nums.length];
@@ -47,6 +67,68 @@ export class Hud {
     n.t = 0;
     n.el.textContent = text;
     n.el.style.color = color;
+  }
+
+  /** 카드 이름표 한 장 (카드가 들고 다닌다) */
+  tag() {
+    const el = document.createElement('div');
+    el.className = 'tag';
+    $('hud').appendChild(el);
+    return el;
+  }
+
+  tagSet(el, text, color = '#fff') { el.textContent = text; el.style.color = color; el.style.display = text ? 'block' : 'none'; el.half = el.offsetWidth / 2; }
+
+  /** 이름표를 세계의 한 점 위에. 화면 밖이면 가장자리에 붙여 어느 쪽에 있는지 알려 준다 */
+  tagAt(el, p) {
+    const v = this.game.view.project(p, this.v);
+    const H = C3D.hud;
+    if (v.z > 1) { v.x = innerWidth - v.x; v.y = innerHeight; } // 카메라 뒤쪽
+    const side = Math.max(H.tagSide, (el.half ?? 0) + H.tagPad); // 긴 이름도 화면 안에
+    const x = Math.min(innerWidth - side, Math.max(side, v.x));
+    const y = Math.min(innerHeight - H.tagBottom, Math.max(H.tagTop, v.y));
+    const far = x !== v.x || y !== v.y;
+    if (el.far !== far) { el.far = far; el.classList.toggle('far', far); }
+    el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -100%)`;
+  }
+
+  /** 멸요인 버튼 보이기·숨기기 */
+  skill(on, press) {
+    const b = $('skill');
+    b.hidden = !on;
+    b.onclick = on ? press : null;
+  }
+
+  /** 멸요인을 다시 쓸 때까지 남은 시간 (ms) */
+  skillTime(left) {
+    const s = Math.ceil(left / 1000);
+    this.set('skill', s > 0 ? String(s) : '멸');
+    $('skill').classList.toggle('wait', s > 0);
+  }
+
+  /** 멸요인 구역 고르기 화면 */
+  aim(on) { $('aim').hidden = !on; $('skill').style.visibility = on ? 'hidden' : 'visible'; }
+
+  aimCount(n) { this.set('aimCount', `원 안의 요괴 ${n}마리`); }
+
+  /** 가진 법술 줄 (왼쪽 아래): 이름 · 단계 · 남은 시간 */
+  chips(now) {
+    const book = this.game.book;
+    const box = $('spells');
+    const keys = book.order;
+    while (box.children.length > keys.length) box.lastChild.remove();
+    while (box.children.length < keys.length) box.appendChild(document.createElement('div'));
+    keys.forEach((k, i) => {
+      const left = book.timeLeft(k, now);
+      const def = SPELLS[k];
+      const lv = def.fusion ? '' : ` ${book.level(k)}`;
+      const text = `${def.name}${lv}${Number.isFinite(left) ? ` · ${Math.ceil(left / 1000)}초` : ''}`;
+      const el = box.children[i];
+      if (el.textContent !== text) el.textContent = text;
+      const cls = def.fusion ? 'fusion' : def.kind;
+      if (el.className !== cls) el.className = cls;
+      el.style.opacity = Number.isFinite(left) && left < C3D.hud.chipWarnMs ? 0.55 : 1;
+    });
   }
 
   /** dt: 실제 시간(ms) */
@@ -60,6 +142,7 @@ export class Hud {
     this.set('wave', g.waveLabel);
     this.set('kills', `처치 ${g.stats.kills}`);
     this.set('level', `Lv ${g.leveling.level}`);
+    if ((this.chipAt -= dt) <= 0) { this.chipAt = 250; this.chips(g.clock.now); }
     const low = p.hp > 0 && p.hp / p.maxHp <= 0.2;
     $('low').style.opacity = low ? 0.5 + 0.4 * Math.sin(performance.now() / 160) : 0;
     for (const n of this.nums) {

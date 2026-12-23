@@ -14,6 +14,8 @@ export class Player {
     this.maxHp = cfg.maxHp;
     this.hp = cfg.maxHp;
     this.invulnUntil = 0;
+    this.veilUntil = 0;  // 은형부: 이때까지 투명 (요괴와 부딪쳐도 괜찮음)
+    this.veiled = false;
     this.angle = 0;      // 바라보는 쪽 (0 = 화면 앞쪽)
     this.walkT = 0;
     this.stillT = 0;
@@ -54,12 +56,17 @@ export class Player {
     this.mesh.position.set(this.x, this.y, this.z);
     this.mesh.rotation.y = this.angle;
     this.aura.position.set(this.x, this.y + 4, this.z);
+    const veil = now < this.veilUntil;
+    if (veil !== this.veiled) {
+      const m = this.mesh.material;
+      this.veiled = veil; m.transparent = veil; m.opacity = veil ? C3D.veilAlpha : 1; m.needsUpdate = true;
+    }
     this.mesh.visible = !(now < this.invulnUntil && Math.floor(now / 70) % 2); // 맞은 뒤 깜빡임
   }
 
   hurt(dmg, now) {
     const g = this.game;
-    if (g.god || now < this.invulnUntil || this.hp <= 0) return;
+    if (g.god || now < this.invulnUntil || now < this.veilUntil || this.hp <= 0) return;
     this.hp = Math.max(0, this.hp - dmg);
     this.invulnUntil = now + BALANCE.player.hurtInvulnMs;
     g.hud.number(this.x, this.y + 70, this.z, Math.round(dmg), '#ff6b4a');

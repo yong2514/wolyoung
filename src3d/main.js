@@ -6,12 +6,17 @@ import { View } from './view.js';
 import { Input } from './input.js';
 import { Game } from './game.js';
 import { C3D } from './config.js';
+import { SPELLS } from '../src/data/spells.js';
 
 // 월영 3D: 받기(모형·물리·길 찾기) → 시작 → 한 판 → 결과 → 다시
 const $ = (id) => document.getElementById(id);
 const q = new URLSearchParams(location.search);
 const debug = q.get('debug') === '1';
 const opts = { auto: debug && q.get('auto') === '1', god: debug && q.get('god') === '1', speed: debug ? Math.min(8, Number(q.get('speed')) || 1) : 1, seed: debug && /^\d{1,9}$/.test(q.get('seed') ?? '') ? Number(q.get('seed')) : null };
+// 점검용: learn=법술:단계,법술:단계 (정해진 모양·아는 법술만 받는다)
+if (debug && /^[a-zA-Z]{1,14}:[1-5](,[a-zA-Z]{1,14}:[1-5]){0,12}$/.test(q.get('learn') ?? '')) {
+  opts.learn = q.get('learn').split(',').map((s) => s.split(':')).filter(([k]) => Object.hasOwn(SPELLS, k)).map(([k, l]) => [k, Number(l)]);
+}
 const hook = (window.__w3d = { ready: false, errors: [], game: null, fps: 0, C3D });
 addEventListener('error', (e) => hook.errors.push(String(e.message)));
 addEventListener('unhandledrejection', (e) => hook.errors.push(String(e.reason)));
@@ -44,7 +49,7 @@ async function boot() {
     $('cover').style.display = 'none';
   };
   $('bar').style.display = 'none';
-  say('손가락을 끌어 월영을 움직여요.\n비검은 저절로 날아가요.');
+  say('손가락을 끌어 월영을 움직여요.\n법술은 저절로 나가요.\n레벨이 오르면 빛기둥의 카드를 주워요.');
   $('start').hidden = false;
   $('start').addEventListener('click', start);
   if (opts.auto) start();

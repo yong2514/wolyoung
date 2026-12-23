@@ -15,11 +15,15 @@ export const C3D = {
   spawnDist: 720,         // 주인공에게서 이만큼 떨어져 나온다
   spawnRiseMs: 350,       // 땅에서 솟아오르는 시간
   corpse: { cap: 36, lifeMs: 1500, push: 330, up: 300, spin: 9 }, // 쓰러진 요괴가 물리로 날아감: 수 · 남는 시간 · 밀리는 힘 · 위로 · 구르기
-  sword: { height: 28, hitPad: 9 },
+  sword: { height: 28, hitPad: 9, cap: 40 }, // 비검: 뜬 높이 · 맞는 너비 · 한꺼번에 날아가는 수
+  spells: { thunderRange: 460, orbHeight: 26, lotusCap: 8, talismanCap: 24, talismanSize: 20, ringCap: 24, aimReach: 460, annihilateBolts: 6 }, // 법술 그리기: 뇌부가 닿는 거리 · 구슬/고리 높이 · 장판·부적·고리 수 · 멸요인 원이 갈 수 있는 거리
+  marks: { cap: 48, lift: 5, bolts: 14, boltW: 70, boltH: 420, boltMs: 200 }, // 땅 위 빛: 수 · 땅에서 띄움 · 낙뢰 기둥
+  cards: { w: 24, h: 34, float: 34, pickPad: 10, beamW: 46, beamH: 300, beamAlpha: 0.75, glow: 46 }, // 바닥 카드: 크기 · 뜬 높이 · 줍는 여유 · 빛기둥
+  hud: { toasts: 4, toastMs: 1700, tagSide: 40, tagPad: 14, tagTop: 96, tagBottom: 110, chipWarnMs: 6000 }, // 알림 수·시간 · 이름표가 붙는 가장자리 · 법술 남은 시간 경고
+  veilAlpha: 0.4,         // 은형부: 투명한 정도
   orb: { height: 12, cap: 300 },
   perf: { lowFps: 42, sec: 3 }, // 이 프레임보다 낮은 채로 이만큼 지나면 화질을 한 단계 낮춘다
   particles: 260,
   numbers: 28,
   drag: { unitsPerPx: 1.03 }, // 손가락 1픽셀 = 땅 위 이만큼 (balance.drag.ratio를 더 곱한다)
-  growth: { swordEvery: 2, healPerLevel: 4, damagePerLevel: 0.06 }, // (임시) 레벨업: 2레벨마다 비검 단계, 레벨마다 회복·공격력
 };

@@ -29,5 +29,12 @@ export class Input {
     return out;
   }
 
+  /** 쌓인 끌기를 한 번에 모두 (멸요인 원 옮기기) */
+  takeAll() {
+    const out = { x: this.pending.x, z: this.pending.z };
+    this.pending.x = 0; this.pending.z = 0;
+    return out;
+  }
+
   reset() { this.id = null; this.pending.x = 0; this.pending.z = 0; }
 }
