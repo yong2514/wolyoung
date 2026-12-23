@@ -27,6 +27,8 @@
     .num { position: absolute; left: 0; top: 0; font-size: 17px; font-weight: 800; color: #fff; text-shadow: 0 1px 3px #0b0f26, 0 0 2px #0b0f26; will-change: transform, opacity; opacity: 0; }
     .tag { position: absolute; left: 0; top: 0; font-size: 13px; font-weight: 800; white-space: nowrap; text-shadow: 0 1px 3px #0b0f26, 0 0 3px #0b0f26; display: none; will-change: transform; }
     .tag.far { font-size: 12px; padding: 3px 9px; border-radius: 11px; background: rgba(11,15,38,.78); border: 1px solid currentColor; }
+    .tag.bubble, .tag.bubble.far { font-size: 14px; padding: 4px 10px; border-radius: 10px; background: #dfe4f2; border: 0; text-shadow: none; }
+    #spells .comp { color: #c8d4ff; font-weight: 700; }
     #toasts { position: absolute; left: 0; right: 0; top: 29%; display: flex; flex-direction: column; align-items: center; gap: 4px; }
     #toasts div { font-size: 21px; font-weight: 800; text-shadow: 0 0 8px #0b0f26, 0 2px 4px #0b0f26; animation: toast 1.7s forwards; }
     @keyframes toast { 0% { opacity: 0; transform: translateY(10px) scale(1.15); } 12% { opacity: 1; transform: none; } 70% { opacity: 1; } 100% { opacity: 0; transform: translateY(-16px); } }

@@ -10,6 +10,7 @@ const hex = (c) => `#${c.toString(16).padStart(6, '0')}`;
 
 /** 카드 색: 전설·합일 금빛, 희귀 하늘색, 나머지는 종류 색 */
 function cardColor(c) {
+  if (c.color) return c.color; // 동료 카드: 그 동료의 색
   if (c.kind === 'fusion' || c.rarity === 'legend') return GOLD;
   if (c.rarity === 'rare') return 0x7fe0ff;
   return COLOR[c.kind] ?? COLOR.attack;
@@ -59,7 +60,7 @@ export class FieldCards {
   dropGroup(now) {
     const g = this.game;
     const rng = g.cardRng; // 카드 전용 난수 (같은 시드 = 같은 카드·같은 자리)
-    const cards = rollCards(g.book, rng, 3, {});
+    const cards = rollCards(g.book, rng, 3, { companion: g.companion.card });
     const p = g.player;
     const grp = ++this.group;
     const base = rng.next() * Math.PI * 2;
@@ -140,6 +141,10 @@ export class FieldCards {
     const now = g.clock.now;
     const sec = `(${Math.round(book.effectMs() / 1000)}초)`;
     g.stats.cardPicks[c.key] = (g.stats.cardPicks[c.key] ?? 0) + 1;
+    if (c.key === 'companion') { // 동료 카드: 동료가 함께 싸움
+      g.companion.summon(now);
+      return `${c.name}! ${BALANCE.companion.summon.durationMs / 1000}초 함께`;
+    }
     if (c.key === 'veil') { // 은형부: 잠깐 투명
       g.player.veilUntil = now + BALANCE.veil.durationMs;
       return `은형부! ${BALANCE.veil.durationMs / 1000}초 투명`;

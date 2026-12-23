@@ -1,0 +1,81 @@
+import { BALANCE } from '../src/config/balance.js';
+import { C3D } from './config.js';
+import { Terrain } from './terrain.js';
+import { World } from './world.js';
+import { Physics } from './physics.js';
+import { Nav } from './nav.js';
+
+// 장소 (game.js에서 나눔): 만들기 · 다음 장소로 옮기기 · 장소마다 강해짐. 규칙은 2D arena.js와 같다. g = 한 판(Game)
+
+/** 장소 만들기: 땅 · 장애물 · 물리 · 길 찾기 (옮길 때는 앞 장소 것을 치운다) */
+export function enterPlace(g, i) {
+  const sc = g.view.scene;
+  if (g.world) {
+    g.corpses.clear();
+    sc.remove(g.world.group, g.terrain.mesh);
+    g.physics.dispose();
+    g.nav.crowd.destroy();
+    g.nav.navMesh.destroy();
+  }
+  const look = C3D.places[i];
+  g.placeIndex = i;
+  g.place = BALANCE.arena.places[i];
+  g.placeStart = g.clock.now;
+  g.view.setMood(look);
+  g.terrain = new Terrain((g.seed % 100000) + i * 101, BALANCE.arena, { ...C3D.terrain, colors: look.ground });
+  sc.add(g.terrain.mesh);
+  g.world = new World(g, g.place, i, look);
+  g.physics = new Physics(g.terrain, g.world.obstacles, C3D.corpse.cap);
+  g.nav = new Nav(BALANCE.arena, g.world.obstacles, C3D.enemyCap + 6, C3D.nav);
+}
+
+/** 다음 장소로: 어두워졌다가 → 새 장소 → 밝아진다 */
+export function travel(g) {
+  const i = g.placeIndex + 1;
+  const ms = BALANCE.arena.fadeMs;
+  g.state = 'travel';
+  g.input.reset();
+  g.hud.fade(true);
+  setTimeout(() => {
+    if (g.disposed) return;
+    moveEverything(g, i);
+    powerUp(g, i);
+    g.hud.fade(false);
+    g.hud.banner(g.place.name, `${i + 1}번째 장소 · 주인공도 요괴도 강해졌다`);
+    setTimeout(() => { if (!g.disposed && g.state === 'travel') g.state = 'play'; }, ms);
+  }, ms);
+}
+
+function moveEverything(g, i) {
+  const p = g.player;
+  for (const e of g.enemies.list.slice()) g.enemies.remove(e); // 남은 요괴·탄은 사라짐
+  g.bullets.list.length = 0;
+  g.bosses.clearZones();
+  let xp = 0; // 바닥 구슬은 모두 영기로
+  for (const o of g.orbs.list) xp += o.value;
+  g.orbs.list.length = 0;
+  if (xp) g.gainXp(xp);
+  enterPlace(g, i);
+  p.x = 0; p.z = 0; // 주인공은 가운데로, 카드는 새 장소 안 다른 자리로
+  p.update(0, { x: 0, z: 0 }, g.clock.now);
+  for (const c of g.cards.list) {
+    const a = g.rng.next() * Math.PI * 2;
+    const d = g.rng.range(BALANCE.fieldCards.minDist, BALANCE.fieldCards.maxDist);
+    c.x = Math.cos(a) * d; c.z = Math.sin(a) * d;
+    g.world.clamp(c, 40);
+    g.world.block(c, 30);
+  }
+  g.view.follow(0, p.y, 0, true);
+}
+
+/** 장소마다 강해짐: 주인공 공격력·최대 체력, 요괴 체력·공격력·영기 */
+export function powerUp(g, i) {
+  const P = BALANCE.arena.power;
+  g.book.damageMult = 1 + P.playerDamage * i;
+  g.player.bonusHp = P.playerHp * i;
+  g.book.applySupports();
+  g.player.heal(P.playerHp);
+  g.enemies.hpMult = 1 + P.enemyHp * i;
+  g.enemies.dmgMult = 1 + P.enemyDamage * i;
+  g.enemies.orbMult = 1 + P.orbValue * i;
+}

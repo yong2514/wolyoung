@@ -4,10 +4,7 @@ import { GameClock, STEP } from '../src/systems/clock.js';
 import { Leveling } from '../src/systems/leveling.js';
 import { SpellBookCore } from '../src/systems/spellbookCore.js';
 import { C3D } from './config.js';
-import { Terrain } from './terrain.js';
-import { World } from './world.js';
-import { Physics } from './physics.js';
-import { Nav } from './nav.js';
+import { enterPlace, travel, powerUp } from './places.js';
 import { Player } from './player.js';
 import { Enemies } from './enemies.js';
 import { EnemyBullets } from './enemyAI.js';
@@ -18,6 +15,7 @@ import { Hud } from './hud.js';
 import { FieldCards } from './cards.js';
 import { SPELL_CLASSES } from './spells/index.js';
 import { Bosses } from './bosses.js';
+import { Companion } from './companion.js';
 
 // 한 판 (3D): 장소 4곳을 차례로 지난다. 장소마다 30초(웨이브 2개) → 그 장소의 대형 요괴 → 쓰러뜨리면 다음 장소. 마지막은 요황.
 // 게임은 2D와 같이 1/60초 걸음·게임 시계·시드 난수로 진행하고, 법술·카드 규칙(spellbookCore·cards)도 2D와 같은 것을 쓴다.
@@ -35,7 +33,7 @@ export class Game {
     this.autoRng = opts.auto ? this.rng.fork('auto') : null;
     this.clock = new GameClock();
     this.state = 'play'; // play · aim(멸요인 구역 고르기, 게임은 멈춤) · travel(장소 옮기는 중) · ending(요황 격파 연출) · over
-    this.stats = { kills: 0, elites: 0, bosses: 0, cardPicks: {}, fusions: [] };
+    this.stats = { kills: 0, elites: 0, bosses: 0, summons: 0, compCasts: 0, cardPicks: {}, fusions: [] };
     this.result = null;  // 끝났을 때 { win, reason }
     this.rule = { effect: 1, playerHp: 1 }; // (법술 책이 읽는 값. 천기·수련은 나중 단계)
     this.enterPlace(opts.place ?? 0);
@@ -51,6 +49,7 @@ export class Game {
     this.book = new SpellBookCore(this, SPELL_CLASSES);
     this.book.learn(BALANCE.spells.startWith, 1);
     for (const [key, lv] of opts.learn ?? []) this.book.learn(key, lv); // 점검용
+    this.companion = new Companion(this); // 동료 (카드를 주우면 15초 함께)
     this.cards = new FieldCards(this);
     this.bosses = new Bosses(this);
     if (this.placeIndex) this.powerUp(this.placeIndex); // 점검용: 뒤 장소에서 시작
@@ -67,78 +66,11 @@ export class Game {
   /** 이 장소에서 지난 시간 (게임 시간, ms) */
   placeTime(now) { return now - this.placeStart; }
 
-  /** 장소 만들기: 땅 · 장애물 · 물리 · 길 찾기 (옮길 때는 앞 장소 것을 치운다) */
-  enterPlace(i) {
-    const sc = this.view.scene;
-    if (this.world) {
-      this.corpses.clear();
-      sc.remove(this.world.group, this.terrain.mesh);
-      this.physics.dispose();
-      this.nav.crowd.destroy();
-      this.nav.navMesh.destroy();
-    }
-    const look = C3D.places[i];
-    this.placeIndex = i;
-    this.place = BALANCE.arena.places[i];
-    this.placeStart = this.clock.now;
-    this.view.setMood(look);
-    this.terrain = new Terrain((this.seed % 100000) + i * 101, BALANCE.arena, { ...C3D.terrain, colors: look.ground });
-    sc.add(this.terrain.mesh);
-    this.world = new World(this, this.place, i, look);
-    this.physics = new Physics(this.terrain, this.world.obstacles, C3D.corpse.cap);
-    this.nav = new Nav(BALANCE.arena, this.world.obstacles, C3D.enemyCap + 6, C3D.nav);
-  }
+  enterPlace(i) { enterPlace(this, i); }
 
-  /** 다음 장소로: 어두워졌다가 → 새 장소 → 밝아진다 */
-  travel() {
-    const i = this.placeIndex + 1;
-    const ms = BALANCE.arena.fadeMs;
-    this.state = 'travel';
-    this.input.reset();
-    this.hud.fade(true);
-    setTimeout(() => {
-      if (this.disposed) return;
-      this.moveEverything(i);
-      this.powerUp(i);
-      this.hud.fade(false);
-      this.hud.banner(this.place.name, `${i + 1}번째 장소 · 주인공도 요괴도 강해졌다`);
-      setTimeout(() => { if (!this.disposed && this.state === 'travel') this.state = 'play'; }, ms);
-    }, ms);
-  }
+  travel() { travel(this); }
 
-  moveEverything(i) {
-    const p = this.player;
-    for (const e of this.enemies.list.slice()) this.enemies.remove(e); // 남은 요괴·탄은 사라짐
-    this.bullets.list.length = 0;
-    this.bosses.clearZones();
-    let xp = 0; // 바닥 구슬은 모두 영기로
-    for (const o of this.orbs.list) xp += o.value;
-    this.orbs.list.length = 0;
-    if (xp) this.gainXp(xp);
-    this.enterPlace(i);
-    p.x = 0; p.z = 0; // 주인공은 가운데로, 카드는 새 장소 안 다른 자리로
-    p.update(0, { x: 0, z: 0 }, this.clock.now);
-    for (const c of this.cards.list) {
-      const a = this.rng.next() * Math.PI * 2;
-      const d = this.rng.range(BALANCE.fieldCards.minDist, BALANCE.fieldCards.maxDist);
-      c.x = Math.cos(a) * d; c.z = Math.sin(a) * d;
-      this.world.clamp(c, 40);
-      this.world.block(c, 30);
-    }
-    this.view.follow(0, p.y, 0, true);
-  }
-
-  /** 장소마다 강해짐: 주인공 공격력·최대 체력, 요괴 체력·공격력·영기 */
-  powerUp(i) {
-    const P = BALANCE.arena.power;
-    this.book.damageMult = 1 + P.playerDamage * i;
-    this.player.bonusHp = P.playerHp * i;
-    this.book.applySupports();
-    this.player.heal(P.playerHp);
-    this.enemies.hpMult = 1 + P.enemyHp * i;
-    this.enemies.dmgMult = 1 + P.enemyDamage * i;
-    this.enemies.orbMult = 1 + P.orbValue * i;
-  }
+  powerUp(i) { powerUp(this, i); }
 
   /** 판의 끝. 이기면 격파 연출을 보여 준 뒤 결과 화면 */
   finish(win, reason) {
@@ -213,6 +145,7 @@ export class Game {
     if (this.state !== 'play') return; // 다음 장소로 가기 시작함 · 요황에게 짐
     this.bullets.update(dt, now);
     this.book.update(dt, now);
+    this.companion.update(dt, now);
     this.orbs.update(dt);
     this.cards.update();
     while (this.leveling.pending > 0) { this.leveling.pending--; this.cards.dropGroup(now); } // 레벨업 → 카드 3장이 둘레에 떨어진다
@@ -271,6 +204,7 @@ export class Game {
     this.bullets.draw();
     this.orbs.draw(t);
     this.cards.draw(t);
+    this.companion.draw(now);
     this.world.update(t, p);
     const [jx, jy] = this.fx.jitter();
     this.view.follow(p.x, p.y, p.z, false, jx, jy);

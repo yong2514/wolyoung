@@ -29,6 +29,7 @@ export const C3D = {
   hud: { toasts: 4, toastMs: 1700, tagSide: 40, tagPad: 14, tagTop: 136, farTags: 4, tagBottom: 110, chipWarnMs: 6000 }, // 알림 수·시간 · 이름표가 붙는 가장자리 · 법술 남은 시간 경고
   ai: { backOff: 90, lineW: 26 }, // 특수 요괴: 원귀가 물러나는 거리 · 돌진 예고선 너비
   bullet: { cap: 80, height: 24, scale: 1.3, trailMs: 60 }, // 요괴 탄: 수 · 뜬 높이 · 보이는 크기 배율 · 꼬리 간격
+  companion: { swords: 30, dropMs: 180, dropHeight: 220, bubbleY: 92 }, // 동료: 검비 그림 수 · 떨어지는 시간·높이 · 말풍선 높이
   veilAlpha: 0.4,         // 은형부: 투명한 정도
   orb: { height: 12, cap: 300 },
   perf: { lowFps: 42, sec: 3 }, // 이 프레임보다 낮은 채로 이만큼 지나면 화질을 한 단계 낮춘다

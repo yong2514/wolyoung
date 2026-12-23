@@ -130,8 +130,10 @@ export class Hud {
     const book = this.game.book;
     const box = $('spells');
     const keys = book.order;
-    while (box.children.length > keys.length) box.lastChild.remove();
-    while (box.children.length < keys.length) box.appendChild(document.createElement('div'));
+    const comp = this.game.companion;
+    const n = keys.length + (comp.active ? 1 : 0);
+    while (box.children.length > n) box.lastChild.remove();
+    while (box.children.length < n) box.appendChild(document.createElement('div'));
     keys.forEach((k, i) => {
       const left = book.timeLeft(k, now);
       const def = SPELLS[k];
@@ -143,6 +145,13 @@ export class Hud {
       if (el.className !== cls) el.className = cls;
       el.style.opacity = Number.isFinite(left) && left < C3D.hud.chipWarnMs ? 0.55 : 1;
     });
+    if (comp.active) { // 함께 있는 동료와 남은 시간
+      const el = box.lastChild;
+      const text = `${comp.def.name} · ${Math.ceil(comp.timeLeft(now) / 1000)}초`;
+      if (el.textContent !== text) el.textContent = text;
+      if (el.className !== 'comp') el.className = 'comp';
+      el.style.opacity = 1;
+    }
   }
 
   /** dt: 실제 시간(ms) */
