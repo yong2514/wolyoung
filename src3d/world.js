@@ -9,10 +9,12 @@ const FLAT = { decorPuddle: 1 };
 const TALL = { decorTree: 1 };
 
 export class World {
-  constructor(game, place) {
+  constructor(game, place, index = 0, look = C3D.places[0]) {
     const A = BALANCE.arena;
     const sc = game.view.scene;
-    const rng = game.rng.fork('arena');
+    const rng = game.rng.fork(index ? `arena${index}` : 'arena');
+    this.look = look;
+    this.index = index;
     this.A = A;
     this.x0 = -A.width / 2; this.x1 = A.width / 2;
     this.z0 = -A.height / 2; this.z1 = A.height / 2;
@@ -46,7 +48,7 @@ export class World {
 
   /** 풀 포기 (보기용, 지나갈 수 있음): 한 번에 그린다 */
   addGrass(game) {
-    const rng = game.rng.fork('grass');
+    const rng = game.rng.fork(`grass${this.index}`);
     const G = C3D.grass;
     const pos = [];
     for (let b = 0; b < 4; b++) { // 풀잎 4장을 부채꼴로
@@ -63,7 +65,7 @@ export class World {
     const q = new THREE.Quaternion();
     const up = new THREE.Vector3(0, 1, 0);
     const col = new THREE.Color();
-    const [dark, light] = G.colors.map((c) => new THREE.Color(c));
+    const [dark, light] = this.look.grass.map((c) => new THREE.Color(c));
     for (let i = 0; i < G.count; i++) { // 여기저기 무리 지어
       const [cx, cz] = [rng.range(this.x0, this.x1), rng.range(this.z0, this.z1)];
       const n = Math.min(G.count - i, rng.int(3, 9));

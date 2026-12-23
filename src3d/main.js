@@ -17,6 +17,7 @@ const opts = { auto: debug && q.get('auto') === '1', god: debug && q.get('god') 
 if (debug && /^[a-zA-Z]{1,14}:[1-5](,[a-zA-Z]{1,14}:[1-5]){0,12}$/.test(q.get('learn') ?? '')) {
   opts.learn = q.get('learn').split(',').map((s) => s.split(':')).filter(([k]) => Object.hasOwn(SPELLS, k)).map(([k, l]) => [k, Number(l)]);
 }
+if (debug && /^[0-3]$/.test(q.get('place') ?? '')) opts.place = Number(q.get('place')); // 점검용: 이 장소에서 시작
 const hook = (window.__w3d = { ready: false, errors: [], game: null, fps: 0, C3D });
 addEventListener('error', (e) => hook.errors.push(String(e.message)));
 addEventListener('unhandledrejection', (e) => hook.errors.push(String(e.reason)));
@@ -39,17 +40,18 @@ async function boot() {
     game?.dispose();
     game = hook.game = new Game(view, models, input, { ...opts, seed: opts.seed ?? newSeed() });
     game.onOver = (g) => {
-      say(`쓰러졌다\n\n버틴 시간 ${Math.floor(g.clock.now / 1000)}초 · 처치 ${g.stats.kills}\n점수 ${g.score}`);
+      const R = g.result;
+      say(`${R.win ? '요황을 봉인했다!' : R.reason}\n\n${g.place.name} (${g.placeIndex + 1}/4) · ${Math.floor(g.clock.now / 1000)}초\n처치 ${g.stats.kills} · 대형 요괴 ${g.stats.bosses - (R.win ? 0 : g.bosses.current ? 1 : 0)}\n점수 ${g.score}`);
       $('start').textContent = '다시 하기';
       $('start').hidden = false;
       $('cover').style.display = 'flex';
-      hook.over = { sec: Math.floor(g.clock.now / 1000), kills: g.stats.kills, level: g.leveling.level };
+      hook.over = { sec: Math.floor(g.clock.now / 1000), kills: g.stats.kills, level: g.leveling.level, place: g.placeIndex, win: R.win, reason: R.reason };
     };
     input.reset();
     $('cover').style.display = 'none';
   };
   $('bar').style.display = 'none';
-  say('손가락을 끌어 월영을 움직여요.\n법술은 저절로 나가요.\n레벨이 오르면 빛기둥의 카드를 주워요.');
+  say('손가락을 끌어 월영을 움직여요.\n법술은 저절로 나가요.\n레벨이 오르면 빛기둥의 카드를 주워요.\n30초를 버티면 대형 요괴가 나와요.');
   $('start').hidden = false;
   $('start').addEventListener('click', start);
   if (opts.auto) start();

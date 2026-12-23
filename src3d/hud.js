@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { SPELLS } from '../src/data/spells.js';
+import { BALANCE } from '../src/config/balance.js';
 import { C3D } from './config.js';
 
 // 화면 표시 (HTML): 체력 · 영기 · 시간 · 처치 · 레벨 · 알림 · 피해 숫자 · 가진 법술 · 카드 이름표 · 멸요인 버튼.
@@ -90,6 +91,19 @@ export class Hud {
     const far = x !== v.x || y !== v.y;
     if (el.far !== far) { el.far = far; el.classList.toggle('far', far); }
     el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -100%)`;
+    return far;
+  }
+
+  /** 장소를 옮길 때 화면을 어둡게·밝게 */
+  fade(on) { $('fade').style.opacity = on ? 1 : 0; }
+
+  /** 대형 요괴 체력 막대 (없으면 숨김) */
+  boss(e) {
+    const on = !!e;
+    if (this.last.bossOn !== on) { this.last.bossOn = on; $('boss').hidden = !on; }
+    if (!on) return;
+    this.set('bossName', e.def.name);
+    this.set('bossFill', `${Math.max(0, (e.hp / e.maxHp) * 100).toFixed(1)}%`, 'width');
   }
 
   /** 멸요인 버튼 보이기·숨기기 */
@@ -138,7 +152,12 @@ export class Hud {
     this.set('hpFill', `${Math.max(0, (p.hp / p.maxHp) * 100)}%`, 'width');
     this.set('hpText', `${Math.ceil(p.hp)} / ${p.maxHp}`);
     this.set('xpFill', `${g.leveling.ratio * 100}%`, 'width');
-    this.set('time', mmss(g.clock.now));
+    // 시간: 대형 요괴가 나오기까지 남은 시간. 요황이 나오면 봉인석이 부서지기까지 남은 시간
+    const B = g.bosses;
+    const left = B.king ? B.kingTimeLeft(g.clock.now) : BALANCE.arena.placeSec * 1000 - g.placeTime(g.clock.now);
+    this.set('time', mmss(Math.max(0, left) + 999));
+    $('time').classList.toggle('danger', !!B.king);
+    this.boss(B.current);
     this.set('wave', g.waveLabel);
     this.set('kills', `처치 ${g.stats.kills}`);
     this.set('level', `Lv ${g.leveling.level}`);

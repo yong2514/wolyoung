@@ -17,8 +17,9 @@ import { Marks } from './marks.js';
 import { Hud } from './hud.js';
 import { FieldCards } from './cards.js';
 import { SPELL_CLASSES } from './spells/index.js';
+import { Bosses } from './bosses.js';
 
-// 한 판 (3D): 달빛 숲에서 요괴 무리를 법술로 물리친다. 웨이브는 15초마다 거세진다.
+// 한 판 (3D): 장소 4곳을 차례로 지난다. 장소마다 30초(웨이브 2개) → 그 장소의 대형 요괴 → 쓰러뜨리면 다음 장소. 마지막은 요황.
 // 게임은 2D와 같이 1/60초 걸음·게임 시계·시드 난수로 진행하고, 법술·카드 규칙(spellbookCore·cards)도 2D와 같은 것을 쓴다.
 export class Game {
   constructor(view, models, input, opts) {
@@ -33,15 +34,11 @@ export class Game {
     this.cardRng = this.rng.fork('cards'); // 카드 순서 전용 → 같은 시드면 같은 카드
     this.autoRng = opts.auto ? this.rng.fork('auto') : null;
     this.clock = new GameClock();
-    this.state = 'play'; // play · aim(멸요인 구역 고르기, 게임은 멈춤) · over
-    this.stats = { kills: 0, elites: 0, cardPicks: {}, fusions: [] };
+    this.state = 'play'; // play · aim(멸요인 구역 고르기, 게임은 멈춤) · travel(장소 옮기는 중) · ending(요황 격파 연출) · over
+    this.stats = { kills: 0, elites: 0, bosses: 0, cardPicks: {}, fusions: [] };
+    this.result = null;  // 끝났을 때 { win, reason }
     this.rule = { effect: 1, playerHp: 1 }; // (법술 책이 읽는 값. 천기·수련은 나중 단계)
-    this.place = BALANCE.arena.places[0];
-    this.terrain = new Terrain(this.seed % 100000, BALANCE.arena, C3D.terrain);
-    view.scene.add(this.terrain.mesh);
-    this.world = new World(this, this.place);
-    this.physics = new Physics(this.terrain, this.world.obstacles, C3D.corpse.cap);
-    this.nav = new Nav(BALANCE.arena, this.world.obstacles, C3D.enemyCap + 4, C3D.nav);
+    this.enterPlace(opts.place ?? 0);
     this.fx = new Fx(this);
     this.marks = new Marks(this);
     this.hud = new Hud(this);
@@ -55,6 +52,8 @@ export class Game {
     this.book.learn(BALANCE.spells.startWith, 1);
     for (const [key, lv] of opts.learn ?? []) this.book.learn(key, lv); // 점검용
     this.cards = new FieldCards(this);
+    this.bosses = new Bosses(this);
+    if (this.placeIndex) this.powerUp(this.placeIndex); // 점검용: 뒤 장소에서 시작
     this.waveIndex = -1;
     this.waveLabel = '';
     this.acc = 0;
@@ -65,18 +64,116 @@ export class Game {
     this.hud.banner(this.place.name, '요괴를 물리치고 영기 구슬을 모으자');
   }
 
+  /** 이 장소에서 지난 시간 (게임 시간, ms) */
+  placeTime(now) { return now - this.placeStart; }
+
+  /** 장소 만들기: 땅 · 장애물 · 물리 · 길 찾기 (옮길 때는 앞 장소 것을 치운다) */
+  enterPlace(i) {
+    const sc = this.view.scene;
+    if (this.world) {
+      this.corpses.clear();
+      sc.remove(this.world.group, this.terrain.mesh);
+      this.physics.dispose();
+      this.nav.crowd.destroy();
+      this.nav.navMesh.destroy();
+    }
+    const look = C3D.places[i];
+    this.placeIndex = i;
+    this.place = BALANCE.arena.places[i];
+    this.placeStart = this.clock.now;
+    this.view.setMood(look);
+    this.terrain = new Terrain((this.seed % 100000) + i * 101, BALANCE.arena, { ...C3D.terrain, colors: look.ground });
+    sc.add(this.terrain.mesh);
+    this.world = new World(this, this.place, i, look);
+    this.physics = new Physics(this.terrain, this.world.obstacles, C3D.corpse.cap);
+    this.nav = new Nav(BALANCE.arena, this.world.obstacles, C3D.enemyCap + 6, C3D.nav);
+  }
+
+  /** 다음 장소로: 어두워졌다가 → 새 장소 → 밝아진다 */
+  travel() {
+    const i = this.placeIndex + 1;
+    const ms = BALANCE.arena.fadeMs;
+    this.state = 'travel';
+    this.input.reset();
+    this.hud.fade(true);
+    setTimeout(() => {
+      if (this.disposed) return;
+      this.moveEverything(i);
+      this.powerUp(i);
+      this.hud.fade(false);
+      this.hud.banner(this.place.name, `${i + 1}번째 장소 · 주인공도 요괴도 강해졌다`);
+      setTimeout(() => { if (!this.disposed && this.state === 'travel') this.state = 'play'; }, ms);
+    }, ms);
+  }
+
+  moveEverything(i) {
+    const p = this.player;
+    for (const e of this.enemies.list.slice()) this.enemies.remove(e); // 남은 요괴·탄은 사라짐
+    this.bullets.list.length = 0;
+    this.bosses.clearZones();
+    let xp = 0; // 바닥 구슬은 모두 영기로
+    for (const o of this.orbs.list) xp += o.value;
+    this.orbs.list.length = 0;
+    if (xp) this.gainXp(xp);
+    this.enterPlace(i);
+    p.x = 0; p.z = 0; // 주인공은 가운데로, 카드는 새 장소 안 다른 자리로
+    p.update(0, { x: 0, z: 0 }, this.clock.now);
+    for (const c of this.cards.list) {
+      const a = this.rng.next() * Math.PI * 2;
+      const d = this.rng.range(BALANCE.fieldCards.minDist, BALANCE.fieldCards.maxDist);
+      c.x = Math.cos(a) * d; c.z = Math.sin(a) * d;
+      this.world.clamp(c, 40);
+      this.world.block(c, 30);
+    }
+    this.view.follow(0, p.y, 0, true);
+  }
+
+  /** 장소마다 강해짐: 주인공 공격력·최대 체력, 요괴 체력·공격력·영기 */
+  powerUp(i) {
+    const P = BALANCE.arena.power;
+    this.book.damageMult = 1 + P.playerDamage * i;
+    this.player.bonusHp = P.playerHp * i;
+    this.book.applySupports();
+    this.player.heal(P.playerHp);
+    this.enemies.hpMult = 1 + P.enemyHp * i;
+    this.enemies.dmgMult = 1 + P.enemyDamage * i;
+    this.enemies.orbMult = 1 + P.orbValue * i;
+  }
+
+  /** 판의 끝. 이기면 격파 연출을 보여 준 뒤 결과 화면 */
+  finish(win, reason) {
+    if (this.result) return;
+    this.result = { win, reason };
+    const done = () => { if (!this.disposed) { this.state = 'over'; this.onOver?.(this); } };
+    if (!win) { done(); return; }
+    this.state = 'ending';
+    setTimeout(done, BALANCE.victory.resultDelayMs);
+  }
+
   gainXp(v) { this.leveling.add(v); }
 
   /** 이번 걸음에 움직일 거리 */
   moveVector(dt, now) {
     if (!this.autoRng) return this.input.take();
-    const a = this.autoVec; // 자동 플레이(점검용): 무작위로 걷고, 가끔 가까운 카드를 주우러 간다
-    if (now >= a.until) {
-      const c = this.cards.nearest();
-      const p = this.player;
-      const th = c && this.autoRng.chance(0.6) ? Math.atan2(c.z - p.z, c.x - p.x) : this.autoRng.next() * Math.PI * 2;
+    // 자동 플레이(점검용, 2D와 같은 방식): 카드가 있으면 가장 가까운 카드로, 대형 요괴가 있으면 그 둘레(약 200)를 돌고, 아니면 무작위로
+    const a = this.autoVec;
+    const p = this.player;
+    const c = this.cards.nearest();
+    const b = this.bosses.current;
+    if (c) {
+      const d = Math.hypot(c.x - p.x, c.z - p.z) || 1;
+      a.x = (c.x - p.x) / d; a.z = (c.z - p.z) / d; a.until = 0;
+    } else if (b) {
+      const [dx, dz] = [b.x - p.x, b.z - p.z];
+      const d = Math.hypot(dx, dz) || 1;
+      const toward = d > 240 ? 1 : d < 160 ? -1 : 0;
+      const [vx, vz] = [(dx / d) * toward - (dz / d) * 0.8, (dz / d) * toward + (dx / d) * 0.8];
+      const m = Math.hypot(vx, vz) || 1;
+      a.x = vx / m; a.z = vz / m; a.until = 0;
+    } else if (now >= a.until) {
+      const th = this.autoRng.next() * Math.PI * 2;
       const m = this.autoRng.chance(0.15) ? 0 : 1;
-      a.x = Math.cos(th) * m; a.z = Math.sin(th) * m; a.until = now + this.autoRng.range(500, 1500);
+      a.x = Math.cos(th) * m; a.z = Math.sin(th) * m; a.until = now + this.autoRng.range(600, 1800);
     }
     const k = (BALANCE.player.speed * dt) / 1000;
     return { x: a.x * k, z: a.z * k };
@@ -84,13 +181,16 @@ export class Game {
 
   waves(dt, now) {
     const W = BALANCE.waves;
-    const idx = Math.min(Math.floor(now / (W.waveSec * 1000)), W.list.length - 2);
+    // 장소마다 웨이브 2개(15초씩). 장소 번호가 오를수록 뒤쪽(센) 웨이브. 대형 요괴가 나오면 마지막(보스) 웨이브(요괴 적게)
+    const last = W.list.length - 1;
+    const local = Math.floor(this.placeTime(now) / (W.waveSec * 1000));
+    const idx = this.bosses.current ? last : Math.min(this.placeIndex * 2 + Math.min(local, 1), last - 1);
     if (idx !== this.waveIndex) {
       this.waveIndex = idx;
       const w = W.list[idx];
-      this.waveLabel = `웨이브 ${idx + 1} · ${w.label}`;
+      this.waveLabel = w.boss ? `${this.place.name} · 대형 요괴` : `${this.place.name} · 웨이브 ${idx + 1}`;
       this.eliteQueue = (w.elites ?? []).map((s) => now + s * 500);
-      if (idx > 0) this.hud.banner(`웨이브 ${idx + 1}`, w.label);
+      if (!w.boss && this.placeTime(now) >= 1000) this.hud.banner(`웨이브 ${idx + 1}`, w.label); // 장소의 첫 웨이브는 장소 알림이 대신
     }
     const w = W.list[this.waveIndex];
     this.acc += (w.rate * BALANCE.enemies.countMult * dt) / 1000;
@@ -109,13 +209,15 @@ export class Game {
     this.player.update(dt, this.moveVector(dt, now), now);
     this.waves(dt, now);
     this.enemies.update(dt, now);
+    this.bosses.update(dt, now);
+    if (this.state !== 'play') return; // 다음 장소로 가기 시작함 · 요황에게 짐
     this.bullets.update(dt, now);
     this.book.update(dt, now);
     this.orbs.update(dt);
     this.cards.update();
     while (this.leveling.pending > 0) { this.leveling.pending--; this.cards.dropGroup(now); } // 레벨업 → 카드 3장이 둘레에 떨어진다
     this.physics.step(dt / 1000);
-    if (this.player.hp <= 0) { this.state = 'over'; this.onOver?.(this); }
+    if (this.player.hp <= 0) this.finish(false, '쓰러졌다');
   }
 
   /** 멸요인: 게임을 멈추고 원을 옮겨 자리를 고른다. 「발동」하면 onFire(x, z) */
@@ -156,7 +258,7 @@ export class Game {
 
   /** 한 화면: 실제로 지난 시간(ms)만큼 게임을 진행하고 그린다 */
   frame(delta, t) {
-    if (this.state === 'play') {
+    if (this.state === 'play' || this.state === 'ending') {
       this.clock.feed(delta, this.speed);
       while (this.state === 'play' && this.clock.take()) this.step(STEP);
     } else if (this.state === 'aim') this.aimFrame();
@@ -179,6 +281,10 @@ export class Game {
   get score() { return this.stats.kills + Math.floor(this.clock.now / 1000) * 10; }
 
   dispose() {
+    this.disposed = true;
+    this.clock.scale = 1;
+    this.hud.fade(false);
+    this.hud.boss(null);
     this.hud.skill(false);
     this.hud.aim(false);
     this.physics.dispose();

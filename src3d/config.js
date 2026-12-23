@@ -4,22 +4,29 @@ export const C3D = {
   terrain: {
     border: 500,          // 결계 밖으로 더 그리는 땅 (산)
     hillAmp: 26, hillFreq: 0.0022, // 결계 안 언덕 높이·넓이
-    mountain: 260, ridgeFreq: 0.004, patchFreq: 0.006,
-    colors: [0x2c4a50, 0x3a3e60, 0x636a8c], // 풀 · 흙 · 바위
+    mountain: 260, ridgeFreq: 0.004, patchFreq: 0.006, // 땅 색은 아래 places
   },
   light: { sky: 0x93a4ff, ground: 0x1c1634, hemi: 1.25, moon: 0xd4dcff, moonK: 2.4, aura: 0xb9a6e8, auraSize: 300, auraAlpha: 0.5, shadow: 1024, shadowArea: 520 },
-  grass: { count: 1800, colors: [0x2e5a52, 0x6fa08a] }, // 풀 포기 수 · 색(어두운~밝은)
+  grass: { count: 1800 }, // 풀 포기 수
+  // 장소 4곳의 분위기 (순서는 balance_arena.js places와 같다): 땅 색(풀·흙·바위) · 풀 색(어두운~밝은) · 안개/하늘 · 하늘빛 · 달빛
+  places: [
+    { ground: [0x2c4a50, 0x3a3e60, 0x636a8c], grass: [0x2e5a52, 0x6fa08a], fog: 0x10153a, sky: 0x93a4ff, moon: 0xd4dcff }, // 달빛 숲
+    { ground: [0x1f4f66, 0x2a4a78, 0x5a7aa0], grass: [0x2a6a70, 0x7fc8c0], fog: 0x0c1f40, sky: 0x8fc8ff, moon: 0xcfeaff }, // 연꽃 호수
+    { ground: [0x4a4458, 0x5a4a52, 0x8a8494], grass: [0x4a4a5a, 0x9a94a8], fog: 0x1a1626, sky: 0xb8a8d8, moon: 0xe6dcff }, // 부서진 사당
+    { ground: [0x4a2a52, 0x5a2a44, 0x8a6a7a], grass: [0x5a2a5a, 0xc070a0], fog: 0x200c24, sky: 0xd890c0, moon: 0xffd9a0 }, // 봉인의 제단
+  ],
+  boss: { spawnDist: 560, patterns: ['charge', 'volley', 'slam'], blast: 520, bolts: 8 }, // 대형 요괴: 나오는 거리 · 요황의 패턴 · 격파 폭발 크기·번개 수
   fog: { color: 0x10153a, near: 1000, far: 2300 },
   nav: { cell: 0.3, agentRadius: 0.4, accel: 24, separation: 2.2, retarget: 14 }, // 길 찾기(미터): 격자 · 요괴 몸 · 가속 · 서로 비키기 · 한 걸음에 길을 다시 묻는 요괴 수
   enemyCap: 110,          // 한꺼번에 나오는 요괴 수 (3D는 2D의 150보다 적게)
-  spawnDist: 720,         // 주인공에게서 이만큼 떨어져 나온다
+  spawnDist: 540,         // 주인공에게서 이만큼 떨어져 나온다 (화면 가장자리쯤. 땅에서 솟아오른다)
   spawnRiseMs: 350,       // 땅에서 솟아오르는 시간
   corpse: { cap: 36, lifeMs: 1500, push: 330, up: 300, spin: 9 }, // 쓰러진 요괴가 물리로 날아감: 수 · 남는 시간 · 밀리는 힘 · 위로 · 구르기
   sword: { height: 28, hitPad: 9, cap: 40 }, // 비검: 뜬 높이 · 맞는 너비 · 한꺼번에 날아가는 수
   spells: { thunderRange: 460, orbHeight: 26, lotusCap: 8, talismanCap: 24, talismanSize: 20, ringCap: 24, aimReach: 460, annihilateBolts: 6 }, // 법술 그리기: 뇌부가 닿는 거리 · 구슬/고리 높이 · 장판·부적·고리 수 · 멸요인 원이 갈 수 있는 거리
   marks: { cap: 48, lift: 5, bolts: 14, boltW: 70, boltH: 420, boltMs: 200 }, // 땅 위 빛: 수 · 땅에서 띄움 · 낙뢰 기둥
   cards: { w: 24, h: 34, float: 34, pickPad: 10, beamW: 46, beamH: 300, beamAlpha: 0.75, glow: 46 }, // 바닥 카드: 크기 · 뜬 높이 · 줍는 여유 · 빛기둥
-  hud: { toasts: 4, toastMs: 1700, tagSide: 40, tagPad: 14, tagTop: 96, tagBottom: 110, chipWarnMs: 6000 }, // 알림 수·시간 · 이름표가 붙는 가장자리 · 법술 남은 시간 경고
+  hud: { toasts: 4, toastMs: 1700, tagSide: 40, tagPad: 14, tagTop: 136, farTags: 4, tagBottom: 110, chipWarnMs: 6000 }, // 알림 수·시간 · 이름표가 붙는 가장자리 · 법술 남은 시간 경고
   ai: { backOff: 90, lineW: 26 }, // 특수 요괴: 원귀가 물러나는 거리 · 돌진 예고선 너비
   bullet: { cap: 80, height: 24, scale: 1.3, trailMs: 60 }, // 요괴 탄: 수 · 뜬 높이 · 보이는 크기 배율 · 꼬리 간격
   veilAlpha: 0.4,         // 은형부: 투명한 정도

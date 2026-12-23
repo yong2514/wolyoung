@@ -44,6 +44,13 @@
     #aim button { position: absolute; bottom: 86px; height: 72px; border-radius: 16px; border: 2px solid #d9ccff; color: #fff; font: inherit; font-weight: 800; pointer-events: auto; }
     #aimCancel { left: 18px; width: 100px; font-size: 20px; background: #1d2350; }
     #aimFire { right: 18px; width: 200px; font-size: 28px; background: #4a3590; }
+    #time.danger { color: #ffb38a; }
+    #boss { position: absolute; left: 50%; top: 66px; width: 230px; transform: translateX(-50%); text-align: center; }
+    #boss[hidden] { display: none; }
+    #bossName { font-size: 14px; font-weight: 800; color: #ffd0b8; text-shadow: 0 1px 3px #0b0f26; }
+    #bossBar { height: 9px; margin-top: 3px; border-radius: 5px; background: rgba(11,15,38,.85); border: 1px solid rgba(255,208,184,.6); overflow: hidden; }
+    #bossFill { height: 100%; width: 100%; background: linear-gradient(#ff8a6a, #e0402c); transition: width .12s; }
+    #fade { position: fixed; inset: 0; background: #0c1028; opacity: 0; transition: opacity .4s; pointer-events: none; }
     #low { position: absolute; inset: 0; box-shadow: inset 0 0 90px 30px rgba(255,60,40,.55); opacity: 0; }
     #cover { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; background: rgba(8,10,28,.88); text-align: center; }
     #cover h1 { margin: 0; font-size: 34px; letter-spacing: 6px; color: #fff; text-shadow: 0 0 24px #b9a6e8; }
@@ -62,12 +69,14 @@
     <div id="time"></div><div id="wave"></div>
     <div id="kills"></div><div id="level"></div>
     <div id="banner"></div>
+    <div id="boss" hidden><div id="bossName"></div><div id="bossBar"><div id="bossFill"></div></div></div>
     <div id="toasts"></div>
     <div id="spells"></div>
     <button id="skill" hidden>멸</button>
     <div id="aim" hidden><p id="aimHint">화면을 끌어 원을 옮기세요</p><p id="aimCount"></p><button id="aimCancel">취소</button><button id="aimFire">발동</button></div>
     <div id="low"></div>
   </div>
+  <div id="fade"></div>
   <div id="cover"><h1>월영</h1><p id="coverText">월영을 부르는 중</p><div id="bar"><div id="barFill"></div></div><button id="start" hidden>시작</button></div>
   <script type="module" src="/src3d/main.js"></script>
 </body>

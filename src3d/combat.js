@@ -21,9 +21,10 @@ export class Orbs {
     this.s = new THREE.Vector3();
   }
 
-  drop(x, z, value) {
+  /** fly: 저절로 날아온다 (대형 요괴가 흘린 구슬) */
+  drop(x, z, value, fly = false) {
     if (this.list.length >= C3D.orb.cap) { this.game.leveling.add(value); return; }
-    this.list.push({ x, z, value, speed: 0, id: this.list.length });
+    this.list.push({ x, z, value, speed: fly ? BALANCE.orbs.pullSpeed : 0, id: this.list.length });
   }
 
   update(dt) {

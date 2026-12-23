@@ -120,6 +120,7 @@ export class FieldCards {
   draw(t) {
     const g = this.game;
     const K = C3D.cards;
+    let far = 0;
     for (const o of this.list) {
       const y = g.terrain.heightAt(o.x, o.z);
       o.root.position.set(o.x, y, o.z);
@@ -127,7 +128,8 @@ export class FieldCards {
       o.mesh.rotation.y = t / 500 + o.z;
       o.mesh.scale.setScalar(o.big);
       g.marks.sit(o.ground, o.x, o.z, K.glow * (1 + 0.12 * Math.sin(t / 200 + o.x)));
-      g.hud.tagAt(o.tag, this.v.set(o.x, y + K.float + K.h, o.z));
+      const off = g.hud.tagAt(o.tag, this.v.set(o.x, y + K.float + K.h, o.z));
+      o.tag.style.visibility = off && ++far > C3D.hud.farTags ? 'hidden' : 'visible'; // 화면 밖 이름표는 몇 장만 (가장자리가 붐비지 않게)
     }
   }
 

@@ -4,6 +4,7 @@ import { C3D } from './config.js';
 import { modelMaterial } from './assets.js';
 import { M } from './physics.js';
 import { AI, aiGoal } from './enemyAI.js';
+import { Corpses } from './corpses.js';
 
 // 요괴: 길 찾기 무리(Recast)가 움직이고, 종류·걸음마다 한 번에 그린다(InstancedMesh).
 // 쓰러지면 물리(Jolt)로 날아가 구른다.
@@ -21,26 +22,17 @@ export class Enemies {
     this.cap = C3D.enemyCap;
     this.nextId = 0;
     this.cursor = 0;
-    this.hpMult = 1;
+    this.hpMult = 1;   // 장소마다 강해짐 (game.powerUp)
     this.dmgMult = 1;
+    this.orbMult = 1;
     this.mat = modelMaterial();
     this.sets = {}; // 종류 → 걸음마다 InstancedMesh
-    this.defs = { ...Object.fromEntries(BALANCE.enemies.tiers.map((t) => [t.key, t])), ...BALANCE.enemies.types };
+    this.defs = { ...Object.fromEntries(BALANCE.enemies.tiers.map((t) => [t.key, t])), ...BALANCE.enemies.types,
+      ...Object.fromEntries(['yojang', 'yohwang'].map((k) => [k, { ...BALANCE.boss[k], boss: true }])) };
     this.m4 = new THREE.Matrix4();
     this.goal = { x: 0, z: 0 };
     this.warns = []; // 쉬는 예고 그림 (돌진선·탄 모으기·폭발 원)
-    // 쓰러진 요괴 (물리로 구르는 몸)
-    this.corpses = [];
-    this.corpsePool = [];
-    for (let i = 0; i < C3D.corpse.cap; i++) {
-      const g = new THREE.Group();
-      const mesh = new THREE.Mesh(undefined, this.mat);
-      mesh.castShadow = true;
-      g.add(mesh);
-      g.visible = false;
-      game.view.scene.add(g);
-      this.corpsePool.push({ g, mesh, body: null, until: 0 });
-    }
+    game.corpses = new Corpses(game, this.mat); // 쓰러진 요괴 (물리로 구르는 몸)
   }
 
   set(key) {
@@ -75,8 +67,8 @@ export class Enemies {
     this.spawnAt(key, g.player.x + Math.cos(a) * C3D.spawnDist, g.player.z + Math.sin(a) * C3D.spawnDist, now, elite);
   }
 
-  spawnAt(key, x, z, now, elite = false) {
-    if (this.list.length >= this.cap + 4) return; // (분열귀가 나뉠 자리 4개는 남겨 둔다)
+  spawnAt(key, x, z, now, elite = false, boss = false) {
+    if (this.list.length >= this.cap + (boss ? 6 : 4)) return null; // (분열귀가 나뉠 자리 4개 + 대형 요괴 자리는 남겨 둔다)
     const g = this.game;
     const pt = { x, z };
     g.world.clamp(pt, 40);
@@ -85,17 +77,19 @@ export class Enemies {
     const E = BALANCE.enemies;
     const grow = def.noGrowth ? 1 : 1 + E.hpGrowthPerMin * (now / 60000);
     const k = elite ? E.elite : { hpMult: 1, damageMult: 1, scale: 1, orbMult: 1 };
-    const speed = def.speed * (1 + (g.rng.next() - 0.5) * E.speedJitter);
+    const speed = def.speed * (boss ? 1 : 1 + (g.rng.next() - 0.5) * E.speedJitter);
     const e = {
       id: this.nextId++, key, def, elite, x: pt.x, z: pt.z, y: 0, angle: 0, born: now, flashUntil: 0,
-      hp: def.hp * grow * this.hpMult * k.hpMult, damage: def.damage * E.damageMult * this.dmgMult * k.damageMult,
-      radius: def.radius * k.scale, scale: k.scale, orb: Math.round(def.orb * k.orbMult),
+      hp: def.hp * (boss ? 1 : grow) * this.hpMult * k.hpMult, damage: def.damage * E.damageMult * this.dmgMult * k.damageMult,
+      radius: def.radius * k.scale, scale: k.scale, orb: Math.round(def.orb * k.orbMult * this.orbMult),
       speed, speedK: 1, slowMult: 1, slowUntil: 0, stunUntil: 0, dead: false,
       ai: { st: 'walk', t: 0, nextFire: 0 }, hold: false, swell: 1, warn: null,
     };
     e.agent = g.nav.add(e.x, e.z, e.radius, speed);
+    e.maxHp = e.hp;
     g.nav.goto(e.agent, g.player.x, g.player.z);
     this.list.push(e);
+    return e;
   }
 
   update(dt, now) {
@@ -112,7 +106,7 @@ export class Enemies {
     g.nav.step(dt / 1000);
     for (let i = list.length - 1; i >= 0; i--) { // 뒤에서부터: 폭귀가 스스로 사라져도 안전
       const e = list[i];
-      const k = now < e.stunUntil || e.hold ? 0.01 : now < e.slowUntil ? e.slowMult : 1; // 멈춤(봉인·예고 중)·느려짐(빙결)
+      const k = now < e.stunUntil || e.hold ? 0.01 : (now < e.slowUntil ? e.slowMult : 1) * (e.boost ?? 1); // 멈춤(봉인)·느려짐(빙결)·대형 요괴의 따라붙기
       if (k !== e.speedK) { e.speedK = k; e.agent.maxSpeed = (e.speed * k) / M; }
       const pos = e.agent.interpolatedPosition;
       const [nx, nz] = [pos.x * M, pos.z * M];
@@ -127,17 +121,10 @@ export class Enemies {
       const r = e.radius + p.radius;
       if (now - e.born <= C3D.spawnRiseMs || now < e.stunUntil) continue;
       if (d2 < r * r) p.hurt(e.damage, now);
-      AI[e.key]?.(this, e, dt / 1000, now, dx, dz, Math.sqrt(d2) || 1);
+      if (e.def.boss) g.bosses.step(e, dt / 1000, now, dx, dz, Math.sqrt(d2) || 1);
+      else AI[e.key]?.(this, e, dt / 1000, now, dx, dz, Math.sqrt(d2) || 1);
     }
-    // 쓰러진 요괴: 물리 몸을 따라 구르다 작아지며 사라진다
-    for (let i = this.corpses.length - 1; i >= 0; i--) {
-      const c = this.corpses[i];
-      const left = c.until - now;
-      if (left <= 0) { g.physics.release(c.body); c.g.visible = false; this.corpsePool.push(c); this.corpses.splice(i, 1); continue; }
-      c.g.position.fromArray(c.body.pos);
-      c.g.quaternion.fromArray(c.body.quat);
-      c.g.scale.setScalar(c.scale * Math.min(1, left / 300));
-    }
+    g.corpses.update(now);
   }
 
   /** (x, z) 둘레 r 안(몸 크기 포함)의 요괴를 out에 담아 돌려준다 (법술이 씀. 담은 뒤 쓰러져도 안전하게 e.dead를 본다) */
@@ -198,14 +185,16 @@ export class Enemies {
   }
 
   slow(e, mult, ms, now) {
+    if (e.def.boss) mult = Math.max(mult, BALANCE.boss.slowFloor); // 대형 요괴는 조금만 느려진다
     e.slowMult = Math.min(now < e.slowUntil ? e.slowMult : 1, mult);
     e.slowUntil = Math.max(e.slowUntil, now + ms);
   }
 
-  stun(e, ms, now) { e.stunUntil = Math.max(e.stunUntil, now + ms); }
+  stun(e, ms, now) { if (!e.def.boss) e.stunUntil = Math.max(e.stunUntil, now + ms); } // 대형 요괴는 멈추지 않는다
 
   /** 밀어내기 (호신강기) */
   push(e, dx, dz) {
+    if (e.def.boss) return;
     e.x += dx; e.z += dz;
     this.game.world.clamp(e, e.radius);
     this.place(e);
@@ -220,14 +209,21 @@ export class Enemies {
     e.flashUntil = now + 90;
     g.hud.number(e.x, e.y + e.radius * 2.6, e.z, Math.round(dmg));
     g.fx.burst(e.x, e.y + e.radius, e.z, 3, 0xd9ccff, 110);
+    if (e.def.boss) { // 대형 요괴: 체력을 잃을 때마다 영기 구슬을 흘린다 → 보스전에도 카드가 나온다
+      const step = e.maxHp * BALANCE.boss.shedEveryRatio;
+      for (e.shed ??= step; e.maxHp - Math.max(0, e.hp) >= e.shed; e.shed += step) {
+        const a = g.rng.next() * Math.PI * 2;
+        g.orbs.drop(e.x + Math.cos(a) * (e.radius + 20), e.z + Math.sin(a) * (e.radius + 20), BALANCE.boss.shedOrb, true);
+      }
+    }
     if (e.hp <= 0) this.kill(e, dx, dz, now);
   }
 
   kill(e, dx, dz, now) {
     const g = this.game;
-    const K = C3D.corpse;
     this.remove(e);
     g.stats.kills++;
+    if (e.def.boss) { g.bosses.onKilled(e); return; } // 대형 요괴: 큰 폭발 연출 (bosses.js)
     for (let k = 0; k < (e.def.splitCount ?? 0); k++) { // 분열귀: 작은 분열귀로 나뉜다
       const a = (k / e.def.splitCount) * Math.PI * 2 + g.rng.next();
       this.spawnAt('splitling', e.x + Math.cos(a) * 14, e.z + Math.sin(a) * 14, now);
@@ -236,19 +232,7 @@ export class Enemies {
     g.orbs.drop(e.x, e.z, e.orb);
     g.fx.burst(e.x, e.y + e.radius, e.z, e.elite ? 16 : 7, 0xb98cff, 200);
     g.fx.shake(e.elite ? 6 : 1.5);
-    const c = this.corpsePool.pop();
-    if (!c) return;
-    const f = g.fxRng;
-    const d = Math.hypot(dx, dz) || 1;
-    c.body = g.physics.toss(e.x, e.y + 22, e.z, (dx / d) * K.push + f.range(-90, 90), K.up + f.range(0, 140), (dz / d) * K.push + f.range(-90, 90),
-      [f.range(-K.spin, K.spin), f.range(-K.spin, K.spin), f.range(-K.spin, K.spin)]);
-    c.mesh.geometry = g.models[e.key][0];
-    c.mesh.position.y = -e.radius;
-    c.mesh.rotation.y = e.angle;
-    c.scale = e.scale;
-    c.until = now + K.lifeMs;
-    c.g.visible = true;
-    this.corpses.push(c);
+    g.corpses.toss(e, dx, dz, now);
   }
 
   /** 그리기: 종류·걸음마다 자리를 채운다 */

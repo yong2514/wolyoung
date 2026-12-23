@@ -14,7 +14,8 @@ export class View {
     this.scene.background = new THREE.Color(C3D.fog.color);
     this.scene.fog = new THREE.Fog(C3D.fog.color, C3D.fog.near, C3D.fog.far);
     this.camera = new THREE.PerspectiveCamera(C3D.camera.fov, 1, 20, 4000);
-    this.scene.add(new THREE.HemisphereLight(L.sky, L.ground, L.hemi));
+    this.hemi = new THREE.HemisphereLight(L.sky, L.ground, L.hemi);
+    this.scene.add(this.hemi);
     this.moon = new THREE.DirectionalLight(L.moon, L.moonK);
     this.moon.castShadow = true;
     this.moon.shadow.mapSize.set(L.shadow, L.shadow);
@@ -49,6 +50,14 @@ export class View {
     this.camera.lookAt(f.x + jx, f.y + K.lookUp + jy, f.z - K.ahead);
     this.moon.position.set(f.x - 420, f.y + 900, f.z + 260);
     this.moon.target.position.set(f.x, f.y, f.z);
+  }
+
+  /** 장소의 분위기: 하늘·안개·달빛 색 */
+  setMood(look) {
+    this.scene.background.set(look.fog);
+    this.scene.fog.color.set(look.fog);
+    this.hemi.color.set(look.sky);
+    this.moon.color.set(look.moon);
   }
 
   /** 느리면 한 단계 낮춘다. 더 낮출 수 없으면 false */

@@ -285,5 +285,8 @@
   요괴: within·nearest·hit·slow·stun·push. 점검용 주소 값 `learn=법술:단계,…`(debug=1일 때만).
 - 3단계 끝: 특수 요괴 행동(`src3d/enemyAI.js`) — 돌진귀(예고선 → 돌진)·원귀(거리 유지 → 빛 모아 탄)·폭귀(예고 원 → 자폭)·분열귀(둘로 나뉨)·방패귀(날아온 공격을 앞에서 80% 막음: hit의 blockable).
   서 있어야 할 때는 e.hold(길 찾기 속도 0.01), 직접 옮길 때는 enemies.place(teleport). 예고 그림은 enemies.warnTake/warnFree.
-- 다음: 장소 4곳·대형 요괴(30초) → 동료 카드 → 부활·저장·수련 → 물리 장난감(폭발 항아리).
+- 4단계 끝: 장소 4곳(달빛 숲 → 연꽃 호수 → 부서진 사당 → 봉인의 제단, 분위기 색은 C3D.places) · 장소마다 30초 → 대형 요괴(`src3d/bosses.js`: 요장 = 돌진+부하, 요황 = 돌진·탄막·내려찍기·2단계·광폭화·120초 제한) → 큰 폭발 → 다음 장소.
+  game.enterPlace(i)가 땅·장애물·물리·길 찾기를 새로 만든다(앞 장소 것은 치움). travel·moveEverything·powerUp은 2D arena.js와 같은 규칙. 끝은 game.finish(win, reason) → game.result.
+  쓰러진 요괴는 `src3d/corpses.js`로 나눔. 요장을 이기면 보물상자 대신 카드 3장. 점검용 주소 값 `place=0~3`.
+- 다음: 동료 카드 → 부활·저장·수련 → 물리 장난감(폭발 항아리).
 - 알려진 문제: 실제 휴대폰에서 프레임을 못 봤다(컴퓨터 60). 동료 모형은 아직 안 구움. 경지 돌파·소리는 아직 없음.
