@@ -283,5 +283,7 @@
   규칙은 2D와 같은 것을 쓴다: `src/systems/spellbookCore.js`(법술 책, 2D는 spellbook.js가 클래스만 넣음)·`cards.js`·`spells/base.js`·`data/spells.js`.
   3D 쪽은 `src3d/spells/`(sword·area·zones·orbit·index=멸요인+목록)·`src3d/cards.js`·`src3d/marks.js`(땅 위 빛: 고리·부채꼴·낙뢰, 땅 기울기에 맞춰 눕힘).
   요괴: within·nearest·hit·slow·stun·push. 점검용 주소 값 `learn=법술:단계,…`(debug=1일 때만).
-- 다음: 특수 요괴 행동 → 장소 4곳·대형 요괴(30초) → 동료 카드 → 부활·저장·수련 → 물리 장난감(폭발 항아리).
+- 3단계 끝: 특수 요괴 행동(`src3d/enemyAI.js`) — 돌진귀(예고선 → 돌진)·원귀(거리 유지 → 빛 모아 탄)·폭귀(예고 원 → 자폭)·분열귀(둘로 나뉨)·방패귀(날아온 공격을 앞에서 80% 막음: hit의 blockable).
+  서 있어야 할 때는 e.hold(길 찾기 속도 0.01), 직접 옮길 때는 enemies.place(teleport). 예고 그림은 enemies.warnTake/warnFree.
+- 다음: 장소 4곳·대형 요괴(30초) → 동료 카드 → 부활·저장·수련 → 물리 장난감(폭발 항아리).
 - 알려진 문제: 실제 휴대폰에서 프레임을 못 봤다(컴퓨터 60). 동료 모형은 아직 안 구움. 경지 돌파·소리는 아직 없음.

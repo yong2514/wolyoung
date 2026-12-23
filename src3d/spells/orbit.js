@@ -143,7 +143,7 @@ export class MoonRing extends AttackSpell {
       for (const e of g.enemies.within(r.x, r.z, R, this.near)) {
         if (e.dead || now < e.moonNext) continue;
         e.moonNext = now + hitCd;
-        g.enemies.hit(e, r.damage, now, px, pz);
+        g.enemies.hit(e, r.damage, now, px, pz, true);
       }
     }
   }

@@ -3,6 +3,7 @@ import { BALANCE } from '../src/config/balance.js';
 import { C3D } from './config.js';
 import { modelMaterial } from './assets.js';
 import { M } from './physics.js';
+import { AI, aiGoal } from './enemyAI.js';
 
 // 요괴: 길 찾기 무리(Recast)가 움직이고, 종류·걸음마다 한 번에 그린다(InstancedMesh).
 // 쓰러지면 물리(Jolt)로 날아가 구른다.
@@ -26,6 +27,8 @@ export class Enemies {
     this.sets = {}; // 종류 → 걸음마다 InstancedMesh
     this.defs = { ...Object.fromEntries(BALANCE.enemies.tiers.map((t) => [t.key, t])), ...BALANCE.enemies.types };
     this.m4 = new THREE.Matrix4();
+    this.goal = { x: 0, z: 0 };
+    this.warns = []; // 쉬는 예고 그림 (돌진선·탄 모으기·폭발 원)
     // 쓰러진 요괴 (물리로 구르는 몸)
     this.corpses = [];
     this.corpsePool = [];
@@ -69,7 +72,13 @@ export class Enemies {
     if (this.list.length >= this.cap) return;
     const g = this.game;
     const a = g.rng.next() * Math.PI * 2;
-    const pt = { x: g.player.x + Math.cos(a) * C3D.spawnDist, z: g.player.z + Math.sin(a) * C3D.spawnDist };
+    this.spawnAt(key, g.player.x + Math.cos(a) * C3D.spawnDist, g.player.z + Math.sin(a) * C3D.spawnDist, now, elite);
+  }
+
+  spawnAt(key, x, z, now, elite = false) {
+    if (this.list.length >= this.cap + 4) return; // (분열귀가 나뉠 자리 4개는 남겨 둔다)
+    const g = this.game;
+    const pt = { x, z };
     g.world.clamp(pt, 40);
     g.world.block(pt, 30);
     const def = this.defs[key];
@@ -82,6 +91,7 @@ export class Enemies {
       hp: def.hp * grow * this.hpMult * k.hpMult, damage: def.damage * E.damageMult * this.dmgMult * k.damageMult,
       radius: def.radius * k.scale, scale: k.scale, orb: Math.round(def.orb * k.orbMult),
       speed, speedK: 1, slowMult: 1, slowUntil: 0, stunUntil: 0, dead: false,
+      ai: { st: 'walk', t: 0, nextFire: 0 }, hold: false, swell: 1, warn: null,
     };
     e.agent = g.nav.add(e.x, e.z, e.radius, speed);
     g.nav.goto(e.agent, g.player.x, g.player.z);
@@ -95,11 +105,14 @@ export class Enemies {
     // 한 걸음에 몇 마리씩만 길을 다시 묻는다 (주인공이 움직이므로)
     for (let i = 0; i < C3D.nav.retarget && list.length; i++) {
       this.cursor = (this.cursor + 1) % list.length;
-      g.nav.goto(list[this.cursor].agent, p.x, p.z);
+      const e = list[this.cursor];
+      const to = aiGoal(e, p, this.goal);
+      g.nav.goto(e.agent, to.x, to.z);
     }
     g.nav.step(dt / 1000);
-    for (const e of list) {
-      const k = now < e.stunUntil ? 0.01 : now < e.slowUntil ? e.slowMult : 1; // 멈춤(봉인)·느려짐(빙결)
+    for (let i = list.length - 1; i >= 0; i--) { // 뒤에서부터: 폭귀가 스스로 사라져도 안전
+      const e = list[i];
+      const k = now < e.stunUntil || e.hold ? 0.01 : now < e.slowUntil ? e.slowMult : 1; // 멈춤(봉인·예고 중)·느려짐(빙결)
       if (k !== e.speedK) { e.speedK = k; e.agent.maxSpeed = (e.speed * k) / M; }
       const pos = e.agent.interpolatedPosition;
       const [nx, nz] = [pos.x * M, pos.z * M];
@@ -108,11 +121,13 @@ export class Enemies {
       const [dx, dz] = [p.x - e.x, p.z - e.z];
       const d2 = dx * dx + dz * dz;
       // 가까우면 주인공을, 멀면 가는 쪽을 본다
-      let want = d2 < 200 * 200 || vx * vx + vz * vz < 0.01 ? Math.atan2(dx, dz) : Math.atan2(vx, vz);
+      let want = e.hold && e.ai.dx !== undefined ? Math.atan2(e.ai.dx, e.ai.dz) : d2 < 200 * 200 || vx * vx + vz * vz < 0.01 ? Math.atan2(dx, dz) : Math.atan2(vx, vz);
       want -= e.angle;
       e.angle += Math.atan2(Math.sin(want), Math.cos(want)) * 0.2;
       const r = e.radius + p.radius;
-      if (d2 < r * r && now - e.born > C3D.spawnRiseMs && now >= e.stunUntil) p.hurt(e.damage, now);
+      if (now - e.born <= C3D.spawnRiseMs || now < e.stunUntil) continue;
+      if (d2 < r * r) p.hurt(e.damage, now);
+      AI[e.key]?.(this, e, dt / 1000, now, dx, dz, Math.sqrt(d2) || 1);
     }
     // 쓰러진 요괴: 물리 몸을 따라 구르다 작아지며 사라진다
     for (let i = this.corpses.length - 1; i >= 0; i--) {
@@ -139,9 +154,47 @@ export class Enemies {
     return best;
   }
 
-  /** 법술로 때림. (fx, fz): 맞은 쪽 (없으면 주인공 쪽에서) */
-  hit(e, dmg, now, fx = this.game.player.x, fz = this.game.player.z) {
-    if (!e.dead) this.damage(e, dmg, e.x - fx, e.z - fz, now);
+  /** 법술로 때림. (fx, fz): 맞은 쪽 (없으면 주인공 쪽에서). blockable: 날아온 공격 — 방패귀가 앞에서 막는다 */
+  hit(e, dmg, now, fx = this.game.player.x, fz = this.game.player.z, blockable = false) {
+    if (e.dead) return;
+    if (blockable && e.def.blockArcDeg) {
+      const p = this.game.player;
+      let da = Math.atan2(fz - e.z, fx - e.x) - Math.atan2(p.z - e.z, p.x - e.x);
+      da = Math.atan2(Math.sin(da), Math.cos(da));
+      if (Math.abs(da) <= (e.def.blockArcDeg * Math.PI) / 360) {
+        dmg *= e.def.blockMult;
+        this.game.fx.burst(e.x, e.y + e.radius * 1.5, e.z, 4, 0xdfe4f2, 160);
+      }
+    }
+    this.damage(e, dmg, e.x - fx, e.z - fz, now);
+  }
+
+  /** 예고 그림 빌리기·돌려주기. kind: line·ring·disc */
+  warnTake(e, kind, color) {
+    const mk = this.game.marks;
+    const m = e.warn = this.warns.pop() ?? mk.plane('white', color, 0.3);
+    m.geometry = kind === 'line' ? mk.lineGeo : kind === 'ring' ? mk.ringGeo : mk.discGeo;
+    m.material.color.set(color);
+    m.material.opacity = 0.3;
+    m.visible = true;
+  }
+
+  warnFree(e) {
+    if (!e.warn) return;
+    e.warn.visible = false;
+    this.warns.push(e.warn);
+    e.warn = null;
+  }
+
+  /** 요괴를 지금 자리(e.x, e.z)로 옮긴다 (돌진·밀려남) */
+  place(e) { e.agent.teleport({ x: e.x / M, y: 0, z: e.z / M }); }
+
+  /** 없애기 (처치 아님: 자폭) */
+  remove(e) {
+    e.dead = true;
+    this.warnFree(e);
+    this.list.splice(this.list.indexOf(e), 1);
+    this.game.nav.remove(e.agent);
   }
 
   slow(e, mult, ms, now) {
@@ -155,8 +208,8 @@ export class Enemies {
   push(e, dx, dz) {
     e.x += dx; e.z += dz;
     this.game.world.clamp(e, e.radius);
-    e.agent.teleport({ x: e.x / M, y: 0, z: e.z / M });
-    this.game.nav.goto(e.agent, this.game.player.x, this.game.player.z);
+    this.place(e);
+    if (!e.hold) this.game.nav.goto(e.agent, this.game.player.x, this.game.player.z);
   }
 
   /** 맞음. (dx, dz): 맞은 방향 */
@@ -173,10 +226,12 @@ export class Enemies {
   kill(e, dx, dz, now) {
     const g = this.game;
     const K = C3D.corpse;
-    e.dead = true;
-    this.list.splice(this.list.indexOf(e), 1);
-    g.nav.remove(e.agent);
+    this.remove(e);
     g.stats.kills++;
+    for (let k = 0; k < (e.def.splitCount ?? 0); k++) { // 분열귀: 작은 분열귀로 나뉜다
+      const a = (k / e.def.splitCount) * Math.PI * 2 + g.rng.next();
+      this.spawnAt('splitling', e.x + Math.cos(a) * 14, e.z + Math.sin(a) * 14, now);
+    }
     if (e.elite) g.stats.elites++;
     g.orbs.drop(e.x, e.z, e.orb);
     g.fx.burst(e.x, e.y + e.radius, e.z, e.elite ? 16 : 7, 0xb98cff, 200);
@@ -208,7 +263,7 @@ export class Enemies {
       e.y = g.terrain.heightAt(e.x, e.z);
       const rise = Math.min(1, (now - e.born) / C3D.spawnRiseMs); // 땅에서 솟아오름
       const w = Math.sin(t * A.enemyBobSpeed + e.id * 1.7) * A.enemyBob;
-      const s = e.scale * (0.3 + 0.7 * rise);
+      const s = e.scale * e.swell * (0.3 + 0.7 * rise);
       const [c, sn] = [Math.cos(e.angle), Math.sin(e.angle)];
       el[0] = c * s * (1 + w); el[1] = 0; el[2] = -sn * s * (1 + w); el[3] = 0;
       el[4] = 0; el[5] = s * (1 - w); el[6] = 0; el[7] = 0;

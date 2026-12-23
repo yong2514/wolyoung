@@ -10,6 +10,7 @@ import { Physics } from './physics.js';
 import { Nav } from './nav.js';
 import { Player } from './player.js';
 import { Enemies } from './enemies.js';
+import { EnemyBullets } from './enemyAI.js';
 import { Orbs } from './combat.js';
 import { Fx } from './fx.js';
 import { Marks } from './marks.js';
@@ -47,6 +48,7 @@ export class Game {
     this.effects = { number: (x, y, text, color) => this.hud.toast(text, color) }; // 법술 책의 알림("○○ 효과 끝")
     this.player = new Player(this);
     this.enemies = new Enemies(this);
+    this.bullets = new EnemyBullets(this);
     this.orbs = new Orbs(this);
     this.leveling = new Leveling();
     this.book = new SpellBookCore(this, SPELL_CLASSES);
@@ -107,6 +109,7 @@ export class Game {
     this.player.update(dt, this.moveVector(dt, now), now);
     this.waves(dt, now);
     this.enemies.update(dt, now);
+    this.bullets.update(dt, now);
     this.book.update(dt, now);
     this.orbs.update(dt);
     this.cards.update();
@@ -163,6 +166,7 @@ export class Game {
     this.marks.update(delta);
     p.draw(now);
     this.enemies.draw(now, t);
+    this.bullets.draw();
     this.orbs.draw(t);
     this.cards.draw(t);
     this.world.update(t, p);

@@ -26,6 +26,7 @@ export class Marks {
     this.fans = {};
     this.ringGeo = new THREE.RingGeometry(0.84, 1, 56).rotateX(-Math.PI / 2);
     this.discGeo = new THREE.CircleGeometry(1, 48).rotateX(-Math.PI / 2);
+    this.lineGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
     this.tex = {
       white: canvasTex(4, (c, s) => { c.fillStyle = '#fff'; c.fillRect(0, 0, s, s); }),
       glow: game.fx.glowTex,
@@ -88,6 +89,12 @@ export class Marks {
     mesh.quaternion.setFromUnitVectors(UP, this.n).multiply(this.q.setFromAxisAngle(UP, yaw));
     mesh.position.set(x, Math.max(T.heightAt(x, z), (a + b + c + e) / 4) + C3D.marks.lift, z);
     mesh.scale.setScalar(r);
+  }
+
+  /** 땅 위의 곧은 띠 (돌진 예고선): (x, z)에서 (dx, dz) 쪽으로 len만큼, 너비 w */
+  line(mesh, x, z, dx, dz, len, w) {
+    this.sit(mesh, x + (dx * len) / 2, z + (dz * len) / 2, len / 2, -Math.atan2(dz, dx));
+    mesh.scale.set(len, 1, w);
   }
 
   /** 잠깐 번지는 빛. kind: ring(고리)·disc(둥근 빛)·fan(부채꼴, angleDeg·dir) */

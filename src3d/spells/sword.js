@@ -63,7 +63,7 @@ export class FlyingSword extends AttackSpell {
         if (dead) break;
         if (e.dead || s.hit.has(e.id)) continue;
         s.hit.add(e.id);
-        g.enemies.hit(e, s.damage, now, s.x - s.vx, s.z - s.vz);
+        g.enemies.hit(e, s.damage, now, s.x - s.vx, s.z - s.vz, true);
         this.onHit(e, now);
         if (s.pierce-- <= 0) dead = true;
       }

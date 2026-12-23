@@ -79,7 +79,7 @@ export class BlueFlame extends AttackSpell {
       const [dx, dz] = [e.x - p.x, e.z - p.z];
       let da = Math.atan2(dz, dx) - dir;
       da = Math.atan2(Math.sin(da), Math.cos(da));
-      if (Math.abs(da) <= half + e.radius / Math.max(Math.hypot(dx, dz), 1)) g.enemies.hit(e, dmg, now);
+      if (Math.abs(da) <= half + e.radius / Math.max(Math.hypot(dx, dz), 1)) g.enemies.hit(e, dmg, now, p.x, p.z, true);
     }
     g.marks.flash('fan', p.x, p.z, { r0: range * 0.55, r1: range, life: 280, color: 0x5fb0ff, alpha: 0.85, tex: 'glow', dir, angleDeg: deg });
     g.marks.flash('fan', p.x, p.z, { r0: range * 0.3, r1: range * 0.75, life: 220, color: 0xcfeaff, alpha: 0.7, dir, angleDeg: deg });

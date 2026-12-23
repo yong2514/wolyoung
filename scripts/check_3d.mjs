@@ -27,7 +27,7 @@ try {
     }
     console.log('  3D 다시 하기 3번:', JSON.stringify(await page.evaluate(() => window.__w3d.over)));
   }
-  if (process.env.JS) { await page.evaluate(process.env.JS); await page.waitForTimeout(600); }
+  if (process.env.JS) { const out = await page.evaluate(process.env.JS); if (out !== undefined) console.log('  JS:', out); await page.waitForTimeout(600); }
   if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
   const avg = Math.round(fps.slice(3).reduce((a, b) => a + b, 0) / Math.max(1, fps.length - 3));
   const all = [...errs, ...r.errors];

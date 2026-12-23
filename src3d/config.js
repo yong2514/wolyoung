@@ -20,6 +20,8 @@ export const C3D = {
   marks: { cap: 48, lift: 5, bolts: 14, boltW: 70, boltH: 420, boltMs: 200 }, // 땅 위 빛: 수 · 땅에서 띄움 · 낙뢰 기둥
   cards: { w: 24, h: 34, float: 34, pickPad: 10, beamW: 46, beamH: 300, beamAlpha: 0.75, glow: 46 }, // 바닥 카드: 크기 · 뜬 높이 · 줍는 여유 · 빛기둥
   hud: { toasts: 4, toastMs: 1700, tagSide: 40, tagPad: 14, tagTop: 96, tagBottom: 110, chipWarnMs: 6000 }, // 알림 수·시간 · 이름표가 붙는 가장자리 · 법술 남은 시간 경고
+  ai: { backOff: 90, lineW: 26 }, // 특수 요괴: 원귀가 물러나는 거리 · 돌진 예고선 너비
+  bullet: { cap: 80, height: 24, scale: 1.3, trailMs: 60 }, // 요괴 탄: 수 · 뜬 높이 · 보이는 크기 배율 · 꼬리 간격
   veilAlpha: 0.4,         // 은형부: 투명한 정도
   orb: { height: 12, cap: 300 },
   perf: { lowFps: 42, sec: 3 }, // 이 프레임보다 낮은 채로 이만큼 지나면 화질을 한 단계 낮춘다
