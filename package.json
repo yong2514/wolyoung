@@ -7,7 +7,7 @@
     "dev": "vite --host",
     "build": "vite build",
     "preview": "vite preview --host",
-    "check": "vite build && node scripts/check.mjs && node scripts/check_3d.mjs 20",
+    "check": "vite build && node scripts/check.mjs && node scripts/check_3d.mjs 20 && node scripts/check_3d_rank.mjs",
     "bake3d": "node scripts/bake3d.mjs"
   },
   "dependencies": {

@@ -314,5 +314,8 @@
   이 기기 순위(저장 records 높은 점수 10개, 결과 화면에 위 3개 + 이번 판). 수련에 「혼등 등잔」 추가(TRAIN_KEYS 6개 = 2D와 같음).
 - 12단계 끝: 일일 임무 · 7일 출석(`src3d/daily.js`, 그날의 임무 3개·보상은 2D와 같음: systems/daily.js missionsOf · balance_daily). 보상은 저절로.
   시작 화면 「임무 n/3」 버튼 → 화면(.panel, 수련과 같은 모양). 출석은 열 때 저절로(첫 판 뒤부터). 저장 daily{day,progress,bonus}·attend{day,n}.
-- 다음: 2D에만 있는 기능(주간 순위(Supabase)·도전장·오늘의 도전·천기·기억 조각·인연·업적)을 3D로.
+- 13단계 끝: 주간 순위(`src3d/rank.js`). 2D와 같은 서버·같은 순위표(supabase/ranking.sql, 점수 공식이 같다: 처치 + 초×10 + 경지 + 봉인). 주소·공개 키는 src/config/online.js(지금 비어 있어 꺼져 있음 → 「순위」 버튼이 안 나옴).
+  「내 기록 올리기」를 눌러 닉네임(2D ui/nickname.js)을 정한 사람만 올리고 그 뒤로는 저절로. 저장 nick·rank{on,week,best,sent}. ranking.js에 postScore를 내보냄.
+  점검 `scripts/check_3d_rank.mjs`(진짜 SQL을 pglite에 넣은 가짜 서버, npm run check 끝에 돈다).
+- 다음: 2D에만 있는 기능(도전장·오늘의 도전·천기·기억 조각·인연·업적)을 3D로.
 - 알려진 문제: 실제 휴대폰에서 프레임을 못 봤다(컴퓨터 60).

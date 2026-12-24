@@ -6,7 +6,7 @@ import { BALANCE } from '../src/config/balance.js';
 
 const SHOTS = process.env.SHOTS;
 const URL_ = 'https://rank.test';
-const COLS = ['nick', 'score', 'realm', 'kills', 'sec', 'clear', 'sima'];
+export const COLS = ['nick', 'score', 'realm', 'kills', 'sec', 'clear', 'sima'];
 
 /** 게임의 점수 공식 (systems/score.js와 같은 값들) */
 const scoreOf = (r) => {
@@ -15,7 +15,7 @@ const scoreOf = (r) => {
 };
 const run = (o) => { const r = { nick: '달토끼', realm: 4, kills: 900, sec: 300, clear: true, sima: 0, ...o }; return { ...r, score: o.score ?? scoreOf(r) }; };
 
-async function server() {
+export async function server() {
   const db = new PGlite();
   await db.exec('create role anon; create role authenticated;');
   const sql = readFileSync('supabase/ranking.sql', 'utf8');

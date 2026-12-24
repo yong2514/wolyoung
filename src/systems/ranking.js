@@ -44,6 +44,9 @@ export async function fetchRank(score) {
   return int(n, 1e9) ? n : null;
 }
 
+/** 기록 하나 올리기 (3D 월영 src3d/rank.js도 쓴다) */
+export async function postScore(nick, rec) { await call('scores', { nick, ...rec }); }
+
 /** 저장의 이번 주 칸. 주가 바뀌었으면 새로 (올리기 선택은 그대로) */
 export function rankWeek(save) {
   const week = weekNumber();
@@ -64,7 +67,7 @@ export async function sendBest(save) {
   const r = rankWeek(save);
   if (!r.best || r.best.score <= r.sent || !NICK_RE.test(save.nick)) return false;
   const { week, best } = r;
-  await call('scores', { nick: save.nick, ...best });
+  await postScore(save.nick, best);
   const done = (s) => { if (s.rank.week === week) s.rank.sent = Math.max(s.rank.sent, best.score); };
   done(save);
   const now = loadSave(); // 기다리는 동안 저장이 바뀌었을 수 있다 → 새로 읽어 그 칸만

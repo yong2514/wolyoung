@@ -13,6 +13,7 @@ import { sfx } from '../src/systems/audio.js';
 import { runSeonok, nextGoal, openTraining } from './training.js';
 import { drawRoster, chosen, newlyMet } from './roster.js';
 import { attend, noteRun, dailyLabel, openDaily } from './daily.js';
+import { rankingOn, noteRank, openRank } from './rank.js';
 import { COMPANION_KEYS } from '../src/data/companions.js';
 
 // 월영 3D: 받기(모형·물리·길 찾기) → 시작 → 한 판 → 결과 → 다시
@@ -64,10 +65,12 @@ async function boot() {
       const R = g.result;
       const S = test ? { ...loadSave(), isBest: false, gained: 0, lampGain: 0, rank: 0, records: [] } : recordRun(g.score, R.win, runSeonok(g, R.win, loadSave().runs === 0), Math.floor(g.clock.now / 1000), g.placeIndex);
       const daily = test ? [] : noteRun(g, R.win); // 임무 (보상은 저절로)
+      if (!test) noteRank(g, R.win); // 주간 순위 (켜져 있을 때만)
       const have = loadSave();
       say(`${R.win ? '요황을 봉인했다!' : R.reason}\n\n${g.place.name} (${g.placeIndex + 1}/4) · ${Math.floor(g.clock.now / 1000)}초\n처치 ${g.stats.kills} · 대형 요괴 ${g.stats.bosses - (R.win ? 0 : g.bosses.current ? 1 : 0)}\n점수 ${g.score}${S.isBest ? ' · 신기록!' : ''}\n\n${records(S)}\n선옥 +${S.gained}${S.lampGain ? ` · 혼등 +${S.lampGain}` : ''}${daily.map((t) => `\n${t}`).join('')}\n가진 선옥 ${have.seonok}\n${nextGoal(have)}${newlyMet(before, S.clears).map((n) => `\n새 동료 ${n}을(를) 만났어요!`).join('')}${ranks(S)}`);
       drawRoster();
       $('trainOpen').hidden = $('dailyOpen').hidden = false;
+      $('rankOpen').hidden = !rankingOn();
       $('dailyOpen').textContent = dailyLabel();
       $('start').textContent = '다시 하기';
       $('start').hidden = false;
@@ -81,6 +84,8 @@ async function boot() {
   $('trainOpen').hidden = $('dailyOpen').hidden = first.runs === 0; // 첫 판이 끝날 때까지는 메뉴를 보이지 않는다
   $('dailyOpen').textContent = dailyLabel();
   $('dailyOpen').addEventListener('click', () => openDaily(() => {}));
+  $('rankOpen').hidden = first.runs === 0 || !rankingOn(); // 서버 주소가 없으면 순위는 나오지 않는다
+  $('rankOpen').addEventListener('click', openRank);
   const came = first.runs > 0 ? attend() : null; // 출석 (첫 판 뒤부터)
   $('trainOpen').addEventListener('click', () => openTraining(() => {}));
   drawRoster();

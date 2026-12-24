@@ -82,12 +82,15 @@
     #cover #soundBtn { position: absolute; right: 14px; top: calc(env(safe-area-inset-top) + 14px); font-size: 13px; padding: 6px 14px; min-height: 44px; background: #161b40; border-width: 1px; }
     #menuRow { display: flex; gap: 10px; }
     #cover #menuRow button { font-size: 16px; padding: 10px 26px; min-height: 44px; background: #1d2350; }
-    #dailyList { width: 100%; max-width: 420px; display: flex; flex-direction: column; gap: 10px; }
+    #dailyList, #rankList { width: 100%; max-width: 420px; display: flex; flex-direction: column; gap: 10px; }
     .panel .mark { font-size: 16px; color: #dfe4f2; min-width: 56px; text-align: right; }
     .panel .row.done { border-color: #9fe8c8; }
     .panel .row.done .mark { color: #9fe8c8; }
-    #dailyNote { margin: 0; font-size: 13px; line-height: 1.6; color: #b9a6e8; white-space: pre-line; text-align: center; }
-    #trainClose, #dailyClose { margin-top: 6px; padding: 0 40px; background: #1d2350 !important; }
+    #dailyNote, #rankNote, .panel .wait { margin: 0; font-size: 13px; line-height: 1.6; color: #b9a6e8; white-space: pre-line; text-align: center; }
+    #rankSend { padding: 0 26px; }
+    #rankSend[hidden] { display: none; }
+    #cover #menuRow button { padding: 10px 18px; }
+    #trainClose, #dailyClose, #rankClose { margin-top: 6px; padding: 0 40px; background: #1d2350 !important; }
     .panel { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: calc(env(safe-area-inset-top) + 28px) 16px 24px; box-sizing: border-box; background: rgba(8,10,28,.97); overflow-y: auto; touch-action: pan-y; }
     .panel h2 { margin: 0; font-size: 26px; letter-spacing: 4px; color: #fff; }
     #trainJade { margin: 0; font-size: 18px; font-weight: 700; color: #9fe8c8; }
@@ -120,8 +123,9 @@
     <div id="revive" hidden><p id="reviveTitle">쓰러졌다…</p><p id="reviveCount"></p><button id="reviveYes">다시 일어서기</button><button id="reviveNo">그만하기</button></div>
   </div>
   <div id="fade"></div>
-  <div id="cover"><h1>월영</h1><p id="coverText">월영을 부르는 중</p><div id="bar"><div id="barFill"></div></div><div id="roster" hidden><div id="rosterRow"></div><p id="rosterText"></p></div><button id="start" hidden>시작</button><div id="menuRow"><button id="trainOpen" hidden>수련</button><button id="dailyOpen" hidden>임무</button></div><button id="soundBtn">소리 켬</button></div>
+  <div id="cover"><h1>월영</h1><p id="coverText">월영을 부르는 중</p><div id="bar"><div id="barFill"></div></div><div id="roster" hidden><div id="rosterRow"></div><p id="rosterText"></p></div><button id="start" hidden>시작</button><div id="menuRow"><button id="trainOpen" hidden>수련</button><button id="dailyOpen" hidden>임무</button><button id="rankOpen" hidden>순위</button></div><button id="soundBtn">소리 켬</button></div>
   <div id="train" class="panel" hidden><h2>수련</h2><p id="trainJade"></p><div id="trainList"></div><button id="trainClose">닫기</button></div>
+  <div id="rank" class="panel" hidden><h2>이번 주 순위</h2><p id="rankNote"></p><button id="rankSend" hidden>내 기록 올리기</button><div id="rankList"></div><button id="rankClose">닫기</button></div>
   <div id="daily" class="panel" hidden><h2>오늘의 임무</h2><div id="dailyList"></div><p id="dailyNote"></p><button id="dailyClose">닫기</button></div>
   <script type="module" src="/src3d/main.js"></script>
 </body>
