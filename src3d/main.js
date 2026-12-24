@@ -30,7 +30,14 @@ const hook = (window.__w3d = { ready: false, errors: [], game: null, fps: 0, C3D
 addEventListener('error', (e) => hook.errors.push(String(e.message)));
 addEventListener('unhandledrejection', (e) => hook.errors.push(String(e.reason)));
 
-const records = (s) => `최고 점수 ${s.best}${s.clears ? ` · 요황 봉인 ${s.clears}번` : ''}`;
+const records = (s) => `최고 점수 ${s.best}${s.clears ? ` · 요황 봉인 ${s.clears}번` : ''}${s.lamps ? ` · 혼등 ${s.lamps}개` : ''}`;
+/** 이 기기 순위: 위 3개 + 이번 판 */
+const ranks = (s) => {
+  const line = (r, i) => `${i + 1}위 ${r.score}점${r.win ? ' · 봉인' : ''}${i + 1 === s.rank ? ' ◀ 이번 판' : ''}`;
+  const top = s.records.slice(0, 3).map(line);
+  if (s.rank > 3) top.push(line(s.records[s.rank - 1], s.rank - 1));
+  return top.length ? `\n\n순위 (이 기기)\n${top.join('\n')}${s.rank ? '' : '\n이번 판은 10위 밖'}` : '';
+};
 
 async function boot() {
   const say = (t) => { $('coverText').textContent = t; };
@@ -54,14 +61,14 @@ async function boot() {
     const before = loadSave().clears;
     game.onOver = (g) => {
       const R = g.result;
-      const S = test ? { ...loadSave(), isBest: false, gained: 0 } : recordRun(g.score, R.win, runSeonok(g, R.win, loadSave().runs === 0));
-      say(`${R.win ? '요황을 봉인했다!' : R.reason}\n\n${g.place.name} (${g.placeIndex + 1}/4) · ${Math.floor(g.clock.now / 1000)}초\n처치 ${g.stats.kills} · 대형 요괴 ${g.stats.bosses - (R.win ? 0 : g.bosses.current ? 1 : 0)}\n점수 ${g.score}${S.isBest ? ' · 신기록!' : ''}\n\n${records(S)}\n선옥 +${S.gained} (가진 선옥 ${S.seonok})\n${nextGoal(S)}${newlyMet(before, S.clears).map((n) => `\n새 동료 ${n}을(를) 만났어요!`).join('')}`);
+      const S = test ? { ...loadSave(), isBest: false, gained: 0, lampGain: 0, rank: 0, records: [] } : recordRun(g.score, R.win, runSeonok(g, R.win, loadSave().runs === 0), Math.floor(g.clock.now / 1000), g.placeIndex);
+      say(`${R.win ? '요황을 봉인했다!' : R.reason}\n\n${g.place.name} (${g.placeIndex + 1}/4) · ${Math.floor(g.clock.now / 1000)}초\n처치 ${g.stats.kills} · 대형 요괴 ${g.stats.bosses - (R.win ? 0 : g.bosses.current ? 1 : 0)}\n점수 ${g.score}${S.isBest ? ' · 신기록!' : ''}\n\n${records(S)}\n선옥 +${S.gained}${S.lampGain ? ` · 혼등 +${S.lampGain}` : ''} (가진 선옥 ${S.seonok})\n${nextGoal(S)}${newlyMet(before, S.clears).map((n) => `\n새 동료 ${n}을(를) 만났어요!`).join('')}${ranks(S)}`);
       drawRoster();
       $('trainOpen').hidden = false;
       $('start').textContent = '다시 하기';
       $('start').hidden = false;
       $('cover').style.display = 'flex';
-      hook.over = { sec: Math.floor(g.clock.now / 1000), kills: g.stats.kills, level: g.leveling.level, place: g.placeIndex, win: R.win, reason: R.reason, score: g.score, revives: g.revive.used, save: S };
+      hook.over = { sec: Math.floor(g.clock.now / 1000), kills: g.stats.kills, level: g.leveling.level, place: g.placeIndex, win: R.win, reason: R.reason, score: g.score, revives: g.revive.used + g.revive.lampUsed, save: S };
     };
     input.reset();
     $('cover').style.display = 'none';

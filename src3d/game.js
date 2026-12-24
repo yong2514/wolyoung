@@ -55,6 +55,7 @@ export class Game {
     this.book = new SpellBookCore(this, SPELL_CLASSES);
     this.book.learn(BALANCE.spells.startWith, 1);
     for (const [key, lv] of opts.learn ?? []) this.book.learn(key, lv); // 점검용
+    this.saved = !!opts.save; // 기록이 남는 판인가 (점검용 판은 아님)
     if (opts.save) applyTraining(this, opts.save); // 수련 (점검용 판은 뺀다)
     this.companion = new Companion(this, opts.companion ?? 'seoha'); // 동료 (카드를 주우면 15초 함께)
     this.cards = new FieldCards(this);

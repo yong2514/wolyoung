@@ -1,7 +1,10 @@
 import { BALANCE } from '../src/config/balance.js';
+import { loadSave, writeSave } from './save.js';
 
 // 부활: 쓰러지면 한 판에 한 번, 5초 안에 「다시 일어서기」를 누르면 체력 절반으로 일어난다.
 // 일어나는 순간 둘레의 요괴를 쓸어내고(대형 요괴는 조금만 다침) 잠깐 무적.
+// 두 번째는 혼등(요황을 봉인하면 받는다)을 하나 써서 한 판에 한 번 더 일어날 수 있다.
+const L = BALANCE.meta.lamp;
 const $ = (id) => document.getElementById(id);
 const R = BALANCE.revive;
 
@@ -9,6 +12,8 @@ export class Revive {
   constructor(game) {
     this.game = game;
     this.used = 0;
+    this.lampUsed = 0;
+    this.kind = 'free'; // free(인연 부활) · lamp(혼등)
     this.left = 0;
     this.shownAt = 0;
     this.near = [];
@@ -22,7 +27,11 @@ export class Revive {
   /** 주인공이 쓰러졌다. 부활이 남았으면 묻고 true (자동 플레이는 바로 일어난다) */
   offer() {
     const g = this.game;
-    if (this.used >= R.freePerRun) return false;
+    const free = this.used < R.freePerRun;
+    const lamps = !free && g.saved && this.lampUsed < L.perRun ? loadSave().lamps : 0;
+    if (!free && !lamps) return false;
+    this.kind = free ? 'free' : 'lamp';
+    $('reviveYes').textContent = free ? '다시 일어서기' : `혼등으로 일어서기 (혼등 ${lamps}개)`;
     g.state = 'revive';
     g.input.reset();
     if (g.autoRng) { this.accept(); return true; }
@@ -45,9 +54,15 @@ export class Revive {
     if (g.state !== 'revive') return;
     const p = g.player;
     const now = g.clock.now;
-    this.used++;
+    if (this.kind === 'lamp') { // 혼등 하나를 쓴다
+      const s = loadSave();
+      if (s.lamps <= 0) { this.decline(); return; }
+      s.lamps--;
+      writeSave(s);
+      this.lampUsed++;
+    } else this.used++;
     this.show(false);
-    p.hp = Math.ceil(p.maxHp * R.hpRatio);
+    p.hp = Math.ceil(p.maxHp * (this.kind === 'lamp' ? L.reviveHpRatio : R.hpRatio));
     p.invulnUntil = now + R.invulnMs;
     for (const e of g.enemies.within(p.x, p.z, R.burstRadius, this.near).slice()) {
       if (e.def.boss) g.enemies.damage(e, e.maxHp * R.bossBurstRatio, e.x - p.x, e.z - p.z, now);
