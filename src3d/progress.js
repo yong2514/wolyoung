@@ -1,0 +1,94 @@
+import { BALANCE } from '../src/config/balance.js';
+import { COMPANIONS } from '../src/data/companions.js';
+import { STORY } from '../src/data/story.js';
+import { ACHIEVEMENTS } from '../src/data/achievements.js';
+import { addBondXp, bondLevel, bondToNext, bondReward } from '../src/systems/bonds.js';
+import { loadSave, writeSave } from './save.js';
+
+// 인연 · 업적 (규칙·보상·이야기는 2D와 같다: systems/bonds.js · data/achievements.js · data/story).
+//  인연: 함께한 판·부활·봉인으로 경험치 → 단계가 오르면 이야기. 3단계 지원 법술 강화 · 5단계 부활 체력 70% · 7단계 전용 법술 카드
+//  업적: 3D에 없는 것(무한 모드·심마·지역)은 뺀다. 이루는 순간 선옥을 저절로 받는다.
+const $ = (id) => document.getElementById(id);
+const SKIP = ['endless3', 'sima1', 'sima5', 'regions'];
+export const ACH = ACHIEVEMENTS.filter((a) => !SKIP.includes(a.key));
+
+/** 판이 끝났을 때 → { lines: 결과 화면 줄들, talks: 이어서 볼 이야기들 } */
+export function noteProgress(g, win, metBefore) {
+  const s = loadSave();
+  const lines = [];
+  const talks = [];
+  const key = g.companion.key;
+  const name = COMPANIONS[key].name;
+  // 인연 (만난 동료만. 오늘의 도전·도전장으로 빌린 동료는 만난 뒤부터)
+  if (metBefore.includes(key)) {
+    const X = BALANCE.bond.xp;
+    const xp = X.run + g.revive.used * X.revive + (win ? X.clear : 0);
+    const { from, to } = addBondXp(s, key, xp);
+    for (let L = from + 1; L <= to; L++) {
+      const reward = bondReward(L);
+      talks.push({ title: `${name} · 인연 ${L}단계${reward && L !== BALANCE.bond.auraAt ? ` — ${reward}` : ''}`, lines: STORY[key].bond[L] });
+    }
+    const left = bondToNext(s, key);
+    lines.push(to > from ? `${name} 인연 ${to}단계!` : `${name} 인연 +${xp}${left === null ? '' : ` (${to + 1}단계까지 ${left})`}`);
+  }
+  for (const k of s.met) if (!metBefore.includes(k)) talks.push({ title: `새 동료 · ${COMPANIONS[k].name}`, lines: STORY[k].meet }); // 새로 만난 동료
+  // 업적
+  s.totals.kills += g.stats.kills;
+  s.totals.elites += g.stats.elites;
+  for (const k of g.stats.fusions) if (!s.fused.includes(k)) s.fused.push(k);
+  const r = { clear: win, revives: g.revive.used + g.revive.lampUsed, realm: g.realm.index, kills: g.stats.kills, chests: g.stats.chests, score: g.score, sima: 0, rule: g.sky.name ? 1 : 0, duelWon: !!g.duel?.beaten };
+  const got = ACH.filter((a) => !s.ach.includes(a.key) && a.test(s, r));
+  let seonok = 0;
+  for (const a of got) { s.ach.push(a.key); seonok += a.seonok; }
+  s.seonok += seonok;
+  if (got.length) lines.push(`업적 달성: ${got.map((a) => a.name).join(' · ')} · 선옥 +${seonok}`);
+  writeSave(s);
+  return { lines, talks };
+}
+
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+
+/** 이야기를 차례로 보여 준다 */
+export function showTalks(talks) {
+  const next = () => {
+    const t = talks.shift();
+    if (!t) { $('talk').hidden = true; return; }
+    $('talkTitle').textContent = t.title;
+    const list = $('talkList');
+    list.replaceChildren();
+    for (const l of t.lines) { const p = el('p', l.who === '월영' ? 'me' : ''); p.append(el('b', '', l.who), el('span', '', l.text)); list.append(p); }
+    $('talkClose').textContent = talks.length ? '다음' : '닫기';
+    $('talk').hidden = false;
+    $('talk').scrollTop = 0;
+  };
+  $('talkClose').onclick = next;
+  next();
+}
+
+/** 「업적 n/16」 */
+export function achLabel() { return `업적 ${loadSave().ach.filter((k) => ACH.some((a) => a.key === k)).length}/${ACH.length}`; }
+
+/** 업적 화면 */
+export function openAch() {
+  const s = loadSave();
+  const list = $('achList');
+  list.replaceChildren();
+  for (const a of ACH) {
+    const row = el('div', 'row');
+    const done = s.ach.includes(a.key);
+    if (done) row.classList.add('done');
+    const info = el('div', 'info');
+    info.append(el('b', '', a.name), el('span', '', a.desc));
+    row.append(info, el('b', 'mark', done ? '달성' : `선옥 ${a.seonok}`));
+    list.append(row);
+  }
+  $('achClose').onclick = () => { $('ach').hidden = true; };
+  $('ach').hidden = false;
+  $('ach').scrollTop = 0;
+}
+
+/** 시작 화면의 동료 설명 뒤에 붙는 인연 글 */
+export function bondText(save, key) {
+  const left = bondToNext(save, key);
+  return `인연 ${bondLevel(save, key)}단계${left === null ? '' : ` (다음까지 ${left})`}`;
+}

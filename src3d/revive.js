@@ -1,5 +1,6 @@
 import { BALANCE } from '../src/config/balance.js';
 import { loadSave, writeSave } from './save.js';
+import { STORY } from '../src/data/story.js';
 
 // 부활: 쓰러지면 한 판에 한 번, 5초 안에 「다시 일어서기」를 누르면 체력 절반으로 일어난다.
 // 일어나는 순간 둘레의 요괴를 쓸어내고(대형 요괴는 조금만 다침) 잠깐 무적.
@@ -62,7 +63,9 @@ export class Revive {
       this.lampUsed++;
     } else this.used++;
     this.show(false);
-    p.hp = Math.ceil(p.maxHp * (this.kind === 'lamp' ? L.reviveHpRatio : R.hpRatio));
+    const c = g.companion;
+    const B = BALANCE.bond;
+    p.hp = Math.ceil(p.maxHp * (this.kind === 'lamp' ? L.reviveHpRatio : c.bond >= B.reviveHpAt ? B.reviveHpRatio : R.hpRatio)); // 인연 5단계부터 70%
     p.invulnUntil = now + R.invulnMs;
     for (const e of g.enemies.within(p.x, p.z, R.burstRadius, this.near).slice()) {
       if (e.def.boss) g.enemies.damage(e, e.maxHp * R.bossBurstRatio, e.x - p.x, e.z - p.z, now);
@@ -72,7 +75,8 @@ export class Revive {
     g.marks.flash('ring', p.x, p.z, { r0: 20, r1: R.burstRadius, life: 600, color: 0xc9b8ff, alpha: 1 });
     g.fx.burst(p.x, p.y + 30, p.z, 40, 0xe6dcff, 260);
     g.fx.shake(14);
-    g.hud.banner('다시 일어섰다', '잠깐 무적');
+    const says = STORY[c.key].revive[c.bond >= 7 ? 2 : c.bond >= 4 ? 1 : 0]; // 동료가 일으켜 준다 (인연이 깊을수록 다른 말)
+    g.hud.banner('다시 일어섰다', this.kind === 'lamp' ? '혼등이 길을 밝혔다' : `${c.def.name}: ${says[Math.floor(g.fxRng.next() * says.length)]}`);
     g.input.reset();
     g.state = 'play';
   }

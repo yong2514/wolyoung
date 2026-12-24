@@ -10,8 +10,11 @@ import { SKILLS } from './companionSkills.js';
 // 멀어지면 곁으로 순간이동, 피해를 받지 않는다. 함께 있을 때 또 주우면 시간이 늘어난다.
 // 판마다 고른 동료 한 명(서하·운결·청란·묵진)이 나온다. 지원 법술은 companionSkills.js. 모형은 걸음 4장 + 서 있기 1장.
 export class Companion {
-  constructor(game, key = 'seoha') {
+  constructor(game, key = 'seoha', bond = 1) {
     this.game = game;
+    this.bond = bond; // 인연 단계
+    this.boost = bond >= BALANCE.bond.skillBoostAt ? BALANCE.bond.skillBoost : 1; // 3단계부터 지원 법술 강화 (피해·회복·멈춤 × boost, 검·불꽃 +1)
+    this.soloUntil = 0; // 전용 법술 카드(7단계): 동료 없이도 이때까지 지원 법술이 나간다
     this.key = key;
     this.def = COMPANIONS[key];
     this.cfg = BALANCE.companion;
@@ -41,7 +44,10 @@ export class Companion {
   }
 
   /** 카드에 넣을 동료 정보 (systems/cards.js rollCards의 opts.companion) */
-  get card() { return { key: this.key, name: this.def.name, skill: this.def.skill, color: this.def.color, solo: false }; }
+  get card() { return { key: this.key, name: this.def.name, skill: this.def.skill, color: this.def.color, solo: this.bond >= BALANCE.bond.soloCardAt }; }
+
+  /** 전용 법술 카드를 주움: ms 동안 동료의 지원 법술을 내가 직접 쓴다 */
+  solo(now, ms) { this.soloUntil = Math.max(this.soloUntil, now) + ms; this.next = Math.max(this.next, now + 300); }
 
   /** 궁합 법술 (함께 있을 때 그 법술 효과 +20%) */
   get synergy() { return this.active ? this.def.synergy : null; }
@@ -78,7 +84,7 @@ export class Companion {
   leave() {
     this.active = false;
     this.mesh.visible = false;
-    this.skill.off?.(this);
+    if (this.game.clock.now >= this.soloUntil) this.skill.off?.(this);
     this.ring(60, 6, 400);
   }
 
@@ -86,7 +92,10 @@ export class Companion {
     const g = this.game;
     if (this.active && now >= this.until) this.leave();
     this.stepSwords(dt, now);
-    if (!this.active) return;
+    if (!this.active) { // 전용 법술 카드: 동료 없이 법술만
+      if (now < this.soloUntil) this.cast(dt, now); else if (this.soloUntil) { this.soloUntil = 0; this.skill.off?.(this); }
+      return;
+    }
     const to = this.spot(this.v);
     const [dx, dz] = [to.x - this.x, to.z - this.z];
     const d = Math.hypot(dx, dz);
@@ -102,7 +111,12 @@ export class Companion {
       this.angle += a * BALANCE.feel.anim.turn;
       this.walkT += dt;
     } else this.walkT = 0;
-    // 지원 법술
+    this.cast(dt, now);
+  }
+
+  /** 지원 법술 */
+  cast(dt, now) {
+    const g = this.game;
     this.skill.step?.(this, dt, now);
     if (!this.skill.cast || now < this.next) return;
     this.next = now + this.skillCfg.cooldownMs;

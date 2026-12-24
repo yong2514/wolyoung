@@ -44,6 +44,8 @@ try {
   await page.waitForFunction(() => window.__w3d.game?.clock.now > 4000);
   await page.evaluate(() => { const g = window.__w3d.game; g.revive.used = 1; g.player.invulnUntil = 0; g.player.hp = 0; });
   await page.waitForFunction(() => window.__w3d.over);
+  need(await page.evaluate(() => !document.querySelector('#talk').hidden && document.querySelector('#talkTitle').textContent.includes('인연 2단계')), '부활한 판 뒤에 인연 이야기가 안 뜸');
+  if (await page.evaluate(() => !document.querySelector('#talk').hidden)) await page.click('#talkClose'); // 인연 이야기가 뜨면 닫는다
   const score = await page.evaluate(() => window.__w3d.over.score);
   need(!(await page.evaluate(() => document.querySelector('#rankOpen').hidden)), '판이 끝났는데 순위 버튼이 없음');
   need((await S.db.query('select count(*)::int as n from public.scores')).rows[0].n === 2, '올리기를 누르지 않았는데 기록이 올라감');

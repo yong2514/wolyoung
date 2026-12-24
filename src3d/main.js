@@ -15,6 +15,8 @@ import { drawRoster, chosen, newlyMet } from './roster.js';
 import { attend, noteRun, dailyLabel, openDaily, activeSky } from './daily.js';
 import { rankingOn, noteRank, openRank } from './rank.js';
 import { currentDuel, leaveDuel, duelLine, duelIntro, sendDuel } from './duel.js';
+import { noteProgress, showTalks, achLabel, openAch } from './progress.js';
+import { BALANCE } from '../src/config/balance.js';
 import { COMPANION_KEYS } from '../src/data/companions.js';
 
 // 월영 3D: 받기(모형·물리·길 찾기) → 시작 → 한 판 → 결과 → 다시
@@ -64,19 +66,26 @@ async function boot() {
     challenge = null;
     const duel = ch ? null : currentDuel(); // 친구 도전장: 같은 시드·같은 동료로
     const test = opts.auto || opts.god; // 점검용 판: 수련을 쓰지 않고 기록도 적지 않는다
-    game = hook.game = new Game(view, models, input, { ...opts, seed: opts.seed ?? ch?.seed ?? duel?.seed ?? newSeed(), save: test || ch ? null : loadSave(), companion: opts.companion ?? ch?.comp ?? duel?.comp ?? chosen(loadSave()), duel,
+    const comp = opts.companion ?? ch?.comp ?? duel?.comp ?? chosen(loadSave());
+    const bond = test ? 1 : ch ? BALANCE.daily.challenge.bond : loadSave().bonds[comp]; // 인연 단계 (오늘의 도전은 모두 같게)
+    game = hook.game = new Game(view, models, input, { ...opts, bond, seed: opts.seed ?? ch?.seed ?? duel?.seed ?? newSeed(), save: test || ch ? null : loadSave(), companion: comp, duel,
       challenge: ch, sky: test || ch || duel ? null : activeSky() }); // 천기는 보통 판에서만
     if (ch) game.hud.banner('오늘의 도전', '누구나 같은 판'); else if (game.sky.name) game.hud.banner(game.sky.name, game.sky.desc);
     const before = loadSave().clears;
+    const metBefore = loadSave().met;
     game.onOver = (g) => {
       const R = g.result;
       const S = test ? { ...loadSave(), isBest: false, gained: 0, lampGain: 0, rank: 0, records: [] } : recordRun(g.score, R.win, runSeonok(g, R.win, loadSave().runs === 0), Math.floor(g.clock.now / 1000), g.placeIndex);
       const daily = test ? [] : noteRun(g, R.win); // 임무 (보상은 저절로)
       if (!test) noteRank(g, R.win); // 주간 순위 (켜져 있을 때만)
+      const prog = test ? { lines: [], talks: [] } : noteProgress(g, R.win, metBefore); // 인연·업적
+      daily.push(...prog.lines);
       const have = loadSave();
       say(`${R.win ? '요황을 봉인했다!' : R.reason}\n\n${g.place.name} (${g.placeIndex + 1}/4) · ${Math.floor(g.clock.now / 1000)}초\n처치 ${g.stats.kills} · 대형 요괴 ${g.stats.bosses - (R.win ? 0 : g.bosses.current ? 1 : 0)}\n점수 ${g.score}${S.isBest ? ' · 신기록!' : ''}${g.duel ? `\n${duelLine(g)}` : ''}\n\n${records(S)}\n선옥 +${S.gained}${S.lampGain ? ` · 혼등 +${S.lampGain}` : ''}${daily.map((t) => `\n${t}`).join('')}\n가진 선옥 ${have.seonok}\n${nextGoal(have)}${newlyMet(before, S.clears).map((n) => `\n새 동료 ${n}을(를) 만났어요!`).join('')}${ranks(S)}`);
       drawRoster();
-      $('trainOpen').hidden = $('dailyOpen').hidden = false;
+      $('trainOpen').hidden = $('dailyOpen').hidden = $('achOpen').hidden = false;
+      $('achOpen').textContent = achLabel();
+      if (prog.talks.length) showTalks(prog.talks);
       $('rankOpen').hidden = !rankingOn();
       shareRec = test || g.score <= 0 ? null : { score: g.score, realm: g.realm.index, comp: g.companion.key, seed: g.seed };
       $('duelSend').hidden = !shareRec;
@@ -97,7 +106,9 @@ async function boot() {
   $('duelLeave').hidden = !currentDuel();
   const intro = duelIntro();
   const first = loadSave();
-  $('trainOpen').hidden = $('dailyOpen').hidden = first.runs === 0; // 첫 판이 끝날 때까지는 메뉴를 보이지 않는다
+  $('achOpen').textContent = achLabel();
+  $('achOpen').addEventListener('click', openAch);
+  $('trainOpen').hidden = $('dailyOpen').hidden = $('achOpen').hidden = first.runs === 0; // 첫 판이 끝날 때까지는 메뉴를 보이지 않는다
   $('dailyOpen').textContent = dailyLabel();
   $('dailyOpen').addEventListener('click', () => openDaily(() => {}, (ch) => { challenge = ch; start(); }));
   $('rankOpen').hidden = first.runs === 0 || !rankingOn(); // 서버 주소가 없으면 순위는 나오지 않는다

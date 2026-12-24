@@ -68,7 +68,7 @@ export class Game {
     if (opts.save) applyTraining(this, opts.save); // 수련 (점검용 판·오늘의 도전은 뺀다)
     this.book.applySupports();
     this.player.hp = this.player.maxHp;
-    this.companion = new Companion(this, opts.companion ?? 'seoha'); // 동료 (카드를 주우면 15초 함께)
+    this.companion = new Companion(this, opts.companion ?? 'seoha', opts.bond ?? 1); // 동료 (카드를 주우면 15초 함께)
     this.cards = new FieldCards(this);
     this.bosses = new Bosses(this);
     this.jars = new Jars(this); // 폭발 항아리

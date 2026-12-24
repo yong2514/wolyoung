@@ -11,10 +11,10 @@ export const SKILLS = {
       const g = c.game;
       const p = g.player;
       const targets = g.enemies.within(p.x, p.z, c.skillCfg.radius, c.near);
-      for (let k = 0; k < c.skillCfg.swords && targets.length; k++) {
+      for (let k = 0; k < c.skillCfg.swords + (c.boost > 1 ? 2 : 0) && targets.length; k++) {
         const e = targets.splice(Math.floor(g.rng.next() * targets.length), 1)[0];
         c.drop(e.x, e.z, now);
-        g.enemies.hit(e, c.skillCfg.damage * g.book.damageMult, now);
+        g.enemies.hit(e, c.skillCfg.damage * c.boost * g.book.damageMult, now);
       }
     },
   },
@@ -27,7 +27,7 @@ export const SKILLS = {
       const mat = new THREE.MeshBasicMaterial({ color: 0xfff2e0, toneMapped: false });
       const glowGeo = new THREE.SphereGeometry(R * 0.85, 12, 8);
       const glow = new THREE.MeshBasicMaterial({ color: c.def.color, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
-      c.wisps = Array.from({ length: c.skillCfg.wisps }, () => { const m = new THREE.Mesh(geo, mat); m.add(new THREE.Mesh(glowGeo, glow)); m.visible = false; c.game.view.scene.add(m); return m; });
+      c.wisps = Array.from({ length: c.skillCfg.wisps + (c.boost > 1 ? 1 : 0) }, () => { const m = new THREE.Mesh(geo, mat); m.add(new THREE.Mesh(glowGeo, glow)); m.visible = false; c.game.view.scene.add(m); return m; });
       c.wispA = 0;
     },
     step(c, dt, now) {
@@ -43,7 +43,7 @@ export const SKILLS = {
         for (const e of g.enemies.within(x, z, S.hitRadius, c.near).slice()) {
           if ((e.wispAt ?? 0) > now) continue; // 같은 요괴는 hitEveryMs마다 한 번
           e.wispAt = now + S.hitEveryMs;
-          g.enemies.hit(e, S.damage * g.book.damageMult, now, x, z);
+          g.enemies.hit(e, S.damage * c.boost * g.book.damageMult, now, x, z);
           g.stats.compCasts++;
         }
       });
@@ -75,7 +75,7 @@ export const SKILLS = {
       const S = c.skillCfg;
       if (now >= c.zoneUntil) { c.zone.visible = false; return; }
       c.zone.material.opacity = 0.24 + 0.08 * Math.sin(now / 200);
-      if ((p.x - c.zone.position.x) ** 2 + (p.z - c.zone.position.z) ** 2 <= S.radius ** 2) p.heal((S.healPerSec * dt) / 1000);
+      if ((p.x - c.zone.position.x) ** 2 + (p.z - c.zone.position.z) ** 2 <= S.radius ** 2) p.heal((S.healPerSec * c.boost * dt) / 1000);
     },
     off(c) { c.zone.visible = false; c.zoneUntil = 0; },
   },
@@ -89,8 +89,8 @@ export const SKILLS = {
       g.marks.flash('ring', p.x, p.z, { r0: 20, r1: S.radius, life: 450, color: c.def.color, alpha: 1 });
       g.marks.flash('disc', p.x, p.z, { r0: 20, r1: S.radius, life: 300, color: c.def.color, alpha: 0.35 });
       for (const e of g.enemies.within(p.x, p.z, S.radius, c.near).slice()) {
-        if (e.def.boss) g.enemies.slow(e, S.bossSlow, S.stunMs, now); else g.enemies.stun(e, S.stunMs, now);
-        g.enemies.hit(e, S.damage * g.book.damageMult, now);
+        if (e.def.boss) g.enemies.slow(e, S.bossSlow, S.stunMs * c.boost, now); else g.enemies.stun(e, S.stunMs * c.boost, now);
+        g.enemies.hit(e, S.damage * c.boost * g.book.damageMult, now);
       }
     },
   },

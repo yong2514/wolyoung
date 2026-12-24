@@ -24,6 +24,7 @@ const play = async (page, ms, before) => {
   if (before) await before();
   await page.evaluate(() => { const g = window.__w3d.game; g.revive.used = 1; g.revive.lampUsed = 1; g.player.invulnUntil = 0; g.player.hp = 0; });
   await page.waitForFunction(() => window.__w3d.over);
+  if (await page.evaluate(() => !document.querySelector('#talk').hidden)) await page.click('#talkClose'); // 인연 이야기가 뜨면 닫는다
   return page.evaluate(() => ({ ...window.__w3d.over, seed: window.__w3d.game.seed, comp: window.__w3d.game.companion.key }));
 };
 try {

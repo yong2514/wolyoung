@@ -147,6 +147,10 @@ export class FieldCards {
       g.companion.summon(now);
       return `${c.name}! ${BALANCE.companion.summon.durationMs / 1000}초 함께`;
     }
+    if (c.key === 'compSpell') { // 전용 법술 카드 (인연 7단계): 동료의 지원 법술을 내가 직접
+      g.companion.solo(now, book.effectMs());
+      return `${c.name}! ${sec}`;
+    }
     if (c.key === 'veil') { // 은형부: 잠깐 투명
       g.player.veilUntil = now + BALANCE.veil.durationMs;
       return `은형부! ${BALANCE.veil.durationMs / 1000}초 투명`;

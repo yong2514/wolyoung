@@ -1,6 +1,7 @@
 import { BALANCE } from '../src/config/balance.js';
 import { COMPANIONS, COMPANION_KEYS } from '../src/data/companions.js';
 import { loadSave, writeSave } from './save.js';
+import { bondText } from './progress.js';
 
 // 동료 고르기 (시작 화면): 요황을 봉인한 횟수로 새 동료를 만난다 (2D와 같은 값: balance companion.unlockClears). 고른 동료의 카드가 판에 나온다.
 const $ = (id) => document.getElementById(id);
@@ -29,7 +30,7 @@ export function drawRoster() {
     const d = COMPANIONS[k];
     const ok = met(s.clears, k);
     const b = document.createElement('button');
-    b.textContent = ok ? d.name : `봉인 ${need(k)}번`;
+    b.textContent = ok ? `${d.name} ${s.bonds[k]}` : `봉인 ${need(k)}번`; // 이름 + 인연 단계
     b.disabled = !ok;
     if (ok) b.style.borderColor = css(d.color);
     if (k === pick) b.className = 'on';
@@ -37,5 +38,5 @@ export function drawRoster() {
     row.append(b);
   }
   const d = COMPANIONS[pick];
-  $('rosterText').textContent = `함께할 동료: ${d.name} · ${d.skill} — ${d.skillDesc}`;
+  $('rosterText').textContent = `함께할 동료: ${d.name} · ${d.skill} — ${d.skillDesc}\n${bondText(s, pick)}`;
 }
