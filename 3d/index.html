@@ -38,7 +38,14 @@
     #spells .fusion { color: #ffd36a; font-weight: 700; }
     #skill { position: absolute; right: 16px; bottom: 120px; width: 72px; height: 72px; border-radius: 50%; border: 2px solid #e6dcff; background: radial-gradient(#6a4fc0, #2a1f5c); color: #fff; font: inherit; font-size: 28px; font-weight: 800; pointer-events: auto; box-shadow: 0 0 18px #b9a6e8; }
     #skill.wait { opacity: .5; box-shadow: none; font-size: 22px; }
-    #skill[hidden], #aim[hidden] { display: none; }
+    #skill[hidden], #aim[hidden], #revive[hidden] { display: none; }
+    #revive { position: absolute; inset: 0; background: rgba(11,15,38,.62); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; pointer-events: auto; }
+    #revive p { margin: 0; font-weight: 800; text-shadow: 0 1px 4px #0b0f26; }
+    #reviveTitle { font-size: 26px; color: #ffb4a0; }
+    #reviveCount { font-size: 64px; color: #fff; }
+    #revive button { font: inherit; font-weight: 800; color: #fff; border-radius: 18px; border: 2px solid #d9ccff; }
+    #reviveYes { width: 250px; height: 76px; font-size: 26px; background: #4a3590; }
+    #reviveNo { width: 160px; height: 48px; font-size: 16px; background: #1d2350; opacity: .85; }
     #aim { position: absolute; inset: 0; background: rgba(11,15,38,.3); }
     #aim p { position: absolute; left: 0; right: 0; margin: 0; text-align: center; font-weight: 700; text-shadow: 0 0 6px #0b0f26, 0 1px 3px #0b0f26; }
     #aimHint { top: 17%; font-size: 20px; }
@@ -77,6 +84,7 @@
     <button id="skill" hidden>멸</button>
     <div id="aim" hidden><p id="aimHint">화면을 끌어 원을 옮기세요</p><p id="aimCount"></p><button id="aimCancel">취소</button><button id="aimFire">발동</button></div>
     <div id="low"></div>
+    <div id="revive" hidden><p id="reviveTitle">쓰러졌다…</p><p id="reviveCount"></p><button id="reviveYes">다시 일어서기</button><button id="reviveNo">그만하기</button></div>
   </div>
   <div id="fade"></div>
   <div id="cover"><h1>월영</h1><p id="coverText">월영을 부르는 중</p><div id="bar"><div id="barFill"></div></div><button id="start" hidden>시작</button></div>

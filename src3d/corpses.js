@@ -48,9 +48,9 @@ export class Corpses {
     }
   }
 
-  /** 장소를 옮길 때: 물리 세계를 새로 만들기 전에 모두 치운다 */
-  clear() {
-    for (const c of this.list) { c.g.visible = false; this.pool.push(c); }
+  /** 모두 치운다. 장소를 옮길 때(물리 세계를 새로 만들기 전) · 물리 판의 가운데를 옮길 때(release: 몸도 돌려준다) */
+  clear(release = false) {
+    for (const c of this.list) { if (release) this.game.physics.release(c.body); c.g.visible = false; this.pool.push(c); }
     this.list.length = 0;
   }
 }

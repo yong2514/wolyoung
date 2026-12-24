@@ -1,13 +1,9 @@
 // 3D판에서만 쓰는 수치 (게임 밸런스는 2D와 같은 src/config/balance.js를 그대로 쓴다). 거리 = 게임 단위(2D의 픽셀), 시간 ms
 export const C3D = {
   camera: { fov: 45, height: 600, back: 660, lookUp: 30, ahead: 40, follow: 0.18 }, // 주인공 뒤 위에서 비스듬히
-  terrain: {
-    border: 500,          // 결계 밖으로 더 그리는 땅 (산)
-    hillAmp: 26, hillFreq: 0.0022, // 결계 안 언덕 높이·넓이
-    mountain: 260, ridgeFreq: 0.004, patchFreq: 0.006, // 땅 색은 아래 places
-  },
+  terrain: { hillAmp: 26, hillFreq: 0.0022, patchFreq: 0.006 }, // 언덕 높이·넓이 · 땅 색 얼룩 (땅 색은 아래 places)
   light: { sky: 0x93a4ff, ground: 0x1c1634, hemi: 1.25, moon: 0xd4dcff, moonK: 2.4, aura: 0xb9a6e8, auraSize: 300, auraAlpha: 0.5, shadow: 1024, shadowArea: 520 },
-  grass: { count: 1800 }, // 풀 포기 수
+  grass: { count: 1300 }, // 한 장의 풀 포기 수 (네 장을 그린다)
   // 장소 4곳의 분위기 (순서는 balance_arena.js places와 같다): 땅 색(풀·흙·바위) · 풀 색(어두운~밝은) · 안개/하늘 · 하늘빛 · 달빛
   places: [
     { ground: [0x2c4a50, 0x3a3e60, 0x636a8c], grass: [0x2e5a52, 0x6fa08a], fog: 0x10153a, sky: 0x93a4ff, moon: 0xd4dcff }, // 달빛 숲
@@ -16,7 +12,9 @@ export const C3D = {
     { ground: [0x4a2a52, 0x5a2a44, 0x8a6a7a], grass: [0x5a2a5a, 0xc070a0], fog: 0x200c24, sky: 0xd890c0, moon: 0xffd9a0 }, // 봉인의 제단
   ],
   boss: { spawnDist: 560, patterns: ['charge', 'volley', 'slam'], blast: 520, bolts: 8 }, // 대형 요괴: 나오는 거리 · 요황의 패턴 · 격파 폭발 크기·번개 수
-  fog: { color: 0x10153a, near: 1000, far: 2300 },
+  fog: { color: 0x10153a, near: 950, far: 1900 }, // 멀리는 안개에 잠긴다 (그려 둔 땅 3×3장의 끝이 보이지 않게)
+  region: { margin: 760, shift: 150 }, // 끝없는 공간: 물리·길 찾기 판을 한 장 둘레로 이만큼 더 만들고, 주인공이 한 장 밖으로 이만큼 나가면 판을 옮긴다
+  farDist: 1000,          // 주인공에게서 이보다 멀어진 요괴는 둘레에 다시 나타난다
   nav: { cell: 0.3, agentRadius: 0.4, accel: 24, separation: 2.2, retarget: 14 }, // 길 찾기(미터): 격자 · 요괴 몸 · 가속 · 서로 비키기 · 한 걸음에 길을 다시 묻는 요괴 수
   enemyCap: 110,          // 한꺼번에 나오는 요괴 수 (3D는 2D의 150보다 적게)
   spawnDist: 540,         // 주인공에게서 이만큼 떨어져 나온다 (화면 가장자리쯤. 땅에서 솟아오른다)

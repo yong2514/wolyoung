@@ -31,6 +31,7 @@ export class Enemies {
       ...Object.fromEntries(['yojang', 'yohwang'].map((k) => [k, { ...BALANCE.boss[k], boss: true }])) };
     this.m4 = new THREE.Matrix4();
     this.goal = { x: 0, z: 0 };
+    this.at = { x: 0, z: 0 };
     this.warns = []; // 쉬는 예고 그림 (돌진선·탄 모으기·폭발 원)
     game.corpses = new Corpses(game, this.mat); // 쓰러진 요괴 (물리로 구르는 몸)
   }
@@ -100,6 +101,7 @@ export class Enemies {
     for (let i = 0; i < C3D.nav.retarget && list.length; i++) {
       this.cursor = (this.cursor + 1) % list.length;
       const e = list[this.cursor];
+      if ((e.x - p.x) ** 2 + (e.z - p.z) ** 2 > C3D.farDist ** 2) { this.relocate(e, now); continue; }
       const to = aiGoal(e, p, this.goal);
       g.nav.goto(e.agent, to.x, to.z);
     }
@@ -108,8 +110,8 @@ export class Enemies {
       const e = list[i];
       const k = now < e.stunUntil || e.hold ? 0.01 : (now < e.slowUntil ? e.slowMult : 1) * (e.boost ?? 1); // 멈춤(봉인)·느려짐(빙결)·대형 요괴의 따라붙기
       if (k !== e.speedK) { e.speedK = k; e.agent.maxSpeed = (e.speed * k) / M; }
-      const pos = e.agent.interpolatedPosition;
-      const [nx, nz] = [pos.x * M, pos.z * M];
+      const pos = g.nav.read(e.agent, this.at);
+      const [nx, nz] = [pos.x, pos.z];
       const [vx, vz] = [nx - e.x, nz - e.z];
       e.x = nx; e.z = nz;
       const [dx, dz] = [p.x - e.x, p.z - e.z];
@@ -174,7 +176,20 @@ export class Enemies {
   }
 
   /** 요괴를 지금 자리(e.x, e.z)로 옮긴다 (돌진·밀려남) */
-  place(e) { e.agent.teleport({ x: e.x / M, y: 0, z: e.z / M }); }
+  place(e) { this.game.nav.teleport(e.agent, e.x, e.z); }
+
+  /** 너무 멀어진 요괴는 주인공 둘레에 다시 나타난다 (공간에 끝이 없어 따돌릴 수 있으므로) */
+  relocate(e, now) {
+    const g = this.game;
+    const a = g.rng.next() * Math.PI * 2;
+    e.x = g.player.x + Math.cos(a) * C3D.spawnDist; e.z = g.player.z + Math.sin(a) * C3D.spawnDist;
+    g.world.block(e, e.radius + 14);
+    this.warnFree(e);
+    Object.assign(e, { hold: false, born: now, swell: e.def.boss ? e.swell : 1 });
+    e.ai.st = 'walk';
+    this.place(e);
+    g.nav.goto(e.agent, g.player.x, g.player.z);
+  }
 
   /** 없애기 (처치 아님: 자폭) */
   remove(e) {

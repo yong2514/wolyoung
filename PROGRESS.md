@@ -272,7 +272,7 @@
 오픈소스: three.js(화면) · Jolt Physics(쓰러진 요괴가 구르고 날아감, 땅·장애물) · Recast Navigation(요괴 무리 길 찾기 Crowd)
 · meshoptimizer(모형 면 줄이기·압축) · FastNoiseLite(지형. FastNoise2는 웹용이 없어 같은 만든이 것). 나머지 목록은 Godot·C++ 전용이라 못 씀.
 - 입구 `3d/index.html` → `src3d/main.js`. vite 입구 2개(main, game3d). 2D의 balance·rng·clock·leveling을 같이 쓴다. 수치는 `src3d/config.js`.
-- `src3d/` terrain(노이즈 땅) · view(카메라·달빛 그림자, 느리면 degrade로 화질 낮춤) · world(장애물·풀·결계) · physics(Jolt) · nav(Recast)
+- `src3d/` terrain(노이즈 땅) · view(카메라·달빛 그림자, 느리면 degrade로 화질 낮춤) · world(장애물·풀) · physics(Jolt) · nav(Recast)
   · player · enemies(InstancedMesh) · combat(비검·구슬) · fx · hud(HTML, textContent만) · input · game · assets(모형 풀기)
 - 모형 굽기: `npm run bake3d ["이름,…"]` → `src3d/meshes/models.bin`·`.json`(약 1.8MB). models/kit.js 모형을 그대로 씀.
   요괴·물건은 걸음마다 면 줄이기. player·yojang·yohwang은 보이는 면만 남기고 모든 걸음이 같은 짜임(뒤 장은 첫 장과의 차이만 저장).
@@ -290,5 +290,11 @@
   쓰러진 요괴는 `src3d/corpses.js`로 나눔. 요장을 이기면 보물상자 대신 카드 3장. 점검용 주소 값 `place=0~3`.
 - 5단계 끝: 동료 카드(`src3d/companion.js`) — 카드 무리에 18%로 서하 카드, 주우면 15초 함께(또 주우면 +15초), 뒤를 따라다니며 천검결(검비), 궁합 법술(비검) +20%, 말풍선.
   지금 3D 동료는 서하만(모형 seoha: 걸음 4장 + 서 있기 1장, 300KB). 나머지 3명은 저장·클리어 횟수가 들어온 뒤에. 장소 코드는 `src3d/places.js`로 나눔.
-- 다음: 부활·저장·수련 → 나머지 동료 → 물리 장난감(폭발 항아리).
+- 6단계 끝: 끝없는 공간(사용자 요청 "공간을 제한하지 말고 무제한으로", 3D에만) + 부활 + 저장.
+  땅·장애물은 가로 1400 × 세로 1900 한 장이 이음매 없이 되풀이된다(terrain: 3×3장을 주인공 둘레로 옮김, world: 장애물을 가장 가까운 되풀이 자리로, 풀 4장). 벽·산 없음(world.clamp는 빈 함수).
+  물리·길 찾기는 한 장 + 둘레 760 넓이의 판 하나를 쓰고, 주인공이 한 장 밖으로 150 넘게 나가면 판의 가운데(nav.ox·oz, physics.ox·oz)를 옮긴다(`places.recenter`).
+  요괴 자리는 nav.read/teleport/goto로(원점 반영). 주인공에게서 1000(C3D.farDist) 넘게 먼 요괴는 둘레에 다시 나타난다(enemies.relocate).
+  부활(`src3d/revive.js`, 수치는 2D BALANCE.revive): 한 판 1번, 5초 세기, 체력 50%·무적 3초·둘레 280 쓸어냄. 자동 플레이는 바로 일어남.
+  저장(`src3d/save.js`, localStorage `wolyoung3d.v1` = best·clears·runs, 2D 저장과 따로): 결과 화면에 신기록·최고 점수·요황 봉인 횟수. 점검용(auto·god) 판은 적지 않는다. 클리어 점수 +3000.
+- 다음: 수련 등 판 밖 기능 → 나머지 동료(클리어 횟수로) → 물리 장난감(폭발 항아리).
 - 알려진 문제: 실제 휴대폰에서 프레임을 못 봤다(컴퓨터 60). 동료 모형은 아직 안 구움. 경지 돌파·소리는 아직 없음.

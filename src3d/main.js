@@ -7,6 +7,7 @@ import { Input } from './input.js';
 import { Game } from './game.js';
 import { C3D } from './config.js';
 import { SPELLS } from '../src/data/spells.js';
+import { loadSave, recordRun } from './save.js';
 
 // 월영 3D: 받기(모형·물리·길 찾기) → 시작 → 한 판 → 결과 → 다시
 const $ = (id) => document.getElementById(id);
@@ -21,6 +22,8 @@ if (debug && /^[0-3]$/.test(q.get('place') ?? '')) opts.place = Number(q.get('pl
 const hook = (window.__w3d = { ready: false, errors: [], game: null, fps: 0, C3D });
 addEventListener('error', (e) => hook.errors.push(String(e.message)));
 addEventListener('unhandledrejection', (e) => hook.errors.push(String(e.reason)));
+
+const records = (s) => `최고 점수 ${s.best}${s.clears ? ` · 요황 봉인 ${s.clears}번` : ''}`;
 
 async function boot() {
   const say = (t) => { $('coverText').textContent = t; };
@@ -41,17 +44,19 @@ async function boot() {
     game = hook.game = new Game(view, models, input, { ...opts, seed: opts.seed ?? newSeed() });
     game.onOver = (g) => {
       const R = g.result;
-      say(`${R.win ? '요황을 봉인했다!' : R.reason}\n\n${g.place.name} (${g.placeIndex + 1}/4) · ${Math.floor(g.clock.now / 1000)}초\n처치 ${g.stats.kills} · 대형 요괴 ${g.stats.bosses - (R.win ? 0 : g.bosses.current ? 1 : 0)}\n점수 ${g.score}`);
+      const S = opts.auto || opts.god ? { ...loadSave(), isBest: false } : recordRun(g.score, R.win); // 점검용 판은 적지 않는다
+      say(`${R.win ? '요황을 봉인했다!' : R.reason}\n\n${g.place.name} (${g.placeIndex + 1}/4) · ${Math.floor(g.clock.now / 1000)}초\n처치 ${g.stats.kills} · 대형 요괴 ${g.stats.bosses - (R.win ? 0 : g.bosses.current ? 1 : 0)}\n점수 ${g.score}${S.isBest ? ' · 신기록!' : ''}\n\n${records(S)}`);
       $('start').textContent = '다시 하기';
       $('start').hidden = false;
       $('cover').style.display = 'flex';
-      hook.over = { sec: Math.floor(g.clock.now / 1000), kills: g.stats.kills, level: g.leveling.level, place: g.placeIndex, win: R.win, reason: R.reason };
+      hook.over = { sec: Math.floor(g.clock.now / 1000), kills: g.stats.kills, level: g.leveling.level, place: g.placeIndex, win: R.win, reason: R.reason, score: g.score, revives: g.revive.used, save: S };
     };
     input.reset();
     $('cover').style.display = 'none';
   };
   $('bar').style.display = 'none';
-  say('손가락을 끌어 월영을 움직여요.\n법술은 저절로 나가요.\n레벨이 오르면 빛기둥의 카드를 주워요.\n30초를 버티면 대형 요괴가 나와요.');
+  const first = loadSave();
+  say(`손가락을 끌어 월영을 움직여요.\n법술은 저절로 나가요.\n레벨이 오르면 빛기둥의 카드를 주워요.\n30초를 버티면 대형 요괴가 나와요.${first.runs ? `\n\n${records(first)}` : ''}`);
   $('start').hidden = false;
   $('start').addEventListener('click', start);
   if (opts.auto) start();
