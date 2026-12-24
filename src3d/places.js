@@ -97,7 +97,7 @@ function moveEverything(g, i) {
 /** 장소마다 강해짐: 주인공 공격력·최대 체력, 요괴 체력·공격력·영기 */
 export function powerUp(g, i) {
   const P = BALANCE.arena.power;
-  g.book.damageMult = (1 + P.playerDamage * i) * (g.trainAtk ?? 1) * (g.realm?.mult ?? 1); // 장소 × 수련 × 경지
+  g.book.damageMult = (1 + P.playerDamage * i) * (g.trainAtk ?? 1) * (g.realm?.mult ?? 1) * g.sky.playerDamage; // 장소 × 수련 × 경지 × 천기
   g.player.bonusHp = P.playerHp * i;
   g.book.applySupports();
   g.player.heal(P.playerHp);

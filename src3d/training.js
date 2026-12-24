@@ -10,7 +10,7 @@ const U = BALANCE.meta.upgrades;
 export function runSeonok(g, win, firstRun) {
   const S = BALANCE.meta.seonok;
   const v = Math.floor(g.clock.now / 1000 / S.perSeconds) + Math.floor(g.stats.kills / S.perKills) + (g.placeIndex + (win ? 1 : 0)) * S.perPlace + (win ? S.clear : 0) + g.stats.seonok; // + 보물상자에서 나온 선옥
-  return firstRun ? Math.max(v, S.firstRun) : v;
+  return firstRun ? Math.max(v, S.firstRun) : Math.round(v * g.sky.seonok); // 천기: 받는 선옥
 }
 
 /** 판을 시작할 때 수련 효과를 준다 */

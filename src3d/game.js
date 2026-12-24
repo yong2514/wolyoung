@@ -24,6 +24,7 @@ import { Chests } from './chests.js';
 import { sfx } from '../src/systems/audio.js';
 import { applyTraining } from './training.js';
 import { checkDuel } from './duel.js';
+import { skyRule } from '../src/systems/daily.js';
 
 // 한 판 (3D): 장소 4곳을 차례로 지난다. 장소마다 30초(웨이브 2개) → 그 장소의 대형 요괴 → 쓰러뜨리면 다음 장소. 마지막은 요황.
 // 게임은 2D와 같이 1/60초 걸음·게임 시계·시드 난수로 진행하고, 법술·카드 규칙(spellbookCore·cards)도 2D와 같은 것을 쓴다.
@@ -43,7 +44,9 @@ export class Game {
     this.state = 'play'; // play · aim(멸요인 구역 고르기, 게임은 멈춤) · revive(부활을 묻는 중, 멈춤) · travel(장소 옮기는 중) · ending(요황 격파 연출) · over
     this.stats = { kills: 0, elites: 0, bosses: 0, summons: 0, compCasts: 0, jars: 0, chests: 0, seonok: 0, cardPicks: {}, fusions: [] };
     this.result = null;  // 끝났을 때 { win, reason }
-    this.rule = { effect: 1, playerHp: 1 }; // (법술 책이 읽는 값. 천기·수련은 나중 단계)
+    this.sky = opts.sky ?? skyRule(0); // 이번 주 천기 (켰을 때만. 없으면 모두 1)
+    this.challenge = opts.challenge ?? null; // 오늘의 도전 { day, comp, spells, seed }
+    this.rule = { effect: this.sky.effect, playerHp: this.sky.playerHp }; // 법술 책이 읽는 값
     this.enterPlace(opts.place ?? 0);
     this.fx = new Fx(this);
     this.impact = new Impacts(this); // 쏠 때·맞힐 때 번쩍이는 빛
@@ -58,9 +61,13 @@ export class Game {
     this.book = new SpellBookCore(this, SPELL_CLASSES);
     this.book.learn(BALANCE.spells.startWith, 1);
     for (const [key, lv] of opts.learn ?? []) this.book.learn(key, lv); // 점검용
+    for (const key of this.challenge?.spells ?? []) this.book.learn(key, BALANCE.daily.challenge.level); // 오늘의 도전: 정해진 법술을 판 내내
+    this.book.damageMult *= this.sky.playerDamage;
     this.duel = opts.duel ? { ...opts.duel, beaten: false, lampText: '' } : null; // 친구 도전장 (같은 시드·같은 동료)
     this.saved = !!opts.save; // 기록이 남는 판인가 (점검용 판은 아님)
-    if (opts.save) applyTraining(this, opts.save); // 수련 (점검용 판은 뺀다)
+    if (opts.save) applyTraining(this, opts.save); // 수련 (점검용 판·오늘의 도전은 뺀다)
+    this.book.applySupports();
+    this.player.hp = this.player.maxHp;
     this.companion = new Companion(this, opts.companion ?? 'seoha'); // 동료 (카드를 주우면 15초 함께)
     this.cards = new FieldCards(this);
     this.bosses = new Bosses(this);
@@ -137,12 +144,12 @@ export class Game {
       this.waveIndex = idx;
       const w = W.list[idx];
       this.waveLabel = w.boss ? `${this.place.name} · 대형 요괴` : `${this.place.name} · 웨이브 ${idx + 1}`;
-      this.eliteQueue = (w.elites ?? []).map((s) => now + s * 500);
-      for (let k = 0; k < (w.chests ?? 0); k++) this.chests.dropNear();
+      this.eliteQueue = (w.elites ?? []).flatMap((s) => Array(Math.round(this.sky.elites)).fill(now + s * 500)); // 천기: 정예 수
+      for (let k = 0; k < (w.chests ?? 0) + (w.boss ? 0 : this.sky.chests); k++) this.chests.dropNear();
       if (!w.boss && this.placeTime(now) >= 1000) this.hud.banner(`웨이브 ${idx + 1}`, w.label); // 장소의 첫 웨이브는 장소 알림이 대신
     }
     const w = W.list[this.waveIndex];
-    this.acc += (w.rate * BALANCE.enemies.countMult * dt) / 1000;
+    this.acc += (w.rate * BALANCE.enemies.countMult * this.sky.count * dt) / 1000;
     while (this.acc >= 1) { this.acc -= 1; this.enemies.spawnRing(this.pickKey(w), now); }
     while (this.eliteQueue.length && now >= this.eliteQueue[0]) { this.eliteQueue.shift(); this.enemies.spawnRing(this.enemies.chaserKey(), now, true); }
   }

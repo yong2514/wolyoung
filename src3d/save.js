@@ -2,7 +2,7 @@ import { BALANCE } from '../src/config/balance.js';
 import { COMPANION_KEYS } from '../src/data/companions.js';
 import { lampMax } from '../src/systems/meta.js';
 
-// 저장 (3D 월영 전용, 이 기기 안에만): 최고 점수 · 요황을 봉인한 횟수 · 한 판 수 · 선옥 · 수련 단계 · 고른 동료 · 소리 켬/끔 · 혼등 · 이 기기 순위(높은 점수 10개) · 오늘의 임무 · 출석 · 닉네임과 주간 순위 · 도전장. 2D 월영의 저장과는 따로 둔다.
+// 저장 (3D 월영 전용, 이 기기 안에만): 최고 점수 · 요황을 봉인한 횟수 · 한 판 수 · 선옥 · 수련 단계 · 고른 동료 · 소리 켬/끔 · 혼등 · 이 기기 순위(높은 점수 10개) · 오늘의 임무 · 출석 · 닉네임과 주간 순위 · 도전장 · 오늘의 도전 · 천기. 2D 월영의 저장과는 따로 둔다.
 const KEY = 'wolyoung3d.v1';
 const num = (v) => (Number.isSafeInteger(v) && v >= 0 ? v : 0); // 저장된 값은 믿지 않고 형식을 본다
 /** 수련 종류 (2D와 같다) */
@@ -20,7 +20,9 @@ export function loadSave() {
   for (const k of TRAIN_KEYS) upgrades[k] = Math.min(BALANCE.meta.upgrades[k].max, num(o?.upgrades?.[k]));
   const records = (Array.isArray(o?.records) ? o.records : []).slice(0, KEEP).map(record).filter((r) => r.score > 0).sort((a, b) => b.score - a.score);
   const s = { best: num(o?.best), clears: num(o?.clears), runs: num(o?.runs), seonok: num(o?.seonok), upgrades, companion: COMPANION_KEYS.includes(o?.companion) ? o.companion : 'seoha', sound: o?.sound !== false, lamps: 0, records,
-    daily: { day: date(o?.daily?.day), progress: [0, 1, 2].map((i) => Math.max(0, Number(o?.daily?.progress?.[i]) || 0)), bonus: o?.daily?.bonus === true }, // 오늘의 임무
+    daily: { day: date(o?.daily?.day), progress: [0, 1, 2].map((i) => Math.max(0, Number(o?.daily?.progress?.[i]) || 0)), bonus: o?.daily?.bonus === true,
+      played: o?.daily?.played === true, cleared: o?.daily?.cleared === true, best: num(o?.daily?.best) }, // + 오늘의 도전: 했나 · 봉인했나 · 최고 점수
+    skyWeek: num(o?.skyWeek), // 천기를 켠 주 // 오늘의 임무
     attend: { day: date(o?.attend?.day), n: num(o?.attend?.n) }, // 출석
     duels: (Array.isArray(o?.duels) ? o.duels : []).filter((v) => typeof v === 'string' && /^[0-9a-z]{14}$/.test(v)).slice(-BALANCE.duel.keepIds), // 혼등을 받았거나 내가 만든 도전장
     nick: typeof o?.nick === 'string' && NICK.test(o.nick) ? o.nick : '', // 순위에 보일 이름

@@ -1,10 +1,12 @@
 import { BALANCE } from '../src/config/balance.js';
-import { missionsOf } from '../src/systems/daily.js';
+import { missionsOf, challengeOf, weekNumber, skyOfWeek, chosenSky, skyRule } from '../src/systems/daily.js';
+import { COMPANIONS } from '../src/data/companions.js';
+import { SPELLS } from '../src/data/spells.js';
 import { dayKey } from '../src/systems/stats.js';
 import { lampMax } from '../src/systems/meta.js';
 import { loadSave, writeSave } from './save.js';
 
-// 일일 임무 · 7일 출석 (규칙·보상은 2D와 같다: balance_daily.js, 그날의 임무 3개도 2D와 같은 것). 하루는 새벽 4시에 바뀐다.
+// 일일 임무 · 7일 출석 · 오늘의 도전 · 이번 주 천기 (규칙·보상은 2D와 같다: balance_daily.js, 그날의 임무 3개도 2D와 같은 것). 하루는 새벽 4시에 바뀐다.
 // 보상은 끝내는 순간 저절로 받는다 (놓치지 않게).
 const $ = (id) => document.getElementById(id);
 const D = BALANCE.daily;
@@ -20,7 +22,7 @@ function give(save, { seonok = 0, lamps = 0 }) {
 /** 저장의 오늘 칸 (날이 바뀌었으면 새로) */
 function today(save) {
   const day = dayKey();
-  if (save.daily.day !== day) save.daily = { day, progress: [0, 0, 0], bonus: false };
+  if (save.daily.day !== day) save.daily = { day, progress: [0, 0, 0], bonus: false, played: false, cleared: false, best: 0 };
   return save.daily;
 }
 
@@ -61,6 +63,14 @@ export function noteRun(g, win) {
     d.bonus = true;
     lines.push(`오늘의 임무 모두 완료 · ${give(s, { lamps: D.missionLamps })}`);
   }
+  if (g.challenge?.day === d.day) { // 오늘의 도전 (보상은 하루 한 번씩)
+    const C = D.challenge;
+    const win2 = { seonok: d.played ? 0 : C.playSeonok, lamps: win && !d.cleared ? C.clearLamps : 0 };
+    d.played = true;
+    d.cleared ||= win;
+    d.best = Math.max(d.best, g.score);
+    if (win2.seonok || win2.lamps) lines.push(`오늘의 도전 · ${give(s, win2)}`);
+  }
   writeSave(s);
   return lines;
 }
@@ -75,8 +85,14 @@ export function dailyLabel() {
 
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 
-/** 임무·출석 화면 */
-export function openDaily(onClose) {
+/** 오늘의 도전 (날짜가 같으면 누구나 같은 동료·법술·시드) */
+export function todayChallenge() { return challengeOf(dayKey()); }
+
+/** 이번 판의 천기 (이번 주에 켠 사람만. 아니면 null) */
+export function activeSky() { return chosenSky(loadSave()) ? skyRule(skyOfWeek()) : null; }
+
+/** 임무·출석·오늘의 도전·천기 화면. onChallenge: 「도전」을 눌렀을 때 */
+export function openDaily(onClose, onChallenge) {
   const s = loadSave();
   const d = today(s);
   const list = $('dailyList');
@@ -91,8 +107,28 @@ export function openDaily(onClose) {
     row.append(info, mark);
     list.append(row);
   });
+  // 오늘의 도전
+  const ch = todayChallenge();
+  const crow = el('div', 'row');
+  const cinfo = el('div', 'info');
+  cinfo.append(el('b', '', '오늘의 도전'), el('span', '', `${COMPANIONS[ch.comp].name}와(과) 함께 · ${ch.spells.map((k) => SPELLS[k].name).join('·')} ${D.challenge.level}단계`),
+    el('span', '', `누구나 같은 판 · 수련과 혼등 부활 없음${d.best ? ` · 오늘 최고 ${d.best}점` : ''}`));
+  const go = el('button', '', '도전');
+  go.onclick = () => { $('daily').hidden = true; onChallenge(ch); };
+  crow.append(cinfo, go);
+  // 이번 주 천기
+  const sky = skyRule(skyOfWeek());
+  const on = chosenSky(s) > 0;
+  const srow = el('div', 'row');
+  if (on) srow.classList.add('done');
+  const sinfo = el('div', 'info');
+  sinfo.append(el('b', '', `이번 주 천기 · ${sky.name}`), el('span', '', sky.desc));
+  const sw = el('button', '', on ? '끄기' : '켜기');
+  sw.onclick = () => { const now = loadSave(); now.skyWeek = on ? 0 : weekNumber(); writeSave(now); openDaily(onClose, onChallenge); };
+  srow.append(sinfo, sw);
+  list.append(crow, srow);
   const next = D.attend[s.attend.n % D.attend.length];
-  $('dailyNote').textContent = `세 개를 모두 끝내면 혼등 ${D.missionLamps}개${d.bonus ? ' (받음)' : ''}\n출석 ${s.attend.n}번 · 다음 출석 보상: ${next.lamps ? `혼등 ${next.lamps}개` : `선옥 ${next.seonok}`}\n임무와 출석은 새벽 4시에 바뀌어요.`;
+  $('dailyNote').textContent = `세 개를 모두 끝내면 혼등 ${D.missionLamps}개${d.bonus ? ' (받음)' : ''}\n출석 ${s.attend.n}번 · 다음 출석 보상: ${next.lamps ? `혼등 ${next.lamps}개` : `선옥 ${next.seonok}`}\n임무·출석·도전은 새벽 4시, 천기는 월요일 새벽 4시에 바뀌어요.`;
   $('dailyClose').onclick = () => { $('daily').hidden = true; onClose(); };
   $('daily').hidden = false;
 }

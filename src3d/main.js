@@ -12,7 +12,7 @@ import { settings } from '../src/systems/settings.js';
 import { sfx } from '../src/systems/audio.js';
 import { runSeonok, nextGoal, openTraining } from './training.js';
 import { drawRoster, chosen, newlyMet } from './roster.js';
-import { attend, noteRun, dailyLabel, openDaily } from './daily.js';
+import { attend, noteRun, dailyLabel, openDaily, activeSky } from './daily.js';
 import { rankingOn, noteRank, openRank } from './rank.js';
 import { currentDuel, leaveDuel, duelLine, duelIntro, sendDuel } from './duel.js';
 import { COMPANION_KEYS } from '../src/data/companions.js';
@@ -56,12 +56,17 @@ async function boot() {
   const view = new View($('view'));
   const input = new Input($('view'));
   let game = null;
+  let challenge = null;
   const start = () => {
     sfx.unlock(); // 소리는 첫 터치 뒤부터 낼 수 있다
     game?.dispose();
-    const duel = currentDuel(); // 친구 도전장: 같은 시드·같은 동료로
+    const ch = challenge; // 오늘의 도전 (이번 한 판만)
+    challenge = null;
+    const duel = ch ? null : currentDuel(); // 친구 도전장: 같은 시드·같은 동료로
     const test = opts.auto || opts.god; // 점검용 판: 수련을 쓰지 않고 기록도 적지 않는다
-    game = hook.game = new Game(view, models, input, { ...opts, seed: opts.seed ?? duel?.seed ?? newSeed(), save: test ? null : loadSave(), companion: opts.companion ?? duel?.comp ?? chosen(loadSave()), duel });
+    game = hook.game = new Game(view, models, input, { ...opts, seed: opts.seed ?? ch?.seed ?? duel?.seed ?? newSeed(), save: test || ch ? null : loadSave(), companion: opts.companion ?? ch?.comp ?? duel?.comp ?? chosen(loadSave()), duel,
+      challenge: ch, sky: test || ch || duel ? null : activeSky() }); // 천기는 보통 판에서만
+    if (ch) game.hud.banner('오늘의 도전', '누구나 같은 판'); else if (game.sky.name) game.hud.banner(game.sky.name, game.sky.desc);
     const before = loadSave().clears;
     game.onOver = (g) => {
       const R = g.result;
@@ -94,7 +99,7 @@ async function boot() {
   const first = loadSave();
   $('trainOpen').hidden = $('dailyOpen').hidden = first.runs === 0; // 첫 판이 끝날 때까지는 메뉴를 보이지 않는다
   $('dailyOpen').textContent = dailyLabel();
-  $('dailyOpen').addEventListener('click', () => openDaily(() => {}));
+  $('dailyOpen').addEventListener('click', () => openDaily(() => {}, (ch) => { challenge = ch; start(); }));
   $('rankOpen').hidden = first.runs === 0 || !rankingOn(); // 서버 주소가 없으면 순위는 나오지 않는다
   $('rankOpen').addEventListener('click', openRank);
   const came = first.runs > 0 ? attend() : null; // 출석 (첫 판 뒤부터)

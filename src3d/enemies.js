@@ -80,11 +80,12 @@ export class Enemies {
     const E = BALANCE.enemies;
     const grow = def.noGrowth ? 1 : 1 + E.hpGrowthPerMin * (now / 60000);
     const k = elite ? E.elite : { hpMult: 1, damageMult: 1, scale: 1, orbMult: 1 };
-    const speed = def.speed * (boss ? 1 : 1 + (g.rng.next() - 0.5) * E.speedJitter);
+    const S = g.sky; // 이번 주 천기
+    const speed = def.speed * S.speed * (boss ? 1 : 1 + (g.rng.next() - 0.5) * E.speedJitter);
     const e = {
       id: this.nextId++, key, def, elite, x: pt.x, z: pt.z, y: 0, angle: 0, born: now, flashUntil: 0,
-      hp: def.hp * (boss ? 1 : grow) * this.hpMult * k.hpMult, damage: def.damage * E.damageMult * this.dmgMult * k.damageMult,
-      radius: def.radius * k.scale, scale: k.scale, orb: Math.round(def.orb * k.orbMult * this.orbMult),
+      hp: def.hp * (boss ? 1 : grow) * this.hpMult * k.hpMult * S.hp, damage: def.damage * E.damageMult * this.dmgMult * k.damageMult * S.damage,
+      radius: def.radius * k.scale, scale: k.scale, orb: Math.round(def.orb * k.orbMult * this.orbMult * S.orb),
       speed, speedK: 1, slowMult: 1, slowUntil: 0, stunUntil: 0, dead: false,
       ai: { st: 'walk', t: 0, nextFire: 0 }, hold: false, swell: 1, warn: null,
     };
