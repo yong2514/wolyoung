@@ -26,7 +26,8 @@ export class Corpses {
     if (!c) return;
     const f = g.fxRng;
     const d = Math.hypot(dx, dz) || 1;
-    c.body = g.physics.toss(e.x, e.y + 22, e.z, (dx / d) * K.push + f.range(-90, 90), K.up + f.range(0, 140), (dz / d) * K.push + f.range(-90, 90),
+    const k = e.tossK ?? 1; // 폭발 항아리에 맞으면 더 멀리
+    c.body = g.physics.toss(e.x, e.y + 22, e.z, (dx / d) * K.push * k + f.range(-90, 90), K.up * k + f.range(0, 140), (dz / d) * K.push * k + f.range(-90, 90),
       [f.range(-K.spin, K.spin), f.range(-K.spin, K.spin), f.range(-K.spin, K.spin)]);
     c.mesh.geometry = g.models[e.key][0];
     c.mesh.position.y = -e.radius;

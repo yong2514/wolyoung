@@ -17,6 +17,7 @@ import { SPELL_CLASSES } from './spells/index.js';
 import { Bosses } from './bosses.js';
 import { Companion } from './companion.js';
 import { Revive } from './revive.js';
+import { Jars } from './jars.js';
 import { applyTraining } from './training.js';
 
 // 한 판 (3D): 장소 4곳을 차례로 지난다. 장소마다 30초(웨이브 2개) → 그 장소의 대형 요괴 → 쓰러뜨리면 다음 장소. 마지막은 요황.
@@ -35,7 +36,7 @@ export class Game {
     this.autoRng = opts.auto ? this.rng.fork('auto') : null;
     this.clock = new GameClock();
     this.state = 'play'; // play · aim(멸요인 구역 고르기, 게임은 멈춤) · revive(부활을 묻는 중, 멈춤) · travel(장소 옮기는 중) · ending(요황 격파 연출) · over
-    this.stats = { kills: 0, elites: 0, bosses: 0, summons: 0, compCasts: 0, cardPicks: {}, fusions: [] };
+    this.stats = { kills: 0, elites: 0, bosses: 0, summons: 0, compCasts: 0, jars: 0, cardPicks: {}, fusions: [] };
     this.result = null;  // 끝났을 때 { win, reason }
     this.rule = { effect: 1, playerHp: 1 }; // (법술 책이 읽는 값. 천기·수련은 나중 단계)
     this.enterPlace(opts.place ?? 0);
@@ -55,6 +56,7 @@ export class Game {
     this.companion = new Companion(this, opts.companion ?? 'seoha'); // 동료 (카드를 주우면 15초 함께)
     this.cards = new FieldCards(this);
     this.bosses = new Bosses(this);
+    this.jars = new Jars(this); // 폭발 항아리
     this.revive = new Revive(this); // 쓰러지면 한 판에 한 번 다시 일어선다
     if (this.placeIndex) this.powerUp(this.placeIndex); // 점검용: 뒤 장소에서 시작
     this.waveIndex = -1;
@@ -151,6 +153,7 @@ export class Game {
     this.bullets.update(dt, now);
     this.book.update(dt, now);
     this.companion.update(dt, now);
+    this.jars.update(dt, now);
     this.orbs.update(dt);
     this.cards.update();
     while (this.leveling.pending > 0) { this.leveling.pending--; this.cards.dropGroup(now); } // 레벨업 → 카드 3장이 둘레에 떨어진다
@@ -211,6 +214,7 @@ export class Game {
     this.orbs.draw(t);
     this.cards.draw(t);
     this.companion.draw(now);
+    this.jars.draw(now, t);
     this.world.update(t, p);
     const [jx, jy] = this.fx.jitter();
     this.view.follow(p.x, p.y, p.z, false, jx, jy);

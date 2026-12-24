@@ -28,6 +28,8 @@ export const C3D = {
   ai: { backOff: 90, lineW: 26 }, // 특수 요괴: 원귀가 물러나는 거리 · 돌진 예고선 너비
   bullet: { cap: 80, height: 24, scale: 1.3, trailMs: 60 }, // 요괴 탄: 수 · 뜬 높이 · 보이는 크기 배율 · 꼬리 간격
   companion: { swords: 30, dropMs: 180, dropHeight: 220, bubbleY: 92 }, // 동료: 검비 그림 수 · 떨어지는 시간·높이 · 말풍선 높이
+  // 폭발 항아리: 한꺼번에 놓이는 수 · 첫 항아리·다음 항아리까지 · 놓이는 거리 · 크기 · 불붙고 터질 때까지 · 터지는 범위 · 정예·대형 요괴가 잃는 체력 비율 · 날아가는 힘 배율 · 조각
+  jar: { count: 2, firstMs: 9000, everyMs: 14000, minDist: 240, maxDist: 400, farDist: 900, radius: 16, fuseMs: 650, blast: 210, eliteRatio: 0.5, bossRatio: 0.04, tossK: 1.9, shards: 6, shardCap: 12, shardMs: 1300 },
   veilAlpha: 0.4,         // 은형부: 투명한 정도
   orb: { height: 12, cap: 300 },
   perf: { lowFps: 42, sec: 3 }, // 이 프레임보다 낮은 채로 이만큼 지나면 화질을 한 단계 낮춘다

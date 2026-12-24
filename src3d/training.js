@@ -17,7 +17,8 @@ export function runSeonok(g, win, firstRun) {
 export function applyTraining(g, save) {
   const L = (k) => upgradeLevel(save, k);
   g.player.metaHp = L('hp') * U.hp.per;
-  g.book.damageMult *= 1 + L('atk') * U.atk.per;
+  g.trainAtk = 1 + L('atk') * U.atk.per; // 장소를 옮겨도 남는다 (places.powerUp)
+  g.book.damageMult *= g.trainAtk;
   g.metaMagnet = 1 + L('magnet') * U.magnet.per;
   g.book.effectBonusMs = L('duration') * U.duration.per * 1000;
   if (L('start') >= 1) g.book.learn('thunder', 1);

@@ -12,6 +12,7 @@ export function enterPlace(g, i) {
   const sc = g.view.scene;
   if (g.world) {
     g.corpses.clear();
+    g.jars.clear();
     sc.remove(g.world.group, g.terrain.mesh);
     g.physics.dispose();
     g.nav.crowd.destroy();
@@ -28,7 +29,7 @@ export function enterPlace(g, i) {
   // 물리·길 찾기 판: 한 장 + 둘레 여유만큼. 주인공이 멀리 가면 가운데를 옮긴다 (recenter)
   const [hw, hh] = [BALANCE.arena.width / 2 + C3D.region.margin, BALANCE.arena.height / 2 + C3D.region.margin];
   const images = g.world.images(hw, hh);
-  g.physics = new Physics(g.terrain, images, C3D.corpse.cap, hw, hh);
+  g.physics = new Physics(g.terrain, images, C3D.corpse.cap + C3D.jar.shardCap, hw, hh); // 쓰러진 요괴 + 항아리 조각
   g.nav = new Nav(hw, hh, images, C3D.enemyCap + 6, C3D.nav);
 }
 
@@ -42,6 +43,7 @@ export function recenter(g) {
   n.ox = Math.round(p.x / A.width) * A.width;
   n.oz = Math.round(p.z / A.height) * A.height;
   g.corpses.clear(true);
+  g.jars.clear(true);
   g.physics.ox = n.ox; g.physics.oz = n.oz;
   for (const e of g.enemies.list) {
     if (!n.inside(e.x, e.z, 30)) { g.enemies.relocate(e, g.clock.now); continue; }
@@ -92,7 +94,7 @@ function moveEverything(g, i) {
 /** 장소마다 강해짐: 주인공 공격력·최대 체력, 요괴 체력·공격력·영기 */
 export function powerUp(g, i) {
   const P = BALANCE.arena.power;
-  g.book.damageMult = 1 + P.playerDamage * i;
+  g.book.damageMult = (1 + P.playerDamage * i) * (g.trainAtk ?? 1); // 장소 × 수련
   g.player.bonusHp = P.playerHp * i;
   g.book.applySupports();
   g.player.heal(P.playerHp);
