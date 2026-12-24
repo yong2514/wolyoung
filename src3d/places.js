@@ -4,6 +4,7 @@ import { Terrain } from './terrain.js';
 import { World } from './world.js';
 import { Physics } from './physics.js';
 import { Nav } from './nav.js';
+import { sfx } from '../src/systems/audio.js';
 
 // 장소 (game.js에서 나눔): 만들기 · 끝없는 공간(recenter) · 다음 장소로 옮기기 · 장소마다 강해짐. 규칙은 2D arena.js와 같다. g = 한 판(Game)
 
@@ -13,6 +14,7 @@ export function enterPlace(g, i) {
   if (g.world) {
     g.corpses.clear();
     g.jars.clear();
+    g.chests.clear();
     sc.remove(g.world.group, g.terrain.mesh);
     g.physics.dispose();
     g.nav.crowd.destroy();
@@ -59,6 +61,7 @@ export function travel(g) {
   g.state = 'travel';
   g.input.reset();
   g.hud.fade(true);
+  sfx.play('travel');
   setTimeout(() => {
     if (g.disposed) return;
     moveEverything(g, i);
@@ -94,7 +97,7 @@ function moveEverything(g, i) {
 /** 장소마다 강해짐: 주인공 공격력·최대 체력, 요괴 체력·공격력·영기 */
 export function powerUp(g, i) {
   const P = BALANCE.arena.power;
-  g.book.damageMult = (1 + P.playerDamage * i) * (g.trainAtk ?? 1); // 장소 × 수련
+  g.book.damageMult = (1 + P.playerDamage * i) * (g.trainAtk ?? 1) * (g.realm?.mult ?? 1); // 장소 × 수련 × 경지
   g.player.bonusHp = P.playerHp * i;
   g.book.applySupports();
   g.player.heal(P.playerHp);

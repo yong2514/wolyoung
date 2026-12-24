@@ -169,7 +169,7 @@ export class Hud {
     this.boss(B.current);
     this.set('wave', g.waveLabel);
     this.set('kills', `처치 ${g.stats.kills}`);
-    this.set('level', `Lv ${g.leveling.level}`);
+    this.set('level', `${g.realm.name} · Lv ${g.leveling.level}`);
     if ((this.chipAt -= dt) <= 0) { this.chipAt = 250; this.chips(g.clock.now); }
     const low = p.hp > 0 && p.hp / p.maxHp <= 0.2;
     $('low').style.opacity = low ? 0.5 + 0.4 * Math.sin(performance.now() / 160) : 0;

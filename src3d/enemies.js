@@ -5,6 +5,7 @@ import { modelMaterial } from './assets.js';
 import { M } from './physics.js';
 import { AI, aiGoal } from './enemyAI.js';
 import { Corpses } from './corpses.js';
+import { sfx } from '../src/systems/audio.js';
 
 // 요괴: 길 찾기 무리(Recast)가 움직이고, 종류·걸음마다 한 번에 그린다(InstancedMesh).
 // 쓰러지면 물리(Jolt)로 날아가 구른다.
@@ -243,7 +244,8 @@ export class Enemies {
       const a = (k / e.def.splitCount) * Math.PI * 2 + g.rng.next();
       this.spawnAt('splitling', e.x + Math.cos(a) * 14, e.z + Math.sin(a) * 14, now);
     }
-    if (e.elite) g.stats.elites++;
+    if (e.elite) { g.stats.elites++; g.chests.drop(e.x, e.z); } // 정예는 보물상자를 떨어뜨린다
+    sfx.play('kill');
     g.orbs.drop(e.x, e.z, e.orb);
     g.fx.burst(e.x, e.y + e.radius, e.z, e.elite ? 16 : 7, 0xb98cff, 200);
     g.fx.shake(e.elite ? 6 : 1.5);

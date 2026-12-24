@@ -9,7 +9,7 @@ const U = BALANCE.meta.upgrades;
 /** 이번 판에서 받는 선옥. 첫 판은 가장 싼 수련 하나를 할 수 있을 만큼은 준다 */
 export function runSeonok(g, win, firstRun) {
   const S = BALANCE.meta.seonok;
-  const v = Math.floor(g.clock.now / 1000 / S.perSeconds) + Math.floor(g.stats.kills / S.perKills) + (g.placeIndex + (win ? 1 : 0)) * S.perPlace + (win ? S.clear : 0);
+  const v = Math.floor(g.clock.now / 1000 / S.perSeconds) + Math.floor(g.stats.kills / S.perKills) + (g.placeIndex + (win ? 1 : 0)) * S.perPlace + (win ? S.clear : 0) + g.stats.seonok; // + 보물상자에서 나온 선옥
   return firstRun ? Math.max(v, S.firstRun) : v;
 }
 

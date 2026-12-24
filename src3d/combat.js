@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { BALANCE } from '../src/config/balance.js';
 import { C3D } from './config.js';
+import { sfx } from '../src/systems/audio.js';
 
 // 영기 구슬: 요괴가 쓰러지면 떨어지고, 가까이 가면 끌려온다. 수치는 2D와 같은 balance
 export class Orbs {
@@ -40,7 +41,7 @@ export class Orbs {
         o.speed = (o.speed || O.pullSpeed) + O.pullAccel * s;
         const m = Math.min(d, o.speed * s);
         o.x += (dx / (d || 1)) * m; o.z += (dz / (d || 1)) * m;
-        if (d - m < O.pickRadius + p.radius) { g.gainXp(o.value); this.list[i] = this.list[this.list.length - 1]; this.list.pop(); }
+        if (d - m < O.pickRadius + p.radius) { g.gainXp(o.value); sfx.play('pickup'); this.list[i] = this.list[this.list.length - 1]; this.list.pop(); }
       }
     }
   }

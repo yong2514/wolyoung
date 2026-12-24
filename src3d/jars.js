@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { C3D } from './config.js';
+import { sfx } from '../src/systems/audio.js';
 
 // 폭발 항아리 (물리 장난감): 주인공 둘레에 가끔 놓인다. 주인공이 부딪치면 잠깐 뒤 터져서 둘레 요괴를 날려 버린다 (주인공은 안 다침).
 // 요괴를 항아리 쪽으로 끌고 와서 터뜨리면 한꺼번에 쓸어낼 수 있다. 조각과 쓰러진 요괴는 물리(Jolt)로 날아간다.
@@ -89,6 +90,7 @@ export class Jars {
     g.marks.flash('ring', j.x, j.z, { r0: 20, r1: K.blast * 1.15, life: 520, color: 0xff7030, alpha: 1 });
     g.fx.burst(j.x, y + 20, j.z, 46, 0xffa050, 420);
     g.fx.shake(16);
+    sfx.play('boom');
     if (navigator.vibrate) navigator.vibrate(30);
     for (const e of g.enemies.within(j.x, j.z, K.blast, this.near).slice()) {
       const dmg = e.def.boss ? e.maxHp * K.bossRatio : e.elite ? e.maxHp * K.eliteRatio : e.hp; // 보통 요괴는 한 번에

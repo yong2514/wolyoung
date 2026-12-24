@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { BALANCE } from '../src/config/balance.js';
 import { modelMaterial } from './assets.js';
 import { C3D } from './config.js';
+import { sfx } from '../src/systems/audio.js';
 
 // 월영: 손가락을 따라 움직이고, 걷는 쪽을 바라본다. 걸음 8장 + 숨쉬기 4장을 바꿔 끼운다
 export class Player {
@@ -71,6 +72,7 @@ export class Player {
     this.invulnUntil = now + BALANCE.player.hurtInvulnMs;
     g.hud.number(this.x, this.y + 70, this.z, Math.round(dmg), '#ff6b4a');
     g.fx.shake(10);
+    sfx.play('hurt');
     if (navigator.vibrate) navigator.vibrate(BALANCE.feel.vibrateHurtMs);
   }
 

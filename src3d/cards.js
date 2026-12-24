@@ -3,6 +3,7 @@ import { BALANCE } from '../src/config/balance.js';
 import { SPELLS } from '../src/data/spells.js';
 import { rollCards, recheckCard, readyFusion } from '../src/systems/cards.js';
 import { C3D } from './config.js';
+import { sfx } from '../src/systems/audio.js';
 
 const GOLD = 0xffd36a;
 const COLOR = { attack: 0xa9b8ff, support: 0x8fe0d0, item: 0xd9ccff, fusion: GOLD };
@@ -141,6 +142,7 @@ export class FieldCards {
     const now = g.clock.now;
     const sec = `(${Math.round(book.effectMs() / 1000)}초)`;
     g.stats.cardPicks[c.key] = (g.stats.cardPicks[c.key] ?? 0) + 1;
+    sfx.play(c.key === 'veil' ? 'veil' : 'pick');
     if (c.key === 'companion') { // 동료 카드: 동료가 함께 싸움
       g.companion.summon(now);
       return `${c.name}! ${BALANCE.companion.summon.durationMs / 1000}초 함께`;

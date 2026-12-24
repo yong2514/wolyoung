@@ -1,4 +1,5 @@
 import { AttackSpell } from '../../src/systems/spells/base.js';
+import { sfx } from '../../src/systems/audio.js';
 import { BALANCE } from '../../src/config/balance.js';
 import { C3D } from '../config.js';
 import { FlyingSword, ThunderSword } from './sword.js';
@@ -33,6 +34,7 @@ export class Annihilate extends AttackSpell {
     const g = this.scene;
     const now = g.clock.now;
     const r = this.stat('radius');
+    sfx.play('annihilate');
     for (const e of g.enemies.within(x, z, r, this.near)) g.enemies.hit(e, e.def.boss ? e.maxHp * BALANCE.boss.annihilateRatio : e.hp + 1, now, x, z); // 대형 요괴는 큰 피해만
     g.marks.flash('ring', x, z, { r0: r * 0.3, r1: r * 1.15, life: 520, color: 0xe6dcff });
     g.marks.flash('ring', x, z, { r0: r, r1: r * 0.2, life: 360, color: 0xffffff, alpha: 0.8 });

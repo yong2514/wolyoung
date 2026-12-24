@@ -18,6 +18,9 @@ import { Bosses } from './bosses.js';
 import { Companion } from './companion.js';
 import { Revive } from './revive.js';
 import { Jars } from './jars.js';
+import { Realm } from './realm.js';
+import { Chests } from './chests.js';
+import { sfx } from '../src/systems/audio.js';
 import { applyTraining } from './training.js';
 
 // 한 판 (3D): 장소 4곳을 차례로 지난다. 장소마다 30초(웨이브 2개) → 그 장소의 대형 요괴 → 쓰러뜨리면 다음 장소. 마지막은 요황.
@@ -36,7 +39,7 @@ export class Game {
     this.autoRng = opts.auto ? this.rng.fork('auto') : null;
     this.clock = new GameClock();
     this.state = 'play'; // play · aim(멸요인 구역 고르기, 게임은 멈춤) · revive(부활을 묻는 중, 멈춤) · travel(장소 옮기는 중) · ending(요황 격파 연출) · over
-    this.stats = { kills: 0, elites: 0, bosses: 0, summons: 0, compCasts: 0, jars: 0, cardPicks: {}, fusions: [] };
+    this.stats = { kills: 0, elites: 0, bosses: 0, summons: 0, compCasts: 0, jars: 0, chests: 0, seonok: 0, cardPicks: {}, fusions: [] };
     this.result = null;  // 끝났을 때 { win, reason }
     this.rule = { effect: 1, playerHp: 1 }; // (법술 책이 읽는 값. 천기·수련은 나중 단계)
     this.enterPlace(opts.place ?? 0);
@@ -57,6 +60,8 @@ export class Game {
     this.cards = new FieldCards(this);
     this.bosses = new Bosses(this);
     this.jars = new Jars(this); // 폭발 항아리
+    this.realm = new Realm(this); // 경지 돌파
+    this.chests = new Chests(this); // 보물상자
     this.revive = new Revive(this); // 쓰러지면 한 판에 한 번 다시 일어선다
     if (this.placeIndex) this.powerUp(this.placeIndex); // 점검용: 뒤 장소에서 시작
     this.waveIndex = -1;
@@ -83,7 +88,7 @@ export class Game {
     if (this.result) return;
     this.result = { win, reason };
     const done = () => { if (!this.disposed) { this.state = 'over'; this.onOver?.(this); } };
-    if (!win) { done(); return; }
+    if (!win) { sfx.play('gameover'); done(); return; }
     this.state = 'ending';
     setTimeout(done, BALANCE.victory.resultDelayMs);
   }
@@ -128,6 +133,7 @@ export class Game {
       const w = W.list[idx];
       this.waveLabel = w.boss ? `${this.place.name} · 대형 요괴` : `${this.place.name} · 웨이브 ${idx + 1}`;
       this.eliteQueue = (w.elites ?? []).map((s) => now + s * 500);
+      for (let k = 0; k < (w.chests ?? 0); k++) this.chests.dropNear();
       if (!w.boss && this.placeTime(now) >= 1000) this.hud.banner(`웨이브 ${idx + 1}`, w.label); // 장소의 첫 웨이브는 장소 알림이 대신
     }
     const w = W.list[this.waveIndex];
@@ -154,9 +160,11 @@ export class Game {
     this.book.update(dt, now);
     this.companion.update(dt, now);
     this.jars.update(dt, now);
+    this.chests.update(now);
+    this.realm.check(now);
     this.orbs.update(dt);
     this.cards.update();
-    while (this.leveling.pending > 0) { this.leveling.pending--; this.cards.dropGroup(now); } // 레벨업 → 카드 3장이 둘레에 떨어진다
+    while (this.leveling.pending > 0) { this.leveling.pending--; this.cards.dropGroup(now); sfx.play('levelup'); } // 레벨업 → 카드 3장이 둘레에 떨어진다
     this.physics.step(dt / 1000);
     if (this.player.hp <= 0 && !this.revive.offer()) this.finish(false, '쓰러졌다');
   }
@@ -215,6 +223,9 @@ export class Game {
     this.cards.draw(t);
     this.companion.draw(now);
     this.jars.draw(now, t);
+    this.chests.draw(t);
+    this.realm.draw();
+    sfx.music.set(this.state === 'over' ? 'menu' : this.bosses.current ? 'boss' : 'battle');
     this.world.update(t, p);
     const [jx, jy] = this.fx.jitter();
     this.view.follow(p.x, p.y, p.z, false, jx, jy);
@@ -222,8 +233,8 @@ export class Game {
     this.view.render();
   }
 
-  /** 점수 = 처치 수 + 버틴 초 × 10 + 요황 봉인 보너스 (2D와 같은 값) */
-  get score() { return this.stats.kills + Math.floor(this.clock.now / 1000) * BALANCE.score.perSecond + (this.result?.win ? BALANCE.score.clearBonus : 0); }
+  /** 점수 = 처치 수 + 버틴 초 × 10 + 경지 보너스 + 요황 봉인 보너스 (2D와 같은 값) */
+  get score() { return this.stats.kills + Math.floor(this.clock.now / 1000) * BALANCE.score.perSecond + BALANCE.score.realmBonus[this.realm.index] + (this.result?.win ? BALANCE.score.clearBonus : 0); }
 
   dispose() {
     this.disposed = true;

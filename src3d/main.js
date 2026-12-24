@@ -7,7 +7,9 @@ import { Input } from './input.js';
 import { Game } from './game.js';
 import { C3D } from './config.js';
 import { SPELLS } from '../src/data/spells.js';
-import { loadSave, recordRun } from './save.js';
+import { loadSave, recordRun, writeSave } from './save.js';
+import { settings } from '../src/systems/settings.js';
+import { sfx } from '../src/systems/audio.js';
 import { runSeonok, nextGoal, openTraining } from './training.js';
 import { drawRoster, chosen, newlyMet } from './roster.js';
 import { COMPANION_KEYS } from '../src/data/companions.js';
@@ -45,6 +47,7 @@ async function boot() {
   const input = new Input($('view'));
   let game = null;
   const start = () => {
+    sfx.unlock(); // 소리는 첫 터치 뒤부터 낼 수 있다
     game?.dispose();
     const test = opts.auto || opts.god; // 점검용 판: 수련을 쓰지 않고 기록도 적지 않는다
     game = hook.game = new Game(view, models, input, { ...opts, seed: opts.seed ?? newSeed(), save: test ? null : loadSave(), companion: opts.companion ?? chosen(loadSave()) });
@@ -67,6 +70,9 @@ async function boot() {
   $('trainOpen').hidden = first.runs === 0; // 첫 판이 끝날 때까지는 메뉴를 보이지 않는다
   $('trainOpen').addEventListener('click', () => openTraining(() => {}));
   drawRoster();
+  const sound = (on) => { settings.sound = settings.music = on; sfx.music.refresh(); $('soundBtn').textContent = on ? '소리 켬' : '소리 끔'; };
+  sound(first.sound);
+  $('soundBtn').addEventListener('click', () => { const s = loadSave(); s.sound = !s.sound; writeSave(s); sound(s.sound); });
   $('bar').style.display = 'none';
   say(`손가락을 끌어 월영을 움직여요.\n법술은 저절로 나가요.\n레벨이 오르면 빛기둥의 카드를 주워요.\n30초를 버티면 대형 요괴가 나와요.${first.runs ? `\n\n${records(first)}` : ''}`);
   $('start').hidden = false;
