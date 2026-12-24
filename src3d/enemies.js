@@ -33,6 +33,7 @@ export class Enemies {
     this.m4 = new THREE.Matrix4();
     this.goal = { x: 0, z: 0 };
     this.at = { x: 0, z: 0 };
+    this.walked = 0;
     this.warns = []; // 쉬는 예고 그림 (돌진선·탄 모으기·폭발 원)
     game.corpses = new Corpses(game, this.mat); // 쓰러진 요괴 (물리로 구르는 몸)
   }
@@ -115,6 +116,7 @@ export class Enemies {
       const [nx, nz] = [pos.x, pos.z];
       const [vx, vz] = [nx - e.x, nz - e.z];
       e.x = nx; e.z = nz;
+      this.walked += Math.abs(vx) + Math.abs(vz); // 점검용: 요괴들이 걸은 거리
       const [dx, dz] = [p.x - e.x, p.z - e.z];
       const d2 = dx * dx + dz * dz;
       // 가까우면 주인공을, 멀면 가는 쪽을 본다
@@ -224,7 +226,8 @@ export class Enemies {
     e.hp -= dmg;
     e.flashUntil = now + 90;
     g.hud.number(e.x, e.y + e.radius * 2.6, e.z, Math.round(dmg));
-    g.fx.burst(e.x, e.y + e.radius, e.z, 3, 0xd9ccff, 110);
+    g.fx.burst(e.x, e.y + e.radius, e.z, 6, 0xe6dcff, 190);
+    g.impact.pop(e.x, e.y + e.radius * 1.2, e.z, Math.min(130, 50 + dmg), 0xffffff, 130); // 맞는 순간 번쩍
     if (e.def.boss) { // 대형 요괴: 체력을 잃을 때마다 영기 구슬을 흘린다 → 보스전에도 카드가 나온다
       const step = e.maxHp * BALANCE.boss.shedEveryRatio;
       for (e.shed ??= step; e.maxHp - Math.max(0, e.hp) >= e.shed; e.shed += step) {
@@ -247,7 +250,8 @@ export class Enemies {
     if (e.elite) { g.stats.elites++; g.chests.drop(e.x, e.z); } // 정예는 보물상자를 떨어뜨린다
     sfx.play('kill');
     g.orbs.drop(e.x, e.z, e.orb);
-    g.fx.burst(e.x, e.y + e.radius, e.z, e.elite ? 16 : 7, 0xb98cff, 200);
+    g.fx.burst(e.x, e.y + e.radius, e.z, e.elite ? 26 : 14, 0xb98cff, 300);
+    g.impact.pop(e.x, e.y + e.radius, e.z, e.elite ? 240 : 150, 0xc9a6ff, 220);
     g.fx.shake(e.elite ? 6 : 1.5);
     g.corpses.toss(e, dx, dz, now);
   }

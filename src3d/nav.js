@@ -58,7 +58,7 @@ export class Nav {
 
   /** 요괴의 지금 자리를 out.x, out.z에 */
   read(agent, out) {
-    const p = agent.interpolatedPosition;
+    const p = agent.position(); // (interpolatedPosition은 고정 걸음으로 돌릴 때만 바뀐다 → 요괴가 서 있던 원인)
     out.x = p.x * M + this.ox; out.z = p.z * M + this.oz;
     return out;
   }

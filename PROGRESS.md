@@ -317,5 +317,8 @@
 - 13단계 끝: 주간 순위(`src3d/rank.js`). 2D와 같은 서버·같은 순위표(supabase/ranking.sql, 점수 공식이 같다: 처치 + 초×10 + 경지 + 봉인). 주소·공개 키는 src/config/online.js(지금 비어 있어 꺼져 있음 → 「순위」 버튼이 안 나옴).
   「내 기록 올리기」를 눌러 닉네임(2D ui/nickname.js)을 정한 사람만 올리고 그 뒤로는 저절로. 저장 nick·rank{on,week,best,sent}. ranking.js에 postScore를 내보냄.
   점검 `scripts/check_3d_rank.mjs`(진짜 SQL을 pglite에 넣은 가짜 서버, npm run check 끝에 돈다).
+- 14단계: (사용자 "요괴들이 왜 안 움직여? · 공격이 약해 보여")
+  고침: 6단계(끝없는 공간)부터 요괴가 제자리에 서 있었다 — nav.read가 interpolatedPosition(고정 걸음일 때만 바뀜)을 읽어서. agent.position()으로 바꿈. check_3d가 요괴가 걸은 거리(walked)를 보고 안 걸으면 실패.
+  공격을 힘 있게: `src3d/impact.js`(쏠 때·맞힐 때 별 모양 빛이 번쩍) · 비검 크게 + 빛 꼬리 + 쏠 때 손의 빛과 부채꼴 기운 · 맞을 때·쓰러질 때 빛 조각 더 많이 · 낙뢰 굵게 · 빙결·청염 더 밝게.
 - 다음: 2D에만 있는 기능(도전장·오늘의 도전·천기·기억 조각·인연·업적)을 3D로.
 - 알려진 문제: 실제 휴대폰에서 프레임을 못 봤다(컴퓨터 60).

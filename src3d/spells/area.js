@@ -25,10 +25,11 @@ export class Thunder extends AttackSpell {
       g.marks.bolt(x, z);
       g.marks.flash('ring', x, z, { r0: r * 0.5, r1: r * 1.1, life: 280, color: 0xbcd4ff });
       g.marks.flash('disc', x, z, { r0: r, r1: r * 1.6, life: 200, color: 0xd6e6ff, alpha: 0.8 });
-      g.fx.burst(x, t.y + 10, z, 6, 0xd6e6ff, 220);
+      g.fx.burst(x, t.y + 10, z, 14, 0xd6e6ff, 320);
+      g.impact.pop(x, t.y + 30, z, 230, 0xcfe2ff, 220);
       for (const e of g.enemies.within(x, z, r, this.near)) g.enemies.hit(e, dmg, now, x, z);
     }
-    g.fx.shake(2.5);
+    g.fx.shake(5);
     this.nextAt = now + this.cooldown();
   }
 }
@@ -51,8 +52,9 @@ export class Frost extends AttackSpell {
       g.enemies.hit(e, dmg, now);
     }
     g.marks.flash('ring', p.x, p.z, { r0: r * 0.25, r1: r, life: 380, color: 0x9fdcff });
-    g.marks.flash('disc', p.x, p.z, { r0: r * 0.5, r1: r * 1.2, life: 320, color: 0x6fc4ff, alpha: 0.5 });
-    g.fx.burst(p.x, p.y + 20, p.z, 10, 0xcfefff, 260);
+    g.marks.flash('disc', p.x, p.z, { r0: r * 0.5, r1: r * 1.2, life: 320, color: 0x6fc4ff, alpha: 0.8 });
+    g.fx.burst(p.x, p.y + 20, p.z, 22, 0xcfefff, 340);
+    g.impact.pop(p.x, p.y + 30, p.z, 280, 0x9fdcff, 260);
     this.nextAt = now + this.cooldown();
   }
 }
@@ -83,10 +85,11 @@ export class BlueFlame extends AttackSpell {
     }
     g.marks.flash('fan', p.x, p.z, { r0: range * 0.55, r1: range, life: 280, color: 0x5fb0ff, alpha: 0.85, tex: 'glow', dir, angleDeg: deg });
     g.marks.flash('fan', p.x, p.z, { r0: range * 0.3, r1: range * 0.75, life: 220, color: 0xcfeaff, alpha: 0.7, dir, angleDeg: deg });
-    for (let k = 0; k < 5; k++) {
+    g.impact.pop(p.x + Math.cos(dir) * 26, p.y + 34, p.z + Math.sin(dir) * 26, 170, 0x7fc4ff, 200);
+    for (let k = 0; k < 9; k++) {
       const a = dir + (g.fxRng.next() - 0.5) * half * 2;
       const d = range * g.fxRng.range(0.3, 0.9);
-      g.fx.burst(p.x + Math.cos(a) * d, p.y + 14, p.z + Math.sin(a) * d, 2, 0x7fc4ff, 140);
+      g.fx.burst(p.x + Math.cos(a) * d, p.y + 14, p.z + Math.sin(a) * d, 3, 0x7fc4ff, 200);
     }
     this.nextAt = now + this.cooldown();
   }

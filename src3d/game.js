@@ -10,6 +10,7 @@ import { Enemies } from './enemies.js';
 import { EnemyBullets } from './enemyAI.js';
 import { Orbs } from './combat.js';
 import { Fx } from './fx.js';
+import { Impacts } from './impact.js';
 import { Marks } from './marks.js';
 import { Hud } from './hud.js';
 import { FieldCards } from './cards.js';
@@ -44,6 +45,7 @@ export class Game {
     this.rule = { effect: 1, playerHp: 1 }; // (법술 책이 읽는 값. 천기·수련은 나중 단계)
     this.enterPlace(opts.place ?? 0);
     this.fx = new Fx(this);
+    this.impact = new Impacts(this); // 쏠 때·맞힐 때 번쩍이는 빛
     this.marks = new Marks(this);
     this.hud = new Hud(this);
     this.effects = { number: (x, y, text, color) => this.hud.toast(text, color) }; // 법술 책의 알림("○○ 효과 끝")
@@ -216,6 +218,7 @@ export class Game {
     const now = this.clock.now;
     const p = this.player;
     this.fx.update(delta);
+    this.impact.update(delta);
     this.marks.update(delta);
     p.draw(now);
     this.enemies.draw(now, t);
