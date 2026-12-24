@@ -71,7 +71,7 @@
     #cover h1 { margin: 0; font-size: 34px; letter-spacing: 6px; color: #fff; text-shadow: 0 0 24px #b9a6e8; }
     #cover p { margin: 0; font-size: 15px; line-height: 1.55; color: #b9a6e8; white-space: pre-line; }
     #cover button { font: inherit; font-size: 19px; font-weight: 700; color: #fff; padding: 14px 44px; border-radius: 28px; border: 2px solid #d9ccff; background: #3a2d6e; min-height: 52px; }
-    #cover button[hidden], #train[hidden] { display: none; }
+    #cover button[hidden], .panel[hidden] { display: none; }
     #roster[hidden] { display: none; }
     #roster { display: flex; flex-direction: column; align-items: center; gap: 8px; max-width: 94%; }
     #rosterRow { display: flex; gap: 8px; }
@@ -80,17 +80,24 @@
     #cover #rosterRow button:disabled { opacity: .45; font-size: 12px; }
     #cover #rosterText { font-size: 13px; color: #dfe4f2; }
     #cover #soundBtn { position: absolute; right: 14px; top: calc(env(safe-area-inset-top) + 14px); font-size: 13px; padding: 6px 14px; min-height: 44px; background: #161b40; border-width: 1px; }
-    #cover #trainOpen { font-size: 16px; padding: 10px 34px; min-height: 44px; background: #1d2350; }
-    #train { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: calc(env(safe-area-inset-top) + 28px) 16px 24px; box-sizing: border-box; background: rgba(8,10,28,.97); overflow-y: auto; touch-action: pan-y; }
-    #train h2 { margin: 0; font-size: 26px; letter-spacing: 4px; color: #fff; }
+    #menuRow { display: flex; gap: 10px; }
+    #cover #menuRow button { font-size: 16px; padding: 10px 26px; min-height: 44px; background: #1d2350; }
+    #dailyList { width: 100%; max-width: 420px; display: flex; flex-direction: column; gap: 10px; }
+    .panel .mark { font-size: 16px; color: #dfe4f2; min-width: 56px; text-align: right; }
+    .panel .row.done { border-color: #9fe8c8; }
+    .panel .row.done .mark { color: #9fe8c8; }
+    #dailyNote { margin: 0; font-size: 13px; line-height: 1.6; color: #b9a6e8; white-space: pre-line; text-align: center; }
+    #trainClose, #dailyClose { margin-top: 6px; padding: 0 40px; background: #1d2350 !important; }
+    .panel { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: calc(env(safe-area-inset-top) + 28px) 16px 24px; box-sizing: border-box; background: rgba(8,10,28,.97); overflow-y: auto; touch-action: pan-y; }
+    .panel h2 { margin: 0; font-size: 26px; letter-spacing: 4px; color: #fff; }
     #trainJade { margin: 0; font-size: 18px; font-weight: 700; color: #9fe8c8; }
     #trainList { width: 100%; max-width: 420px; display: flex; flex-direction: column; gap: 10px; }
-    #train .row { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 14px; background: #161b40; border: 1px solid rgba(185,166,232,.35); }
-    #train .info { flex: 1; display: flex; flex-direction: column; gap: 4px; text-align: left; }
-    #train .info b { font-size: 17px; color: #fff; }
-    #train .info span { font-size: 13px; color: #b9a6e8; }
-    #train button { font: inherit; font-weight: 700; color: #fff; border-radius: 14px; border: 2px solid #d9ccff; background: #4a3590; min-height: 48px; min-width: 96px; font-size: 16px; }
-    #train button:disabled { opacity: .4; }
+    .panel .row { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 14px; background: #161b40; border: 1px solid rgba(185,166,232,.35); }
+    .panel .info { flex: 1; display: flex; flex-direction: column; gap: 4px; text-align: left; }
+    .panel .info b { font-size: 17px; color: #fff; }
+    .panel .info span { font-size: 13px; color: #b9a6e8; }
+    .panel button { font: inherit; font-weight: 700; color: #fff; border-radius: 14px; border: 2px solid #d9ccff; background: #4a3590; min-height: 48px; min-width: 96px; font-size: 16px; }
+    .panel button:disabled { opacity: .4; }
     #trainClose { margin-top: 6px; padding: 0 40px; background: #1d2350 !important; }
     #bar { width: 180px; height: 4px; background: rgba(185,166,232,.25); border-radius: 2px; overflow: hidden; }
     #barFill { width: 0; height: 100%; background: #c9b8ff; transition: width .2s; }
@@ -113,8 +120,9 @@
     <div id="revive" hidden><p id="reviveTitle">쓰러졌다…</p><p id="reviveCount"></p><button id="reviveYes">다시 일어서기</button><button id="reviveNo">그만하기</button></div>
   </div>
   <div id="fade"></div>
-  <div id="cover"><h1>월영</h1><p id="coverText">월영을 부르는 중</p><div id="bar"><div id="barFill"></div></div><div id="roster" hidden><div id="rosterRow"></div><p id="rosterText"></p></div><button id="start" hidden>시작</button><button id="trainOpen" hidden>수련</button><button id="soundBtn">소리 켬</button></div>
-  <div id="train" hidden><h2>수련</h2><p id="trainJade"></p><div id="trainList"></div><button id="trainClose">닫기</button></div>
+  <div id="cover"><h1>월영</h1><p id="coverText">월영을 부르는 중</p><div id="bar"><div id="barFill"></div></div><div id="roster" hidden><div id="rosterRow"></div><p id="rosterText"></p></div><button id="start" hidden>시작</button><div id="menuRow"><button id="trainOpen" hidden>수련</button><button id="dailyOpen" hidden>임무</button></div><button id="soundBtn">소리 켬</button></div>
+  <div id="train" class="panel" hidden><h2>수련</h2><p id="trainJade"></p><div id="trainList"></div><button id="trainClose">닫기</button></div>
+  <div id="daily" class="panel" hidden><h2>오늘의 임무</h2><div id="dailyList"></div><p id="dailyNote"></p><button id="dailyClose">닫기</button></div>
   <script type="module" src="/src3d/main.js"></script>
 </body>
 </html>

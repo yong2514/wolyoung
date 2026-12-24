@@ -12,6 +12,7 @@ import { settings } from '../src/systems/settings.js';
 import { sfx } from '../src/systems/audio.js';
 import { runSeonok, nextGoal, openTraining } from './training.js';
 import { drawRoster, chosen, newlyMet } from './roster.js';
+import { attend, noteRun, dailyLabel, openDaily } from './daily.js';
 import { COMPANION_KEYS } from '../src/data/companions.js';
 
 // 월영 3D: 받기(모형·물리·길 찾기) → 시작 → 한 판 → 결과 → 다시
@@ -62,9 +63,12 @@ async function boot() {
     game.onOver = (g) => {
       const R = g.result;
       const S = test ? { ...loadSave(), isBest: false, gained: 0, lampGain: 0, rank: 0, records: [] } : recordRun(g.score, R.win, runSeonok(g, R.win, loadSave().runs === 0), Math.floor(g.clock.now / 1000), g.placeIndex);
-      say(`${R.win ? '요황을 봉인했다!' : R.reason}\n\n${g.place.name} (${g.placeIndex + 1}/4) · ${Math.floor(g.clock.now / 1000)}초\n처치 ${g.stats.kills} · 대형 요괴 ${g.stats.bosses - (R.win ? 0 : g.bosses.current ? 1 : 0)}\n점수 ${g.score}${S.isBest ? ' · 신기록!' : ''}\n\n${records(S)}\n선옥 +${S.gained}${S.lampGain ? ` · 혼등 +${S.lampGain}` : ''} (가진 선옥 ${S.seonok})\n${nextGoal(S)}${newlyMet(before, S.clears).map((n) => `\n새 동료 ${n}을(를) 만났어요!`).join('')}${ranks(S)}`);
+      const daily = test ? [] : noteRun(g, R.win); // 임무 (보상은 저절로)
+      const have = loadSave();
+      say(`${R.win ? '요황을 봉인했다!' : R.reason}\n\n${g.place.name} (${g.placeIndex + 1}/4) · ${Math.floor(g.clock.now / 1000)}초\n처치 ${g.stats.kills} · 대형 요괴 ${g.stats.bosses - (R.win ? 0 : g.bosses.current ? 1 : 0)}\n점수 ${g.score}${S.isBest ? ' · 신기록!' : ''}\n\n${records(S)}\n선옥 +${S.gained}${S.lampGain ? ` · 혼등 +${S.lampGain}` : ''}${daily.map((t) => `\n${t}`).join('')}\n가진 선옥 ${have.seonok}\n${nextGoal(have)}${newlyMet(before, S.clears).map((n) => `\n새 동료 ${n}을(를) 만났어요!`).join('')}${ranks(S)}`);
       drawRoster();
-      $('trainOpen').hidden = false;
+      $('trainOpen').hidden = $('dailyOpen').hidden = false;
+      $('dailyOpen').textContent = dailyLabel();
       $('start').textContent = '다시 하기';
       $('start').hidden = false;
       $('cover').style.display = 'flex';
@@ -74,14 +78,17 @@ async function boot() {
     $('cover').style.display = 'none';
   };
   const first = loadSave();
-  $('trainOpen').hidden = first.runs === 0; // 첫 판이 끝날 때까지는 메뉴를 보이지 않는다
+  $('trainOpen').hidden = $('dailyOpen').hidden = first.runs === 0; // 첫 판이 끝날 때까지는 메뉴를 보이지 않는다
+  $('dailyOpen').textContent = dailyLabel();
+  $('dailyOpen').addEventListener('click', () => openDaily(() => {}));
+  const came = first.runs > 0 ? attend() : null; // 출석 (첫 판 뒤부터)
   $('trainOpen').addEventListener('click', () => openTraining(() => {}));
   drawRoster();
   const sound = (on) => { settings.sound = settings.music = on; sfx.music.refresh(); $('soundBtn').textContent = on ? '소리 켬' : '소리 끔'; };
   sound(first.sound);
   $('soundBtn').addEventListener('click', () => { const s = loadSave(); s.sound = !s.sound; writeSave(s); sound(s.sound); });
   $('bar').style.display = 'none';
-  say(`손가락을 끌어 월영을 움직여요.\n법술은 저절로 나가요.\n레벨이 오르면 빛기둥의 카드를 주워요.\n30초를 버티면 대형 요괴가 나와요.${first.runs ? `\n\n${records(first)}` : ''}`);
+  say(`손가락을 끌어 월영을 움직여요.\n법술은 저절로 나가요.\n레벨이 오르면 빛기둥의 카드를 주워요.\n30초를 버티면 대형 요괴가 나와요.${first.runs ? `\n\n${records(loadSave())}` : ''}${came ? `\n${came}` : ''}`);
   $('start').hidden = false;
   $('start').addEventListener('click', start);
   if (opts.auto) start();

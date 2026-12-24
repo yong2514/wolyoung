@@ -2,12 +2,13 @@ import { BALANCE } from '../src/config/balance.js';
 import { COMPANION_KEYS } from '../src/data/companions.js';
 import { lampMax } from '../src/systems/meta.js';
 
-// 저장 (3D 월영 전용, 이 기기 안에만): 최고 점수 · 요황을 봉인한 횟수 · 한 판 수 · 선옥 · 수련 단계 · 고른 동료 · 소리 켬/끔 · 혼등 · 이 기기 순위(높은 점수 10개). 2D 월영의 저장과는 따로 둔다.
+// 저장 (3D 월영 전용, 이 기기 안에만): 최고 점수 · 요황을 봉인한 횟수 · 한 판 수 · 선옥 · 수련 단계 · 고른 동료 · 소리 켬/끔 · 혼등 · 이 기기 순위(높은 점수 10개) · 오늘의 임무 · 출석. 2D 월영의 저장과는 따로 둔다.
 const KEY = 'wolyoung3d.v1';
 const num = (v) => (Number.isSafeInteger(v) && v >= 0 ? v : 0); // 저장된 값은 믿지 않고 형식을 본다
 /** 수련 종류 (2D와 같다) */
 export const TRAIN_KEYS = ['hp', 'atk', 'magnet', 'start', 'lamps', 'duration'];
 const KEEP = BALANCE.score.keepRecords;
+const date = (v) => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : '');
 const record = (r) => ({ score: num(r?.score), sec: num(r?.sec), place: Math.min(3, num(r?.place)), win: r?.win === true });
 
 export function loadSave() {
@@ -16,7 +17,9 @@ export function loadSave() {
   const upgrades = {};
   for (const k of TRAIN_KEYS) upgrades[k] = Math.min(BALANCE.meta.upgrades[k].max, num(o?.upgrades?.[k]));
   const records = (Array.isArray(o?.records) ? o.records : []).slice(0, KEEP).map(record).filter((r) => r.score > 0).sort((a, b) => b.score - a.score);
-  const s = { best: num(o?.best), clears: num(o?.clears), runs: num(o?.runs), seonok: num(o?.seonok), upgrades, companion: COMPANION_KEYS.includes(o?.companion) ? o.companion : 'seoha', sound: o?.sound !== false, lamps: 0, records };
+  const s = { best: num(o?.best), clears: num(o?.clears), runs: num(o?.runs), seonok: num(o?.seonok), upgrades, companion: COMPANION_KEYS.includes(o?.companion) ? o.companion : 'seoha', sound: o?.sound !== false, lamps: 0, records,
+    daily: { day: date(o?.daily?.day), progress: [0, 1, 2].map((i) => Math.max(0, Number(o?.daily?.progress?.[i]) || 0)), bonus: o?.daily?.bonus === true }, // 오늘의 임무
+    attend: { day: date(o?.attend?.day), n: num(o?.attend?.n) } }; // 출석
   s.lamps = Math.min(lampMax(s), num(o?.lamps));
   return s;
 }

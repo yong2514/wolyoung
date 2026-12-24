@@ -312,5 +312,7 @@
   시작 화면 오른쪽 위 「소리 켬/끔」(저장 sound). 공격력 배율 = 장소 × 수련(g.trainAtk) × 경지(g.realm.mult) (places.powerUp).
 - 11단계 끝: 혼등(두 번째 부활, `src3d/revive.js` kind lamp: 요황을 봉인하면 +1, 최대 1개 + 수련 「혼등 등잔」, 한 판에 1번, 체력 50%) ·
   이 기기 순위(저장 records 높은 점수 10개, 결과 화면에 위 3개 + 이번 판). 수련에 「혼등 등잔」 추가(TRAIN_KEYS 6개 = 2D와 같음).
-- 다음: 2D에만 있는 기능(주간 순위(Supabase)·도전장·임무·출석·기억 조각·인연)을 3D로.
+- 12단계 끝: 일일 임무 · 7일 출석(`src3d/daily.js`, 그날의 임무 3개·보상은 2D와 같음: systems/daily.js missionsOf · balance_daily). 보상은 저절로.
+  시작 화면 「임무 n/3」 버튼 → 화면(.panel, 수련과 같은 모양). 출석은 열 때 저절로(첫 판 뒤부터). 저장 daily{day,progress,bonus}·attend{day,n}.
+- 다음: 2D에만 있는 기능(주간 순위(Supabase)·도전장·오늘의 도전·천기·기억 조각·인연·업적)을 3D로.
 - 알려진 문제: 실제 휴대폰에서 프레임을 못 봤다(컴퓨터 60).
