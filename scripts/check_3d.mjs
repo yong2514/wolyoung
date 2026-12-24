@@ -13,7 +13,7 @@ try {
   const errs = [];
   page.on('pageerror', (e) => errs.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
-  await page.goto(`http://127.0.0.1:${PORT}/wolyoung/3d/${query}`);
+  await page.goto(`http://127.0.0.1:${PORT}/wolyoung/${query}`);
   await page.waitForFunction(() => window.__w3d?.ready || window.__w3d?.errors.length, null, { timeout: 60000 });
   const fps = [];
   for (let i = 0; i < sec; i++) { await page.waitForTimeout(1000); fps.push(await page.evaluate(() => window.__w3d.fps)); }

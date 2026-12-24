@@ -1,0 +1,19 @@
+{
+  "id": "./2d/",
+  "name": "월영 2D",
+  "short_name": "월영 2D",
+  "description": "죽는 순간, 인연이 너를 다시 일으킨다.",
+  "lang": "ko",
+  "start_url": "./2d/",
+  "scope": "./2d/",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "portrait",
+  "background_color": "#0b0f26",
+  "theme_color": "#141a3a",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

@@ -8,10 +8,12 @@ import { Game } from './game.js';
 import { C3D } from './config.js';
 import { SPELLS } from '../src/data/spells.js';
 import { loadSave, recordRun } from './save.js';
+import { runSeonok, nextGoal, openTraining } from './training.js';
 
 // 월영 3D: 받기(모형·물리·길 찾기) → 시작 → 한 판 → 결과 → 다시
 const $ = (id) => document.getElementById(id);
 const q = new URLSearchParams(location.search);
+if (q.has('d')) location.replace(`${import.meta.env.BASE_URL}2d/${location.search}`); // 예전에 보낸 도전장 주소 → 2D 월영이 받아서 형식을 검사한다
 const debug = q.get('debug') === '1';
 const opts = { auto: debug && q.get('auto') === '1', god: debug && q.get('god') === '1', speed: debug ? Math.min(8, Number(q.get('speed')) || 1) : 1, seed: debug && /^\d{1,9}$/.test(q.get('seed') ?? '') ? Number(q.get('seed')) : null };
 // 점검용: learn=법술:단계,법술:단계 (정해진 모양·아는 법술만 받는다)
@@ -41,11 +43,13 @@ async function boot() {
   let game = null;
   const start = () => {
     game?.dispose();
-    game = hook.game = new Game(view, models, input, { ...opts, seed: opts.seed ?? newSeed() });
+    const test = opts.auto || opts.god; // 점검용 판: 수련을 쓰지 않고 기록도 적지 않는다
+    game = hook.game = new Game(view, models, input, { ...opts, seed: opts.seed ?? newSeed(), save: test ? null : loadSave() });
     game.onOver = (g) => {
       const R = g.result;
-      const S = opts.auto || opts.god ? { ...loadSave(), isBest: false } : recordRun(g.score, R.win); // 점검용 판은 적지 않는다
-      say(`${R.win ? '요황을 봉인했다!' : R.reason}\n\n${g.place.name} (${g.placeIndex + 1}/4) · ${Math.floor(g.clock.now / 1000)}초\n처치 ${g.stats.kills} · 대형 요괴 ${g.stats.bosses - (R.win ? 0 : g.bosses.current ? 1 : 0)}\n점수 ${g.score}${S.isBest ? ' · 신기록!' : ''}\n\n${records(S)}`);
+      const S = test ? { ...loadSave(), isBest: false, gained: 0 } : recordRun(g.score, R.win, runSeonok(g, R.win, loadSave().runs === 0));
+      say(`${R.win ? '요황을 봉인했다!' : R.reason}\n\n${g.place.name} (${g.placeIndex + 1}/4) · ${Math.floor(g.clock.now / 1000)}초\n처치 ${g.stats.kills} · 대형 요괴 ${g.stats.bosses - (R.win ? 0 : g.bosses.current ? 1 : 0)}\n점수 ${g.score}${S.isBest ? ' · 신기록!' : ''}\n\n${records(S)}\n선옥 +${S.gained} (가진 선옥 ${S.seonok})\n${nextGoal(S)}`);
+      $('trainOpen').hidden = false;
       $('start').textContent = '다시 하기';
       $('start').hidden = false;
       $('cover').style.display = 'flex';
@@ -54,8 +58,10 @@ async function boot() {
     input.reset();
     $('cover').style.display = 'none';
   };
-  $('bar').style.display = 'none';
   const first = loadSave();
+  $('trainOpen').hidden = first.runs === 0; // 첫 판이 끝날 때까지는 메뉴를 보이지 않는다
+  $('trainOpen').addEventListener('click', () => openTraining(() => {}));
+  $('bar').style.display = 'none';
   say(`손가락을 끌어 월영을 움직여요.\n법술은 저절로 나가요.\n레벨이 오르면 빛기둥의 카드를 주워요.\n30초를 버티면 대형 요괴가 나와요.${first.runs ? `\n\n${records(first)}` : ''}`);
   $('start').hidden = false;
   $('start').addEventListener('click', start);

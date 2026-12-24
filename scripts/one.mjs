@@ -10,7 +10,7 @@ const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
 page.on('pageerror', (e) => console.log('페이지 오류:', e.message, e.stack?.split('\n').slice(0, 4).join(' | ')));
 page.on('console', (m) => { if (m.type() === 'error' || m.text().startsWith('[자동점검]')) console.log(m.text()); });
-await page.goto(`http://127.0.0.1:${PORT}/wolyoung/${q}`);
+await page.goto(`http://127.0.0.1:${PORT}/wolyoung/2d/${q}`);
 for (let t = 0; t < secs; t += 5) {
   await page.waitForTimeout(5000);
   const s = await page.evaluate(() => {

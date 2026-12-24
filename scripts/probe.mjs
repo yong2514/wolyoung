@@ -9,7 +9,7 @@ const browser = await chromium.launch();
 try {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   page.on('pageerror', (e) => console.error('페이지 오류:', e.message));
-  await page.goto(`http://127.0.0.1:4185/wolyoung/${query}`);
+  await page.goto(`http://127.0.0.1:4185/wolyoung/2d/${query}`);
   await page.waitForFunction(() => window.__wolyoung?.ready);
   const S = "window.__wolyoung.game.scene.getScene('Game')";
   if (init) await page.evaluate(`{ const S = ${S}; ${init} }`);

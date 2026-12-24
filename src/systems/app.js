@@ -8,7 +8,7 @@ window.addEventListener('appinstalled', () => { installEvent = null; });
 
 export function registerApp() {
   if (!import.meta.env.PROD || PARAMS.debug || !('serviceWorker' in navigator)) return;
-  const go = () => navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).catch(() => {}); // 안 되는 브라우저에서도 게임은 그대로
+  const go = () => navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`, { scope: `${import.meta.env.BASE_URL}2d/` }).catch(() => {}); // 안 되는 브라우저에서도 게임은 그대로
   if (document.readyState === 'complete') go(); else window.addEventListener('load', go, { once: true });
 }
 

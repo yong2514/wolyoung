@@ -14,7 +14,7 @@
 - `node scripts/shot.mjs <png> "<?값>" <ms> ["S.book.learn('lotus')"]` 빌드본 화면 사진(확인용, S=게임 장면). `node scripts/sheet.mjs <png> "그림이름,…" [배율]` 코드로 그린 그림 모아 보기. `node scripts/render3d.mjs ["이름,…"]` 3D 모형을 고친 뒤 다시 찍기(OUT=<폴더>면 미리 보기만)
 - `node scripts/profile.mjs`(GPU=1 DPR=2) 느린 곳 찾기, `node scripts/icons.mjs` 앱 아이콘. `node scripts/probe.mjs "<?값>" <초> "<식>"` 3초마다 게임 안 값을 찍기(밸런스 확인용). 모든 node를 끄는 taskkill은 쓰지 않는다(개발 서버도 꺼짐)
 - `npm run build` → `dist/`. main에 push하면 GitHub Actions가 GitHub Pages로 배포(`.github/workflows/deploy.yml`)
-- 배포 주소: https://yong2514.github.io/wolyoung/ (Vite base `/wolyoung/`, vite.config.js). gh는 `C:\Program Files\GitHub CLI`
+- 배포 주소: https://yong2514.github.io/wolyoung/ (기본 = 3D 월영, `/2d/` = 2D 월영. Vite base `/wolyoung/`, vite.config.js). gh는 `C:\Program Files\GitHub CLI`
 
 ## 기술 규칙 (기획서 12번 요약)
 - Phaser 3.90.0 고정, Arcade 물리만, JS ES 모듈, Vite 6.4.6(7·8은 스마트 앱 컨트롤에 막힐 수 있어 올리지 않는다). 기준 화면 390×844 세로, Scale FIT, safe-area 반영. 캔버스는 RENDER_SCALE배(systems/hidpi.js): 좌표는 늘 390×844, 손가락은 pointerX/Y, scale.gameSize·pointer.x 직접 쓰지 않기
@@ -53,7 +53,7 @@
   - 법술이 사라질 수 있으니(합일 재료·호신강기) 화면에 남는 그림이 있으면 destroy()를 둔다
   - 법술마다 최대 단계가 다를 수 있다(balance의 maxLevel → book.maxLevel(key)). 카드 3장은 같은 단계만(사용자 요청)
 - `src/ui/` joystick·hud·minimap·button·skillButton·targeting(멸요인)·overlays(판의 끝·일시정지·3초 세기)·debug(HTML 패널)
-- `scripts/check.mjs` 자동 점검, `docs/기획서.md` 기획 전문, `PROGRESS.md` 진행 상황(3D판 `/3d/`·`src3d/`·굽기 설명도 거기에)
+- `scripts/check.mjs` 자동 점검, `docs/기획서.md` 기획 전문, `PROGRESS.md` 진행 상황(3D판 `index.html`·`src3d/`·굽기 설명도 거기에)
 
 ## 작업 방식
 - 단계마다(중간에도 잘 돌아가는 지점마다) git 커밋. PROGRESS.md에 끝난 것·다음 할 일·알려진 문제를 적는다.

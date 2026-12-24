@@ -11,7 +11,7 @@ const browser = await chromium.launch(process.env.GPU ? { channel: 'chromium', a
 try {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: Number(process.env.DPR ?? 1) });
   page.on('pageerror', (e) => console.error('페이지 오류:', e.message));
-  await page.goto(`http://127.0.0.1:4183/wolyoung/${query}`);
+  await page.goto(`http://127.0.0.1:4183/wolyoung/2d/${query}`);
   await page.waitForFunction(() => window.__wolyoung?.ready, null, { timeout: 60000 });
   await page.waitForTimeout(2000);
   await page.evaluate(() => {

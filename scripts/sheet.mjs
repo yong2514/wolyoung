@@ -8,7 +8,7 @@ const browser = await chromium.launch();
 try {
   const page = await browser.newPage({ viewport: { width: 1200, height: 900 }, deviceScaleFactor: 2 });
   page.on('pageerror', (e) => console.error('페이지 오류:', e.message));
-  await page.goto('http://127.0.0.1:4182/wolyoung/?debug=1');
+  await page.goto('http://127.0.0.1:4182/wolyoung/2d/?debug=1');
   await page.waitForFunction(() => Boolean(window.__wolyoung?.game?.scene.getScene('Game')?.player));
   await page.evaluate(([list, z]) => {
     const box = document.createElement('div');

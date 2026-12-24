@@ -7,7 +7,7 @@ const listSprites = {
   name: 'list-sprites',
   transformIndexHtml: {
     order: 'post',
-    handler: (html, ctx) => (ctx.filename.replace(/\\/g, '/').endsWith('3d/index.html') ? [] : Object.keys(ctx.bundle ?? {})).filter((f) => f.endsWith('.webp'))
+    handler: (html, ctx) => (ctx.filename.replace(/\\/g, '/').endsWith('2d/index.html') ? Object.keys(ctx.bundle ?? {}) : []).filter((f) => f.endsWith('.webp'))
       .map((f) => ({ tag: 'link', attrs: { rel: 'prefetch', as: 'image', href: `/wolyoung/${f}` }, injectTo: 'head' })),
   },
 };
@@ -18,7 +18,7 @@ export default defineConfig(({ command, isPreview }) => ({
   build: {
     target: 'es2020',
     chunkSizeWarningLimit: 4000,
-    rollupOptions: { input: { main: 'index.html', game3d: '3d/index.html' } }, // 2D 월영 + 3D 월영(/3d/)
+    rollupOptions: { input: { game3d: 'index.html', main: '2d/index.html' } }, // 기본 주소 = 3D 월영, /2d/ = 2D 월영 (예전 /3d/ 주소는 public/3d가 기본 주소로 보냄)
   },
   server: { host: true, port: 5173 },
   preview: { host: true, port: 4173 },

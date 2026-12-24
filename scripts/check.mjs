@@ -12,7 +12,7 @@ import { appTest, launchGpu } from './check_app.mjs';
 import { rankTest } from './check_rank.mjs';
 
 const PORT = 4179;
-const BASE = `http://127.0.0.1:${PORT}/wolyoung/`;
+const BASE = `http://127.0.0.1:${PORT}/wolyoung/2d/`;
 const FPS_GOAL = 50;
 
 const server = await preview({ preview: { port: PORT, host: '127.0.0.1', strictPort: true } });

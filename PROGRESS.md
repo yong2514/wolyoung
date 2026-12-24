@@ -268,7 +268,7 @@
 - 밸런스: 장소마다 영기 +25%(power.orbValue), 레벨당 필요 영기 +3, 요장 2200·요황 3000 (무적 자동 플레이 325초 클리어)
 - (사용자 요청) 서하는 카드로만: 서하 카드(카드 무리에 18%, 주우면 15초 함께, 함께일 때 또 주우면 +15초). 「서하」 버튼 없앰. 작은 지도에 서하 카드는 은빛 네모+'서하', 왼쪽 목록에 서하 남은 시간
 
-## 3D 월영 (사용자 요청 2026-12, 주소 /wolyoung/3d/ · 2D 월영은 그대로 둠)
+## 3D 월영 (사용자 요청 2026-12, 처음엔 /wolyoung/3d/ → 7단계부터 기본 주소 /wolyoung/ · 2D 월영은 /wolyoung/2d/)
 오픈소스: three.js(화면) · Jolt Physics(쓰러진 요괴가 구르고 날아감, 땅·장애물) · Recast Navigation(요괴 무리 길 찾기 Crowd)
 · meshoptimizer(모형 면 줄이기·압축) · FastNoiseLite(지형. FastNoise2는 웹용이 없어 같은 만든이 것). 나머지 목록은 Godot·C++ 전용이라 못 씀.
 - 입구 `3d/index.html` → `src3d/main.js`. vite 입구 2개(main, game3d). 2D의 balance·rng·clock·leveling을 같이 쓴다. 수치는 `src3d/config.js`.
@@ -296,5 +296,10 @@
   요괴 자리는 nav.read/teleport/goto로(원점 반영). 주인공에게서 1000(C3D.farDist) 넘게 먼 요괴는 둘레에 다시 나타난다(enemies.relocate).
   부활(`src3d/revive.js`, 수치는 2D BALANCE.revive): 한 판 1번, 5초 세기, 체력 50%·무적 3초·둘레 280 쓸어냄. 자동 플레이는 바로 일어남.
   저장(`src3d/save.js`, localStorage `wolyoung3d.v1` = best·clears·runs, 2D 저장과 따로): 결과 화면에 신기록·최고 점수·요황 봉인 횟수. 점검용(auto·god) 판은 적지 않는다. 클리어 점수 +3000.
-- 다음: 수련 등 판 밖 기능 → 나머지 동료(클리어 횟수로) → 물리 장난감(폭발 항아리).
+- 7단계 끝: **기본 주소가 3D 월영**(사용자 요청 "모두 3D로", 물어서 정함). 2D 월영은 지우지 않고 `/2d/`로 옮김(`2d/index.html`, manifest2d, sw.js는 /2d/ 범위로만 등록).
+  예전 `/3d/` 주소는 `public/3d/index.html`이 기본 주소로 보낸다. 예전 도전장 주소(`?d=`)는 3D main.js가 /2d/로 넘긴다. 예전에 등록된 sw(기본 주소 범위)는 스스로 물러난다.
+  2D 점검 스크립트는 모두 /wolyoung/2d/를, check_3d는 /wolyoung/을 연다. vite 입구: game3d = index.html, main = 2d/index.html.
+  수련(`src3d/training.js`, 규칙은 2D systems/meta.js·balance_meta.js 그대로): 판이 끝나면 선옥(첫 판은 35 이상) → 「수련」 화면(체력·공격력·흡수 범위·시작 법술·카드 효과 시간). 혼등 등잔은 3D에 혼등이 없어 뺌.
+  저장에 seonok·upgrades 추가(형식 검사, 최대 단계로 자름). 「수련」 버튼은 첫 판이 끝난 뒤부터 보인다.
+- 다음: 나머지 동료(클리어 횟수로) → 물리 장난감(폭발 항아리) → 보물상자·경지 돌파·소리 → 2D에만 있는 기능(순위·도전장·임무)을 3D로.
 - 알려진 문제: 실제 휴대폰에서 프레임을 못 봤다(컴퓨터 60). 동료 모형은 아직 안 구움. 경지 돌파·소리는 아직 없음.
