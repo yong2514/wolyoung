@@ -72,6 +72,13 @@
     #cover p { margin: 0; font-size: 16px; line-height: 1.7; color: #b9a6e8; white-space: pre-line; }
     #cover button { font: inherit; font-size: 19px; font-weight: 700; color: #fff; padding: 14px 44px; border-radius: 28px; border: 2px solid #d9ccff; background: #3a2d6e; min-height: 52px; }
     #cover button[hidden], #train[hidden] { display: none; }
+    #roster[hidden] { display: none; }
+    #roster { display: flex; flex-direction: column; align-items: center; gap: 8px; max-width: 94%; }
+    #rosterRow { display: flex; gap: 8px; }
+    #cover #rosterRow button { font-size: 14px; padding: 6px 12px; min-height: 44px; border-radius: 14px; background: #161b40; }
+    #cover #rosterRow button.on { background: #4a3590; box-shadow: 0 0 10px #b9a6e8; }
+    #cover #rosterRow button:disabled { opacity: .45; font-size: 12px; }
+    #cover #rosterText { font-size: 13px; color: #dfe4f2; }
     #cover #trainOpen { font-size: 16px; padding: 10px 34px; min-height: 44px; background: #1d2350; }
     #train { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: calc(env(safe-area-inset-top) + 28px) 16px 24px; box-sizing: border-box; background: rgba(8,10,28,.97); overflow-y: auto; touch-action: pan-y; }
     #train h2 { margin: 0; font-size: 26px; letter-spacing: 4px; color: #fff; }
@@ -105,7 +112,7 @@
     <div id="revive" hidden><p id="reviveTitle">쓰러졌다…</p><p id="reviveCount"></p><button id="reviveYes">다시 일어서기</button><button id="reviveNo">그만하기</button></div>
   </div>
   <div id="fade"></div>
-  <div id="cover"><h1>월영</h1><p id="coverText">월영을 부르는 중</p><div id="bar"><div id="barFill"></div></div><button id="start" hidden>시작</button><button id="trainOpen" hidden>수련</button></div>
+  <div id="cover"><h1>월영</h1><p id="coverText">월영을 부르는 중</p><div id="bar"><div id="barFill"></div></div><div id="roster" hidden><div id="rosterRow"></div><p id="rosterText"></p></div><button id="start" hidden>시작</button><button id="trainOpen" hidden>수련</button></div>
   <div id="train" hidden><h2>수련</h2><p id="trainJade"></p><div id="trainList"></div><button id="trainClose">닫기</button></div>
   <script type="module" src="/src3d/main.js"></script>
 </body>

@@ -9,6 +9,8 @@ import { C3D } from './config.js';
 import { SPELLS } from '../src/data/spells.js';
 import { loadSave, recordRun } from './save.js';
 import { runSeonok, nextGoal, openTraining } from './training.js';
+import { drawRoster, chosen, newlyMet } from './roster.js';
+import { COMPANION_KEYS } from '../src/data/companions.js';
 
 // 월영 3D: 받기(모형·물리·길 찾기) → 시작 → 한 판 → 결과 → 다시
 const $ = (id) => document.getElementById(id);
@@ -20,6 +22,7 @@ const opts = { auto: debug && q.get('auto') === '1', god: debug && q.get('god') 
 if (debug && /^[a-zA-Z]{1,14}:[1-5](,[a-zA-Z]{1,14}:[1-5]){0,12}$/.test(q.get('learn') ?? '')) {
   opts.learn = q.get('learn').split(',').map((s) => s.split(':')).filter(([k]) => Object.hasOwn(SPELLS, k)).map(([k, l]) => [k, Number(l)]);
 }
+if (debug && COMPANION_KEYS.includes(q.get('comp'))) opts.companion = q.get('comp'); // 점검용: 이 동료와
 if (debug && /^[0-3]$/.test(q.get('place') ?? '')) opts.place = Number(q.get('place')); // 점검용: 이 장소에서 시작
 const hook = (window.__w3d = { ready: false, errors: [], game: null, fps: 0, C3D });
 addEventListener('error', (e) => hook.errors.push(String(e.message)));
@@ -44,11 +47,13 @@ async function boot() {
   const start = () => {
     game?.dispose();
     const test = opts.auto || opts.god; // 점검용 판: 수련을 쓰지 않고 기록도 적지 않는다
-    game = hook.game = new Game(view, models, input, { ...opts, seed: opts.seed ?? newSeed(), save: test ? null : loadSave() });
+    game = hook.game = new Game(view, models, input, { ...opts, seed: opts.seed ?? newSeed(), save: test ? null : loadSave(), companion: opts.companion ?? chosen(loadSave()) });
+    const before = loadSave().clears;
     game.onOver = (g) => {
       const R = g.result;
       const S = test ? { ...loadSave(), isBest: false, gained: 0 } : recordRun(g.score, R.win, runSeonok(g, R.win, loadSave().runs === 0));
-      say(`${R.win ? '요황을 봉인했다!' : R.reason}\n\n${g.place.name} (${g.placeIndex + 1}/4) · ${Math.floor(g.clock.now / 1000)}초\n처치 ${g.stats.kills} · 대형 요괴 ${g.stats.bosses - (R.win ? 0 : g.bosses.current ? 1 : 0)}\n점수 ${g.score}${S.isBest ? ' · 신기록!' : ''}\n\n${records(S)}\n선옥 +${S.gained} (가진 선옥 ${S.seonok})\n${nextGoal(S)}`);
+      say(`${R.win ? '요황을 봉인했다!' : R.reason}\n\n${g.place.name} (${g.placeIndex + 1}/4) · ${Math.floor(g.clock.now / 1000)}초\n처치 ${g.stats.kills} · 대형 요괴 ${g.stats.bosses - (R.win ? 0 : g.bosses.current ? 1 : 0)}\n점수 ${g.score}${S.isBest ? ' · 신기록!' : ''}\n\n${records(S)}\n선옥 +${S.gained} (가진 선옥 ${S.seonok})\n${nextGoal(S)}${newlyMet(before, S.clears).map((n) => `\n새 동료 ${n}을(를) 만났어요!`).join('')}`);
+      drawRoster();
       $('trainOpen').hidden = false;
       $('start').textContent = '다시 하기';
       $('start').hidden = false;
@@ -61,6 +66,7 @@ async function boot() {
   const first = loadSave();
   $('trainOpen').hidden = first.runs === 0; // 첫 판이 끝날 때까지는 메뉴를 보이지 않는다
   $('trainOpen').addEventListener('click', () => openTraining(() => {}));
+  drawRoster();
   $('bar').style.display = 'none';
   say(`손가락을 끌어 월영을 움직여요.\n법술은 저절로 나가요.\n레벨이 오르면 빛기둥의 카드를 주워요.\n30초를 버티면 대형 요괴가 나와요.${first.runs ? `\n\n${records(first)}` : ''}`);
   $('start').hidden = false;

@@ -4,10 +4,11 @@ import { COMPANIONS } from '../src/data/companions.js';
 import { STORY } from '../src/data/story.js';
 import { modelMaterial } from './assets.js';
 import { C3D } from './config.js';
+import { SKILLS } from './companionSkills.js';
 
 // 동료 (규칙·수치는 2D와 같다): 동료 카드를 주우면 summon.durationMs 동안 주인공 뒤를 따라다니며 지원 법술을 쓴다.
 // 멀어지면 곁으로 순간이동, 피해를 받지 않는다. 함께 있을 때 또 주우면 시간이 늘어난다.
-// 지금 3D에는 서하(천검결: 둘레 요괴에게 검비)만 있다. 걸음 4장 + 서 있기 1장.
+// 판마다 고른 동료 한 명(서하·운결·청란·묵진)이 나온다. 지원 법술은 companionSkills.js. 모형은 걸음 4장 + 서 있기 1장.
 export class Companion {
   constructor(game, key = 'seoha') {
     this.game = game;
@@ -35,6 +36,8 @@ export class Companion {
     this.bubble.classList.add('bubble');
     this.bubbleUntil = 0;
     this.v = new THREE.Vector3();
+    this.skill = SKILLS[key];
+    this.skill.init?.(this);
   }
 
   /** 카드에 넣을 동료 정보 (systems/cards.js rollCards의 opts.companion) */
@@ -75,6 +78,7 @@ export class Companion {
   leave() {
     this.active = false;
     this.mesh.visible = false;
+    this.skill.off?.(this);
     this.ring(60, 6, 400);
   }
 
@@ -98,18 +102,12 @@ export class Companion {
       this.angle += a * BALANCE.feel.anim.turn;
       this.walkT += dt;
     } else this.walkT = 0;
-    // 서하 · 천검결: 주인공 둘레 요괴 여러 마리에게 검이 떨어진다
-    if (now < this.next) return;
-    const c = this.skillCfg;
-    this.next = now + c.cooldownMs;
-    const p = g.player;
-    const targets = g.enemies.within(p.x, p.z, c.radius, this.near);
-    for (let k = 0; k < c.swords && targets.length; k++) {
-      const e = targets.splice(Math.floor(g.rng.next() * targets.length), 1)[0];
-      this.drop(e.x, e.z, now);
-      g.enemies.hit(e, c.damage * g.book.damageMult, now);
-      g.stats.compCasts++;
-    }
+    // 지원 법술
+    this.skill.step?.(this, dt, now);
+    if (!this.skill.cast || now < this.next) return;
+    this.next = now + this.skillCfg.cooldownMs;
+    this.skill.cast(this, now);
+    g.stats.compCasts++;
   }
 
   /** 검 한 자루가 (x, z)에 떨어진다 (그림만) */

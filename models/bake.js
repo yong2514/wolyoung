@@ -17,8 +17,8 @@ const idle = Array.from({ length: 4 }, (_, i) => [(i / 4) * Math.PI * 2, 0]);
 const four = Array.from({ length: 4 }, (_, i) => [(i / 4) * Math.PI * 2]);
 export const LIST = {
   ...Object.fromEntries(PEOPLE.filter((k) => k === 'player').map((k) => [k, { shared: true, lod: 0.5, lodU: 0.8, frames: [...walk, ...idle], make: (a, m) => person(k, a, m) }])),
-  // 동료(지금은 서하만): 곁을 따라다니기만 하므로 걸음 4장 + 서 있기 1장, 조금 덜 촘촘하게
-  seoha: { shared: true, lod: 0.4, lodU: 0.6, frames: [...four.map(([a]) => [a, 1]), [0, 0]], make: (a, m) => person('seoha', a, m) },
+  // 동료 4명: 곁을 따라다니기만 하므로 걸음 4장 + 서 있기 1장, 조금 덜 촘촘하게
+  ...Object.fromEntries(['seoha', 'ungyeol', 'cheongran', 'mukjin'].map((k) => [k, { shared: true, lod: 0.4, lodU: 0.6, frames: [...four.map(([a]) => [a, 1]), [0, 0]], make: (a, m) => person(k, a, m) }])),
   ...Object.fromEntries(Object.keys(DEMONS).map((k) => [k, { lod: 0.55, lodU: 0.55, tris: 800, frames: four, make: (a) => demon(k, a) }])),
   yojang: { shared: true, lod: 0.5, lodU: 0.7, frames: four, make: (a) => boss('yojang', a) },
   yohwang: { shared: true, lod: 0.45, lodU: 0.6, frames: four, make: (a) => boss('yohwang', a) },

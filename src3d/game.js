@@ -52,7 +52,7 @@ export class Game {
     this.book.learn(BALANCE.spells.startWith, 1);
     for (const [key, lv] of opts.learn ?? []) this.book.learn(key, lv); // 점검용
     if (opts.save) applyTraining(this, opts.save); // 수련 (점검용 판은 뺀다)
-    this.companion = new Companion(this); // 동료 (카드를 주우면 15초 함께)
+    this.companion = new Companion(this, opts.companion ?? 'seoha'); // 동료 (카드를 주우면 15초 함께)
     this.cards = new FieldCards(this);
     this.bosses = new Bosses(this);
     this.revive = new Revive(this); // 쓰러지면 한 판에 한 번 다시 일어선다
