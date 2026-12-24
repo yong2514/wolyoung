@@ -23,6 +23,7 @@ import { Realm } from './realm.js';
 import { Chests } from './chests.js';
 import { sfx } from '../src/systems/audio.js';
 import { applyTraining } from './training.js';
+import { checkDuel } from './duel.js';
 
 // 한 판 (3D): 장소 4곳을 차례로 지난다. 장소마다 30초(웨이브 2개) → 그 장소의 대형 요괴 → 쓰러뜨리면 다음 장소. 마지막은 요황.
 // 게임은 2D와 같이 1/60초 걸음·게임 시계·시드 난수로 진행하고, 법술·카드 규칙(spellbookCore·cards)도 2D와 같은 것을 쓴다.
@@ -57,6 +58,7 @@ export class Game {
     this.book = new SpellBookCore(this, SPELL_CLASSES);
     this.book.learn(BALANCE.spells.startWith, 1);
     for (const [key, lv] of opts.learn ?? []) this.book.learn(key, lv); // 점검용
+    this.duel = opts.duel ? { ...opts.duel, beaten: false, lampText: '' } : null; // 친구 도전장 (같은 시드·같은 동료)
     this.saved = !!opts.save; // 기록이 남는 판인가 (점검용 판은 아님)
     if (opts.save) applyTraining(this, opts.save); // 수련 (점검용 판은 뺀다)
     this.companion = new Companion(this, opts.companion ?? 'seoha'); // 동료 (카드를 주우면 15초 함께)
@@ -165,6 +167,7 @@ export class Game {
     this.jars.update(dt, now);
     this.chests.update(now);
     this.realm.check(now);
+    if (this.duel) checkDuel(this); // 친구 도전장: 점수를 넘었나
     this.orbs.update(dt);
     this.cards.update();
     while (this.leveling.pending > 0) { this.leveling.pending--; this.cards.dropGroup(now); sfx.play('levelup'); } // 레벨업 → 카드 3장이 둘레에 떨어진다
