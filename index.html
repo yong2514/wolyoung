@@ -44,10 +44,11 @@
     #spells .support { color: #8fe0d0; }
     #spells .fusion { color: #ffd36a; font-weight: 700; }
     #skill { position: absolute; right: 16px; bottom: 120px; width: 72px; height: 72px; border-radius: 50%; border: 2px solid #e6dcff; background: radial-gradient(#6a4fc0, #2a1f5c); color: #fff; font: inherit; font-size: 28px; font-weight: 800; pointer-events: auto; box-shadow: 0 0 18px #b9a6e8; }
-    #moonWave { position: absolute; right: 20px; bottom: 204px; width: 64px; height: 64px; border-radius: 50%; border: 2px solid #8a84a8; background: conic-gradient(#c9a84a var(--p, 0%), #1d2350 0); color: #cfd4ea; font: inherit; font-size: 24px; font-weight: 800; pointer-events: auto; opacity: .75; text-shadow: 0 1px 3px #0b0f26; }
+    #moonWave { position: absolute; right: 20px; bottom: 216px; width: 64px; height: 64px; border-radius: 50%; border: 2px solid #8a84a8; background: conic-gradient(#c9a84a var(--p, 0%), #1d2350 0); color: #cfd4ea; font: inherit; font-size: 24px; font-weight: 800; pointer-events: auto; opacity: .75; text-shadow: 0 1px 3px #0b0f26; }
     #moonWave.full { opacity: 1; border-color: #fff3c0; color: #fff; background: radial-gradient(#ffe9a0, #c98a20); box-shadow: 0 0 22px #ffe9a0; animation: wavePulse .7s infinite alternate; }
     @keyframes wavePulse { to { transform: scale(1.12); } }
     #moonWave[hidden] { display: none; }
+    #moonWave small { position: absolute; left: -12px; right: -12px; top: 100%; margin-top: 3px; font-size: 11px; font-weight: 700; color: #ffe9a0; text-shadow: 0 1px 3px #0b0f26; }
     #skill.wait { opacity: .5; box-shadow: none; font-size: 22px; }
     #skill[hidden], #aim[hidden], #revive[hidden] { display: none; }
     #revive { position: absolute; inset: 0; background: rgba(11,15,38,.62); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; pointer-events: auto; }
@@ -155,7 +156,7 @@
     <div id="boss" hidden><div id="bossName"></div><div id="bossBar"><div id="bossFill"></div></div></div>
     <div id="toasts"></div>
     <div id="spells"></div>
-    <button id="moonWave" hidden>월</button>
+    <button id="moonWave" hidden>월<small>월광파</small></button>
     <button id="skill" hidden>멸</button>
     <div id="aim" hidden><p id="aimHint">화면을 끌어 원을 옮기세요</p><p id="aimCount"></p><button id="aimCancel">취소</button><button id="aimFire">발동</button></div>
     <div id="low"></div>

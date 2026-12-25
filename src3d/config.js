@@ -66,6 +66,10 @@ export const C3D = {
   // 손가락 1픽셀 = 땅 위 이만큼 (balance.drag.ratio를 더 곱한다. 사용자 요청 '속도가 빠르다'로 1.03→0.82)
   // smooth: 남은 거리 가운데 한 걸음에 가는 비율 (작을수록 부드럽게 따라옴) · maxStep: 한 걸음에 가는 가장 먼 거리
   drag: { unitsPerPx: 0.82, smooth: 0.3, maxStep: 24 },
+  // 월광검 (사용자 요청): 가까운 요괴를 저절로 베는 달빛 검. range 닿는 거리 · arcDeg 베는 각 · cooldownMs 간격 · damage 피해(+레벨마다 perLevel) · swingMs 휘두르는 시간 · trailMs 베기 자국이 더 남는 시간
+  // 3번째는 회전베기: spinRange 범위 · spinMult 피해 배율 · spinRest 다음 베기까지 간격 배율 | wave 검기: 속도 · 날아가는 시간 · 너비 · 피해 배율 · 수 | 나머지는 모양
+  blade: { range: 105, arcDeg: 150, cooldownMs: 650, damage: 14, perLevel: 1.2, swingMs: 190, trailMs: 230, spinRange: 150, spinMult: 1.5, spinRest: 1.3,
+    wave: { speed: 620, lifeMs: 650, width: 90, mult: 1.2, arcDeg: 130, cap: 3 }, color: 0xeaf6ff, glow: 0x9fd0ff, glowSize: 60, length: 58, hold: 40, height: 34 },
   // 쓸어버리는 무기 (사용자 요청): 요괴가 many마리 이상이면 카드가 cardChanceMany 확률로 · 정예·대형 요괴가 잃는 체력 비율 · 날아가는 힘
   // wave 월광파: 이만큼 잡으면 참 · 퍼지는 범위·시간 · 쏠 때 느려지는 정도·시간(게임 시간)·화면 번쩍 | praise: 한 번에 이만큼 잡으면 'N마리 격파!' | storm 천뢰만상: 범위 · 낙뢰 그림 수 | rain 유성우: 시간 · 간격 · 떨어지는 거리 · 터지는 범위
   crowd: { many: 40, cardChance: 0.1, cardChanceMany: 0.6, eliteRatio: 0.5, bossRatio: 0.05, tossK: 1.6,
