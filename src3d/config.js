@@ -53,7 +53,7 @@ export const C3D = {
   // smooth: 남은 거리 가운데 한 걸음에 가는 비율 (작을수록 부드럽게 따라옴) · maxStep: 한 걸음에 가는 가장 먼 거리
   drag: { unitsPerPx: 0.82, smooth: 0.3, maxStep: 24 },
   // 쓸어버리는 무기 (사용자 요청): 요괴가 many마리 이상이면 카드가 cardChanceMany 확률로 · 정예·대형 요괴가 잃는 체력 비율 · 날아가는 힘
-  // wave 월광파: 이만큼 잡으면 참 · 퍼지는 범위·시간 | storm 천뢰만상: 범위 · 낙뢰 그림 수 | rain 유성우: 시간 · 간격 · 떨어지는 거리 · 터지는 범위
+  // wave 월광파: 이만큼 잡으면 참 · 퍼지는 범위·시간 · 쏠 때 느려지는 정도·시간(게임 시간)·화면 번쩍 | praise: 한 번에 이만큼 잡으면 'N마리 격파!' | storm 천뢰만상: 범위 · 낙뢰 그림 수 | rain 유성우: 시간 · 간격 · 떨어지는 거리 · 터지는 범위
   crowd: { many: 40, cardChance: 0.1, cardChanceMany: 0.6, eliteRatio: 0.5, bossRatio: 0.05, tossK: 1.6,
-    wave: { kills: 80, radius: 520, ms: 420 }, storm: { radius: 620, bolts: 14 }, rain: { ms: 6000, everyMs: 130, range: 440, blast: 85 } },
+    wave: { kills: 80, radius: 520, ms: 420, slowScale: 0.3, slowMs: 130, flash: 0.5 }, praise: 8, storm: { radius: 620, bolts: 14 }, rain: { ms: 6000, everyMs: 130, range: 440, blast: 85 } },
 };

@@ -69,6 +69,7 @@
     #bossName { font-size: 14px; font-weight: 800; color: #ffd0b8; text-shadow: 0 1px 3px #0b0f26; }
     #bossBar { height: 9px; margin-top: 3px; border-radius: 5px; background: rgba(11,15,38,.85); border: 1px solid rgba(255,208,184,.6); overflow: hidden; }
     #bossFill { height: 100%; width: 100%; background: linear-gradient(#ff8a6a, #e0402c); transition: width .12s; }
+    #flash { position: fixed; inset: 0; background: #fff8e0; opacity: 0; pointer-events: none; }
     #fade { position: fixed; inset: 0; background: #0c1028; opacity: 0; transition: opacity .4s; pointer-events: none; }
     #low { position: absolute; inset: 0; box-shadow: inset 0 0 90px 30px rgba(255,60,40,.55); opacity: 0; }
     #cover { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 10px; padding: 16px 0 24px; box-sizing: border-box; background: rgba(8,10,28,.88); text-align: center; overflow-y: auto; touch-action: pan-y; }
@@ -151,7 +152,7 @@
     <div id="low"></div>
     <div id="revive" hidden><p id="reviveTitle">쓰러졌다…</p><p id="reviveCount"></p><button id="reviveYes">다시 일어서기</button><button id="reviveNo">그만하기</button></div>
   </div>
-  <div id="fade"></div>
+  <div id="fade"></div><div id="flash"></div>
   <div id="cover"><h1>월영</h1><p id="coverText">월영을 부르는 중</p><div id="bar"><div id="barFill"></div></div><div id="roster" hidden><div id="rosterRow"></div><p id="rosterText"></p><div id="regionRow" hidden></div><p id="regionText" hidden></p><div id="simaRow" hidden></div><p id="simaText" hidden></p></div><button id="start" hidden>시작</button><button id="endlessGo" hidden>무한 모드로 계속</button><div id="menuRow"><button id="trainOpen" hidden>수련</button><button id="dailyOpen" hidden>임무</button><button id="achOpen" hidden>업적</button><button id="memOpen" hidden>기억</button><button id="rankOpen" hidden>순위</button></div><div id="shareRow"><button id="duelSend" hidden>친구에게 도전장</button><button id="duelLeave" hidden>보통 판으로</button></div><p id="shareNote"></p><button id="soundBtn">소리 켬</button></div>
   <div id="train" class="panel" hidden><h2>수련</h2><p id="trainJade"></p><div id="trainList"></div><button id="trainClose">닫기</button></div>
   <div id="rank" class="panel" hidden><h2>이번 주 순위</h2><p id="rankNote"></p><button id="rankSend" hidden>내 기록 올리기</button><div id="rankList"></div><button id="rankClose">닫기</button></div>

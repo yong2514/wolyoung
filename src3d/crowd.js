@@ -26,7 +26,23 @@ export class Crowd {
     this.btn.hidden = false;
     this.btn.onclick = () => this.press();
     this.shown = -1;
+    this.flashEl = document.getElementById('flash');
+    this.slowEnd = 0;   // 느려짐이 끝나는 때 (게임 시간)
+    this.count = null;  // 한 번에 잡은 수를 세는 중 { kills, at }
   }
+
+  /** 화면이 하얗게 번쩍 */
+  flash(k) {
+    const f = this.flashEl;
+    f.style.transition = 'none'; f.style.opacity = k;
+    requestAnimationFrame(() => { f.style.transition = 'opacity .45s'; f.style.opacity = 0; });
+  }
+
+  /** 지금부터 ms(게임 시간) 뒤에 그동안 잡은 수를 알린다 */
+  tally(now, ms) { this.count ??= { kills: this.game.stats.kills, at: now + ms }; }
+
+  /** 유성우가 남은 시간 (ms) */
+  rainLeft(now) { return Math.max(0, this.rainUntil - now); }
 
   /** 월광파가 찬 정도 (0~1) */
   get charge() { return this.wave ? 0 : Math.min(1, (this.game.stats.kills - this.base) / K.wave.kills); }
@@ -54,6 +70,9 @@ export class Crowd {
     g.impact.pop(p.x, p.y + 40, p.z, 420, 0xffffff, 320);
     g.fx.shake(20);
     g.hud.toast('월광파!', '#ffe9a0');
+    this.flash(W.flash);
+    this.tally(now, W.ms + 40);
+    if (g.clock.scale === 1) { g.clock.scale = W.slowScale; this.slowEnd = now + W.slowMs; } // 잠깐 느려짐 (다른 느려짐 연출 중에는 건드리지 않는다)
     if (navigator.vibrate) navigator.vibrate(90);
   }
 
@@ -82,6 +101,8 @@ export class Crowd {
     g.impact.pop(p.x, p.y + 60, p.z, 520, 0xcfe2ff, 300);
     g.fx.shake(18);
     if (navigator.vibrate) navigator.vibrate(70);
+    this.flash(K.wave.flash * 0.7);
+    this.tally(now, 50);
     this.sweep(p.x, p.z, R, now);
   }
 
@@ -106,6 +127,12 @@ export class Crowd {
   update(dt, now) {
     const g = this.game;
     const w = this.wave;
+    if (this.slowEnd && now >= this.slowEnd) { this.slowEnd = 0; g.clock.scale = 1; }
+    if (this.count && now >= this.count.at) {
+      const n = g.stats.kills - this.count.kills;
+      this.count = null;
+      if (n >= K.praise) g.hud.toast(`${n}마리 격파!`, '#ffe9a0');
+    }
     if (w) { // 파동이 퍼지며 닿는 요괴를 쓸어버린다
       w.t += dt / K.wave.ms;
       this.sweep(w.x, w.z, K.wave.radius * Math.min(1, w.t), now, w.id);
@@ -133,8 +160,9 @@ export class Crowd {
       this.shown = pct;
       this.btn.style.setProperty('--p', `${pct}%`);
       this.btn.classList.toggle('full', pct >= 100);
+      if (pct >= 100) { g.hud.toast('월광파 준비! 「월」을 누르세요', '#ffe9a0'); sfx.play('pick'); }
     }
   }
 
-  dispose() { this.btn.hidden = true; this.btn.onclick = null; }
+  dispose() { if (this.slowEnd) this.game.clock.scale = 1; this.flashEl.style.opacity = 0; this.btn.hidden = true; this.btn.onclick = null; }
 }
