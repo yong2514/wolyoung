@@ -25,6 +25,7 @@ export function enterPlace(g, i, duel = null) {
   g.placeIndex = i;
   g.place = (g.region.places ?? BALANCE.arena.places)[i]; // 지역마다 네 장소
   g.placeStart = g.clock.now;
+  if (!duel) g.mission?.start(); // 새 장소의 임무
   g.view.setMood(look);
   g.terrain = new Terrain((g.seed % 100000) + i * 101, BALANCE.arena, { ...C3D.terrain, ...(duel ? { hillAmp: duel.hillAmp } : null), colors: look.ground });
   sc.add(g.terrain.mesh);

@@ -27,8 +27,9 @@ import { checkDuel } from './duel.js';
 import { updateEndless } from './endless.js';
 import { skyRule } from '../src/systems/daily.js';
 import { Crowd } from './crowd.js';
+import { Mission } from './mission.js';
 
-// 한 판 (3D): 장소 4곳을 차례로 지난다. 장소마다 30초(웨이브 2개) → 그 장소의 대형 요괴 → 쓰러뜨리면 다음 장소. 마지막은 요황.
+// 한 판 (3D): 장소 4곳을 차례로 지난다. 장소마다 임무(요괴 종류별 처치 수, mission.js) → 그 장소의 요괴왕과 결전(showdown.js) → 다음 장소. 마지막은 요황.
 // 게임은 2D와 같이 1/60초 걸음·게임 시계·시드 난수로 진행하고, 법술·카드 규칙(spellbookCore·cards)도 2D와 같은 것을 쓴다.
 export class Game {
   constructor(view, models, input, opts) {
@@ -53,6 +54,7 @@ export class Game {
     this.region = BALANCE.regions[this.regionIndex];
     this.sima = Math.min(BALANCE.sima.max, opts.sima ?? 0); // 심마 단계: 요괴가 세지고 점수·선옥이 는다
     this.enterPlace(opts.place ?? 0);
+    this.mission = new Mission(this); // 장소 임무: 요괴를 종류별로 잡으면 요괴왕이 온다
     this.fx = new Fx(this);
     this.impact = new Impacts(this); // 쏠 때·맞힐 때 번쩍이는 빛
     this.marks = new Marks(this);
@@ -153,7 +155,7 @@ export class Game {
     if (this.dueling) return; // 결전: 다른 요괴는 나오지 않는다
     // 장소마다 웨이브 2개(15초씩). 장소 번호가 오를수록 뒤쪽(센) 웨이브. 대형 요괴가 나오면 마지막(보스) 웨이브(요괴 적게)
     const last = W.list.length - 1;
-    const local = Math.floor(this.placeTime(now) / (W.waveSec * 1000));
+    const local = this.mission.ratio >= C3D.mission.wave2At ? 1 : 0; // 임무가 절반 되면 두 번째 웨이브
     const idx = this.endless ? last - 1 - (Math.floor(now / (W.waveSec * 1000)) % 2) : this.bosses.current ? last : Math.min(this.placeIndex * 2 + Math.min(local, 1), last - 1);
     if (idx !== this.waveIndex) {
       this.waveIndex = idx;
@@ -171,6 +173,8 @@ export class Game {
   }
 
   pickKey(w) {
+    const need = this.mission.wanted(this.rng); // 임무에 필요한 요괴
+    if (need) return need;
     let r = this.rng.next();
     for (const [k, v] of Object.entries(w.mix)) { if (r < v) return k === 'chaser' ? this.enemies.chaserKey() : this.region.swap[k] ?? k; r -= v; } // 지역마다 요괴 조합이 다르다
     return this.enemies.chaserKey();

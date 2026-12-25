@@ -46,7 +46,7 @@ export function beginShowdown(g) {
   g.input.reset();
   g.hud.fade(true);
   sfx.play('travel');
-  versus(true, def.name, `${placeName}의 주인 · 1대1`);
+  versus(true, def.name, `${placeName}의 요괴왕 · 1대1`);
   setTimeout(() => {
     if (g.disposed) { versus(false); return; }
     moveEverything(g, g.placeIndex, D); // 같은 장소 번호로 결전장을 만든다 (요괴·탄은 사라지고 구슬은 영기로)

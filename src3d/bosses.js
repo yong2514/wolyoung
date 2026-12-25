@@ -47,8 +47,9 @@ export class Bosses {
 
   update(dt, now) {
     const g = this.game;
-    // 장소의 시간이 끝나면 그 장소의 대형 요괴
-    if (!this.current && !this.done && !this.travelAt && g.placeTime(now) >= BALANCE.arena.placeSec * 1000) {
+    // 장소 임무(요괴 종류별 처치 수)를 끝내면 그 장소의 요괴왕: 장소 1~3은 결전장으로, 마지막 장소는 요황이 나온다
+    if (!this.current && !this.done && !this.travelAt && g.mission.ready(now)) {
+      if (beginShowdown(g)) return;
       this.scatterMinions();
       this.current = this.spawn(g.place.boss, now);
       if (this.king) this.kingAt = now;
