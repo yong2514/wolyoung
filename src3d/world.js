@@ -10,7 +10,7 @@ const FLAT = { decorPuddle: 1 };
 const TALL = { decorTree: 1 };
 
 export class World {
-  constructor(game, place, index = 0, look = C3D.places[0]) {
+  constructor(game, place, index = 0, look = C3D.places[0], count = BALANCE.arena.decor) {
     const A = BALANCE.arena;
     const rng = game.rng.fork(index ? `arena${index}` : 'arena');
     this.game = game;
@@ -22,7 +22,7 @@ export class World {
     this.obstacles = [];
     const mat = modelMaterial({ flat: true, rimK: 0.3 });
     const kinds = place.decor.filter((k) => MODEL[k]);
-    for (let i = 0; i < A.decor; i++) {
+    for (let i = 0; i < count; i++) {
       const kind = kinds[Math.floor(rng.next() * kinds.length)];
       const scale = rng.range(0.9, 1.4);
       const o = { kind, x: 0, z: 0, r: A.obstacleRadius[kind] * scale, flat: !!FLAT[kind], tall: !!TALL[kind], mx: NaN, mz: NaN };
@@ -91,8 +91,11 @@ export class World {
     for (const g of this.grass) { g.frustumCulled = false; g.receiveShadow = true; this.group.add(g); }
   }
 
-  /** (예전의 결계 벽. 지금은 공간에 끝이 없어 아무것도 하지 않는다) */
-  clamp() {}
+  /** 결전장(ringR)에서만 둥근 고리 안에 가둔다. 보통 장소는 공간에 끝이 없어 아무것도 하지 않는다 */
+  clamp(o, r = 0) {
+    const d = Math.hypot(o.x, o.z);
+    if (this.ringR && d > this.ringR - r) { o.x *= (this.ringR - r) / d; o.z *= (this.ringR - r) / d; }
+  }
 
   /** 장애물 밖으로 밀어내기 */
   block(o, r) {

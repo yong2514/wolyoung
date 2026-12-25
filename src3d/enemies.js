@@ -29,7 +29,8 @@ export class Enemies {
     this.mat = modelMaterial();
     this.sets = {}; // 종류 → 걸음마다 InstancedMesh
     this.defs = { ...Object.fromEntries(BALANCE.enemies.tiers.map((t) => [t.key, t])), ...BALANCE.enemies.types,
-      ...Object.fromEntries(['yojang', 'yohwang'].map((k) => [k, { ...BALANCE.boss[k], boss: true }])) };
+      ...Object.fromEntries(['yojang', 'yohwang'].map((k) => [k, { ...BALANCE.boss[k], boss: true }])),
+      ...Object.fromEntries(C3D.duel.giants.map((d) => [d.key, { ...BALANCE.boss.yohwang, ...d, boss: true, giant: true, tint: new THREE.Color(...d.tint) }])) }; // 결전의 초대형 요괴
     this.m4 = new THREE.Matrix4();
     this.goal = { x: 0, z: 0 };
     this.at = { x: 0, z: 0 };
@@ -40,7 +41,7 @@ export class Enemies {
 
   set(key) {
     if (this.sets[key]) return this.sets[key];
-    const frames = this.game.models[key].map((geo) => {
+    const frames = this.game.models[this.defs[key].model ?? key].map((geo) => {
       const im = new THREE.InstancedMesh(geo, this.mat, this.cap);
       im.count = 0;
       im.frustumCulled = false;
@@ -85,7 +86,7 @@ export class Enemies {
     const e = {
       id: this.nextId++, key, def, elite, x: pt.x, z: pt.z, y: 0, angle: 0, born: now, flashUntil: 0,
       hp: def.hp * (boss ? 1 : grow) * this.hpMult * k.hpMult * S.hp, damage: def.damage * E.damageMult * this.dmgMult * k.damageMult * S.damage,
-      radius: def.radius * k.scale, scale: k.scale, orb: Math.round(def.orb * k.orbMult * this.orbMult * S.orb),
+      radius: def.radius * k.scale, scale: k.scale * (def.scale ?? 1), orb: Math.round(def.orb * k.orbMult * this.orbMult * S.orb),
       speed, speedK: 1, slowMult: 1, slowUntil: 0, stunUntil: 0, dead: false,
       ai: { st: 'walk', t: 0, nextFire: 0 }, hold: false, swell: 1, warn: null,
     };
@@ -277,7 +278,7 @@ export class Enemies {
       el[12] = e.x; el[13] = e.y - (1 - rise) * e.radius * 2; el[14] = e.z; el[15] = 1;
       const i = im.count++;
       im.setMatrixAt(i, this.m4);
-      im.setColorAt(i, now < e.flashUntil ? FLASH : now < e.stunUntil ? SEAL : now < e.slowUntil ? ICE : e.elite ? GOLD : WHITE);
+      im.setColorAt(i, now < e.flashUntil ? FLASH : now < e.stunUntil ? SEAL : now < e.slowUntil ? ICE : e.elite ? GOLD : e.def.tint ?? WHITE);
     }
     for (const frames of Object.values(this.sets)) for (const im of frames) {
       im.instanceMatrix.needsUpdate = true;

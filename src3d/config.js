@@ -23,6 +23,16 @@ export const C3D = {
     { ground: [0x2a4654, 0x2a4060, 0x5a8898], grass: [0x2a5a68, 0x80d8e8], fog: 0x0a1c24, sky: 0x9fe8ff, moon: 0xc8f4ff }, // 잠든 봉인터
     { ground: [0x3a2c5c, 0x442a60, 0x7a68a0], grass: [0x4a3078, 0xb890f0], fog: 0x140c28, sky: 0xe0c8ff, moon: 0xf0e0ff }, // 달의 심장
   ]],
+  // 결전 (사용자 요청): 대형 요괴를 쓰러뜨리면 둥근 결전장에서 초대형 요괴와 1대1. ring 결전장 반지름 · hillAmp 땅 굴곡 · lanterns 둘레 등불 수
+  // introMs 「결전」 글이 떠 있는 시간(실제 시간) · startDist 초대형 요괴가 서는 거리 · firstPatternMs 첫 공격까지 · look 분위기
+  // giants: 장소 1~3의 초대형 요괴 (없는 값은 요황의 값을 쓴다). model 모양 · scale 크기 · tint 색 · patterns 쓰는 공격 · 체력은 장소마다 곱해진다
+  duel: { ring: 430, ringColor: 0xffc070, hillAmp: 5, lanterns: 14, introMs: 1500, startDist: 250, firstPatternMs: 1800, winHeal: 0.3, // winHeal: 결전을 이기면 최대 체력의 이만큼 회복
+    look: { ground: [0x3a1c2a, 0x4a2030, 0x7a4a50], grass: [0x4a2030, 0xc06070], fog: 0x1a0810, sky: 0xff9a80, moon: 0xffd0a0 },
+    giants: [
+      { key: 'giant0', name: '거령귀', model: 'yojang', scale: 1.9, tint: [0.7, 1.6, 0.9], hp: 7000, speed: 54, damage: 22, radius: 62, orb: 30, patterns: ['charge', 'slam'], patternGapMs: [1800, 1200] },
+      { key: 'giant1', name: '천수귀', model: 'yohwang', scale: 1.45, tint: [0.7, 1.0, 1.8], hp: 7000, speed: 54, damage: 24, radius: 68, orb: 30, patterns: ['volley', 'slam', 'charge'], patternGapMs: [1700, 1100] },
+      { key: 'giant2', name: '철갑귀', model: 'yojang', scale: 2.2, tint: [1.8, 0.7, 0.6], hp: 7000, speed: 56, damage: 26, radius: 72, orb: 30, patterns: ['spiral', 'rain', 'charge'], patternGapMs: [1600, 1000] },
+    ] },
   boss: { spawnDist: 560, blast: 520, bolts: 8 }, // 대형 요괴: 나오는 거리 · 격파 폭발 크기·번개 수
   fog: { color: 0x10153a, near: 950, far: 1900 }, // 멀리는 안개에 잠긴다 (그려 둔 땅 3×3장의 끝이 보이지 않게)
   region: { margin: 760, shift: 150 }, // 끝없는 공간: 물리·길 찾기 판을 한 장 둘레로 이만큼 더 만들고, 주인공이 한 장 밖으로 이만큼 나가면 판을 옮긴다
@@ -55,5 +65,5 @@ export const C3D = {
   // 쓸어버리는 무기 (사용자 요청): 요괴가 many마리 이상이면 카드가 cardChanceMany 확률로 · 정예·대형 요괴가 잃는 체력 비율 · 날아가는 힘
   // wave 월광파: 이만큼 잡으면 참 · 퍼지는 범위·시간 · 쏠 때 느려지는 정도·시간(게임 시간)·화면 번쩍 | praise: 한 번에 이만큼 잡으면 'N마리 격파!' | storm 천뢰만상: 범위 · 낙뢰 그림 수 | rain 유성우: 시간 · 간격 · 떨어지는 거리 · 터지는 범위
   crowd: { many: 40, cardChance: 0.1, cardChanceMany: 0.6, eliteRatio: 0.5, bossRatio: 0.05, tossK: 1.6,
-    wave: { kills: 80, radius: 520, ms: 420, slowScale: 0.3, slowMs: 130, flash: 0.5 }, praise: 8, storm: { radius: 620, bolts: 14 }, rain: { ms: 6000, everyMs: 130, range: 440, blast: 85 } },
+    wave: { kills: 80, radius: 520, ms: 420, slowScale: 0.3, slowMs: 130, flash: 0.5 }, praise: 8, storm: { radius: 620, bolts: 14 }, rain: { ms: 6000, everyMs: 130, range: 440, blast: 85, bossRatio: 0.004, eliteRatio: 0.2 } }, // 유성우는 여러 번 맞으므로 정예·대형 요괴에게는 한 발이 약하다
 };

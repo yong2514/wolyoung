@@ -172,7 +172,7 @@ export class Hud {
     // 시간: 대형 요괴가 나오기까지 남은 시간. 요황이 나오면 봉인석이 부서지기까지 남은 시간
     const B = g.bosses;
     const left = B.king ? B.kingTimeLeft(g.clock.now) : BALANCE.arena.placeSec * 1000 - g.placeTime(g.clock.now);
-    this.set('time', g.endless ? mmss(g.clock.now - g.endless.startAt) : mmss(Math.max(0, left) + 999)); // 무한 모드: 버틴 시간
+    this.set('time', g.endless ? mmss(g.clock.now - g.endless.startAt) : g.dueling ? '결전' : mmss(Math.max(0, left) + 999)); // 무한 모드: 버틴 시간
     $('time').classList.toggle('danger', !!B.king);
     this.boss(B.current);
     this.set('wave', g.endless ? `무한 ${g.endless.level}단계` : g.waveLabel);

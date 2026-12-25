@@ -77,12 +77,12 @@ export class Crowd {
   }
 
   /** (x, z) 둘레 r 안의 요괴를 쓸어버린다. mark: 파동이 같은 요괴를 두 번 치지 않게 */
-  sweep(x, z, r, now, mark = 0) {
+  sweep(x, z, r, now, mark = 0, R = K) {
     const g = this.game;
     for (const e of g.enemies.within(x, z, r, this.near).slice()) {
       if (e.dead || (mark && e.waveMark === mark)) continue;
       e.waveMark = mark;
-      const dmg = e.def.boss ? e.maxHp * K.bossRatio : e.elite ? e.maxHp * K.eliteRatio : e.hp + 1;
+      const dmg = e.def.boss ? e.maxHp * R.bossRatio : e.elite ? e.maxHp * R.eliteRatio : e.hp + 1;
       e.tossK = K.tossK; // 멀리 날아간다
       g.enemies.damage(e, dmg, e.x - x, e.z - z, now);
       e.tossK = 1;
@@ -152,7 +152,7 @@ export class Crowd {
       g.marks.flash('ring', x, z, { r0: r * 0.3, r1: r * 1.1, life: 340, color: GOLD, alpha: 1 });
       g.fx.burst(x, g.terrain.heightAt(x, z) + 16, z, 16, 0xffc070, 360);
       g.fx.shake(6);
-      this.sweep(x, z, r, now);
+      this.sweep(x, z, r, now, 0, K.rain);
     }
     if (g.autoRng && this.charge >= 1 && g.enemies.list.length >= K.many / 2) this.fire(now); // 자동 플레이(점검용)
     const pct = Math.floor(this.charge * 100);

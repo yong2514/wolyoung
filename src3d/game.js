@@ -93,6 +93,9 @@ export class Game {
     this.hud.banner(this.place.name, '요괴를 물리치고 영기 구슬을 모으자');
   }
 
+  /** 결전 중인가 (이 장소의 초대형 요괴와 1대1. 끝난 뒤 다음 장소로 가기 전까지) */
+  get dueling() { return this.showdown?.place === this.placeIndex; }
+
   /** 이 장소에서 지난 시간 (게임 시간, ms) */
   placeTime(now) { return now - this.placeStart; }
 
@@ -147,6 +150,7 @@ export class Game {
 
   waves(dt, now) {
     const W = BALANCE.waves;
+    if (this.dueling) return; // 결전: 다른 요괴는 나오지 않는다
     // 장소마다 웨이브 2개(15초씩). 장소 번호가 오를수록 뒤쪽(센) 웨이브. 대형 요괴가 나오면 마지막(보스) 웨이브(요괴 적게)
     const last = W.list.length - 1;
     const local = Math.floor(this.placeTime(now) / (W.waveSec * 1000));

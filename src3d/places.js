@@ -9,7 +9,7 @@ import { sfx } from '../src/systems/audio.js';
 // 장소 (game.js에서 나눔): 만들기 · 끝없는 공간(recenter) · 다음 장소로 옮기기 · 장소마다 강해짐. 규칙은 2D arena.js와 같다. g = 한 판(Game)
 
 /** 장소 만들기: 땅 · 장애물 · 물리 · 길 찾기 (옮길 때는 앞 장소 것을 치운다) */
-export function enterPlace(g, i) {
+export function enterPlace(g, i, duel = null) {
   const sc = g.view.scene;
   if (g.world) {
     g.corpses.clear();
@@ -20,14 +20,15 @@ export function enterPlace(g, i) {
     g.nav.crowd.destroy();
     g.nav.navMesh.destroy();
   }
-  const look = C3D.regionLooks[g.regionIndex]?.[i] ?? C3D.places[i];
+  const look = duel?.look ?? C3D.regionLooks[g.regionIndex]?.[i] ?? C3D.places[i]; // duel: 결전장 (장애물 없음 · 평평한 땅)
+  if (g.duelRing) g.duelRing.visible = g.duelFloor.visible = false;
   g.placeIndex = i;
   g.place = (g.region.places ?? BALANCE.arena.places)[i]; // 지역마다 네 장소
   g.placeStart = g.clock.now;
   g.view.setMood(look);
-  g.terrain = new Terrain((g.seed % 100000) + i * 101, BALANCE.arena, { ...C3D.terrain, colors: look.ground });
+  g.terrain = new Terrain((g.seed % 100000) + i * 101, BALANCE.arena, { ...C3D.terrain, ...(duel ? { hillAmp: duel.hillAmp } : null), colors: look.ground });
   sc.add(g.terrain.mesh);
-  g.world = new World(g, g.place, i, look);
+  g.world = new World(g, g.place, i, look, duel ? 0 : undefined);
   // 물리·길 찾기 판: 한 장 + 둘레 여유만큼. 주인공이 멀리 가면 가운데를 옮긴다 (recenter)
   const [hw, hh] = [BALANCE.arena.width / 2 + C3D.region.margin, BALANCE.arena.height / 2 + C3D.region.margin];
   const images = g.world.images(hw, hh);
@@ -72,7 +73,7 @@ export function travel(g) {
   }, ms);
 }
 
-function moveEverything(g, i) {
+export function moveEverything(g, i, duel = null) {
   const p = g.player;
   for (const e of g.enemies.list.slice()) g.enemies.remove(e); // 남은 요괴·탄은 사라짐
   g.bullets.list.length = 0;
@@ -81,7 +82,7 @@ function moveEverything(g, i) {
   for (const o of g.orbs.list) xp += o.value;
   g.orbs.list.length = 0;
   if (xp) g.gainXp(xp);
-  enterPlace(g, i);
+  enterPlace(g, i, duel);
   p.x = 0; p.z = 0; // 주인공은 가운데로, 카드는 새 장소 안 다른 자리로
   p.update(0, { x: 0, z: 0 }, g.clock.now);
   for (const c of g.cards.list) {

@@ -1,6 +1,7 @@
 import { BALANCE } from '../src/config/balance.js';
 import { C3D } from './config.js';
 import { rain, spiral } from './bossPatterns.js';
+import { beginShowdown } from './showdown.js';
 
 const WARN = 0xff9a2e;   // 예고 (주황)
 const DANGER = 0xff5a3c; // 공격 (붉은)
@@ -25,7 +26,7 @@ export class Bosses {
 
   get king() { return this.current?.key === 'yohwang' ? this.current : null; }
 
-  get cfgKing() { return BALANCE.boss.yohwang; }
+  get cfgKing() { return this.current?.def.giant ? this.current.def : BALANCE.boss.yohwang; } // 결전의 초대형 요괴는 제 수치
 
   rageMult() { return this.enraged ? this.cfgKing.enrageMult : 1; }
 
@@ -53,7 +54,7 @@ export class Bosses {
       if (this.king) this.kingAt = now;
     }
     if (this.slowEnd && now >= this.slowEnd) { this.slowEnd = 0; g.clock.scale = 1; }
-    if (this.travelAt && now >= this.travelAt) { this.travelAt = 0; g.travel(); return; }
+    if (this.travelAt && now >= this.travelAt) { this.travelAt = 0; if (!beginShowdown(g)) g.travel(); return; } // 결전이 남았으면 결전장으로
     this.stepZones(now);
     if (this.king && !this.done) { // 요황: 광폭화 · 120초 제한
       const t = now - this.kingAt;
@@ -141,14 +142,15 @@ export class Bosses {
     if (!this.phase2 && e.hp <= e.maxHp * c.phase2At) {
       this.phase2 = true;
       e.swell = 1.12;
-      g.hud.banner('요황이 분노했다', '2단계');
+      g.hud.banner(`${e.def.name}의 분노`, '2단계');
       g.fx.shake(12);
       ai.summonAt = now;
     }
     const gap = c.patternGapMs[ph] / this.rageMult();
     if (ai.st === 'chase') {
       if (now >= ai.next) {
-        const pick = g.region.patterns[Math.floor(g.rng.next() * g.region.patterns.length)]; // 지역마다 패턴 하나가 다르다
+        const list = e.def.patterns ?? g.region.patterns; // 지역마다 패턴 하나가 다르다 (초대형 요괴는 제 패턴)
+        const pick = list[Math.floor(g.rng.next() * list.length)];
         if (pick === 'charge') this.dash(e, c.charge, s, now, dx, dz, d);
         else if (pick === 'volley') {
           Object.assign(ai, { st: 'volley', t: now + c.volley.chargeMs, waves: c.volley.waves[ph] });
@@ -240,6 +242,8 @@ export class Bosses {
     const now = g.clock.now;
     this.clearZones();
     this.current = null;
+    this.phase2 = false;
+    if (e.def.giant) { g.player.heal(g.player.maxHp * C3D.duel.winHeal); g.hud.toast('결전 승리! 체력 회복', '#ffc070'); }
     this.victory(e.x, e.z, `${e.def.name} 격파!`);
     if (e.key === 'yohwang') { this.done = true; g.finish(true, '요황을 봉인했다'); return; }
     if (g.endless) { g.cards.dropGroup(now); return; } // 무한 모드: 보상 카드만, 장소는 옮기지 않는다
