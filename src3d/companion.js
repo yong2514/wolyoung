@@ -6,8 +6,8 @@ import { modelMaterial } from './assets.js';
 import { C3D } from './config.js';
 import { SKILLS } from './companionSkills.js';
 
-// 동료 (규칙·수치는 2D와 같다): 동료 카드를 주우면 summon.durationMs 동안 주인공 뒤를 따라다니며 지원 법술을 쓴다.
-// 멀어지면 곁으로 순간이동, 피해를 받지 않는다. 함께 있을 때 또 주우면 시간이 늘어난다.
+// 동료: 동료 카드를 주우면 summon.durationMs 동안 함께 싸운다. 3D판에서는 주인공 뒤만 따라다니지 않고 스스로 요괴를 찾아가 벤다 (사용자 요청, C3D.companion.fight).
+// 요괴가 없으면 주인공 곁으로 돌아오고, 너무 멀어지면 곁으로 순간이동한다. 피해를 받지 않는다. 함께 있을 때 또 주우면 시간이 늘어난다. 지원 법술은 2D와 같다.
 // 판마다 고른 동료 한 명(서하·운결·청란·묵진)이 나온다. 지원 법술은 companionSkills.js. 모형은 걸음 4장 + 서 있기 1장.
 export class Companion {
   constructor(game, key = 'seoha', bond = 1) {
@@ -30,6 +30,8 @@ export class Companion {
     this.active = false; // 지금 함께 있나
     this.until = 0;      // 이때 떠남
     this.next = 0;       // 다음 지원 법술
+    this.hitAt = 0;      // 다음 베기
+    this.foe = null;     // 지금 노리는 요괴
     this.near = [];
     this.swords = [];    // 떨어지는 검
     this.free = [];
@@ -96,22 +98,56 @@ export class Companion {
       if (now < this.soloUntil) this.cast(dt, now); else if (this.soloUntil) { this.soloUntil = 0; this.skill.off?.(this); }
       return;
     }
+    const F = C3D.companion.fight;
+    const p = g.player;
+    const e = this.foe = this.pickFoe(F);
     const to = this.spot(this.v);
+    let stop = 2;
+    if (e) { to.x = e.x; to.z = e.z; stop = e.radius + F.reach; } // 요괴에게 다가가 그 앞에서 멈춘다
     const [dx, dz] = [to.x - this.x, to.z - this.z];
     const d = Math.hypot(dx, dz);
-    if (d > this.cfg.teleportDist) { // 너무 멀면 곁으로 순간이동
-      this.ring(30, 6, 250);
-      this.x = to.x; this.z = to.z;
+    if (Math.hypot(p.x - this.x, p.z - this.z) > F.teleport) { // 너무 멀면 곁으로 순간이동
+      this.spot(this);
       this.ring(6, 40, 300);
-    } else if (d > 2) {
-      const k = Math.min(1, (Math.max(BALANCE.player.speed * 1.1, d * 5) * dt) / 1000 / d);
+    } else if (d > stop) {
+      const k = Math.min(1 - stop / d, (Math.max(F.speed, e ? 0 : d * 5) * dt) / 1000 / d);
       this.x += dx * k; this.z += dz * k;
       let a = Math.atan2(dx, dz) - this.angle;
       a = Math.atan2(Math.sin(a), Math.cos(a));
       this.angle += a * BALANCE.feel.anim.turn;
       this.walkT += dt;
     } else this.walkT = 0;
+    if (e && d <= stop + F.range * 0.5 && now >= this.hitAt) this.strike(e, F, now);
     this.cast(dt, now);
+  }
+
+  /** 노릴 요괴: 주인공 둘레(leash) 안에서 나와 가장 가까운 요괴. 노리던 요괴가 살아 있고 범위 안이면 그대로 */
+  pickFoe(F) {
+    const g = this.game;
+    const p = g.player;
+    const f = this.foe;
+    if (f && !f.dead && Math.hypot(f.x - p.x, f.z - p.z) <= F.leash + f.radius) return f;
+    let best = null;
+    let bd = Infinity;
+    for (const e of g.enemies.within(p.x, p.z, F.leash, this.near)) { const d = (e.x - this.x) ** 2 + (e.z - this.z) ** 2; if (d < bd) { bd = d; best = e; } }
+    return best;
+  }
+
+  /** 앞의 요괴들을 벤다 */
+  strike(e, F, now) {
+    const g = this.game;
+    const a0 = Math.atan2(e.z - this.z, e.x - this.x);
+    const dmg = (F.damage + F.perLevel * (g.leveling.level - 1)) * this.boost * g.book.damageMult;
+    this.hitAt = now + F.attackMs;
+    this.angle = Math.atan2(e.x - this.x, e.z - this.z);
+    for (const o of g.enemies.within(this.x, this.z, F.range, this.near).slice()) {
+      if (o.dead) continue;
+      let d = Math.atan2(o.z - this.z, o.x - this.x) - a0;
+      d = Math.atan2(Math.sin(d), Math.cos(d));
+      if (o === e || Math.abs(d) <= (F.arcDeg * Math.PI) / 360) g.enemies.hit(o, dmg, now, this.x, this.z);
+    }
+    g.marks.flash('fan', this.x, this.z, { r0: F.range * 0.4, r1: F.range, life: 200, color: this.def.color, alpha: 0.75, tex: 'glow', dir: a0, angleDeg: F.arcDeg });
+    g.impact.pop(this.x + Math.cos(a0) * 26, g.terrain.heightAt(this.x, this.z) + 34, this.z + Math.sin(a0) * 26, 120, this.def.color, 170);
   }
 
   /** 지원 법술 */

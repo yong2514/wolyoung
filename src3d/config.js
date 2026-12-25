@@ -53,7 +53,11 @@ export const C3D = {
   hud: { toasts: 4, toastMs: 1700, tagSide: 40, tagPad: 14, tagTop: 136, farTags: 4, tagBottom: 110, chipWarnMs: 6000 }, // 알림 수·시간 · 이름표가 붙는 가장자리 · 법술 남은 시간 경고
   ai: { backOff: 90, lineW: 26 }, // 특수 요괴: 원귀가 물러나는 거리 · 돌진 예고선 너비
   bullet: { cap: 80, height: 24, scale: 1.3, trailMs: 60 }, // 요괴 탄: 수 · 뜬 높이 · 보이는 크기 배율 · 꼬리 간격
-  companion: { swords: 30, dropMs: 180, dropHeight: 220, bubbleY: 92 }, // 동료: 검비 그림 수 · 떨어지는 시간·높이 · 말풍선 높이
+  // 동료: 검비 그림 수 · 떨어지는 시간·높이 · 말풍선 높이
+  // fight (사용자 요청 '독립적으로 싸우게'): 동료가 스스로 요괴를 찾아가 싸운다. leash 주인공에게서 이 안의 요괴만 노림 · teleport 이보다 멀어지면 곁으로 · speed 걷는 속도
+  //  reach 요괴 앞 이 거리에서 멈춤 · range·arcDeg 베는 범위 · attackMs 간격 · damage 피해(+레벨마다 perLevel)
+  companion: { swords: 30, dropMs: 180, dropHeight: 220, bubbleY: 92,
+    fight: { leash: 230, teleport: 420, speed: 300, reach: 34, range: 78, arcDeg: 130, attackMs: 520, damage: 12, perLevel: 1 } },
   // 폭발 항아리: 한꺼번에 놓이는 수 · 첫 항아리·다음 항아리까지 · 놓이는 거리 · 크기 · 불붙고 터질 때까지 · 터지는 범위 · 정예·대형 요괴가 잃는 체력 비율 · 날아가는 힘 배율 · 조각
   jar: { count: 2, firstMs: 9000, everyMs: 14000, minDist: 240, maxDist: 400, farDist: 900, radius: 16, fuseMs: 650, blast: 210, eliteRatio: 0.5, bossRatio: 0.04, tossK: 1.9, shards: 6, shardCap: 12, shardMs: 1300 },
   chest: { cap: 6, minDist: 110, maxDist: 170 }, // 보물상자: 한꺼번에 놓이는 수 · 숨 고르기 웨이브에 놓이는 거리
