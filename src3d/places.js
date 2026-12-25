@@ -20,9 +20,9 @@ export function enterPlace(g, i) {
     g.nav.crowd.destroy();
     g.nav.navMesh.destroy();
   }
-  const look = C3D.places[i];
+  const look = C3D.regionLooks[g.regionIndex]?.[i] ?? C3D.places[i];
   g.placeIndex = i;
-  g.place = BALANCE.arena.places[i];
+  g.place = (g.region.places ?? BALANCE.arena.places)[i]; // 지역마다 네 장소
   g.placeStart = g.clock.now;
   g.view.setMood(look);
   g.terrain = new Terrain((g.seed % 100000) + i * 101, BALANCE.arena, { ...C3D.terrain, colors: look.ground });
@@ -101,7 +101,7 @@ export function powerUp(g, i) {
   g.player.bonusHp = P.playerHp * i;
   g.book.applySupports();
   g.player.heal(P.playerHp);
-  g.enemies.hpMult = 1 + P.enemyHp * i;
-  g.enemies.dmgMult = 1 + P.enemyDamage * i;
+  g.enemies.hpMult = (1 + P.enemyHp * i) * g.region.enemyHp; // 장소 × 지역
+  g.enemies.dmgMult = (1 + P.enemyDamage * i) * g.region.enemyDamage;
   g.enemies.orbMult = 1 + P.orbValue * i;
 }

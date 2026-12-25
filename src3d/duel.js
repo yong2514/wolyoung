@@ -10,13 +10,13 @@ import { loadSave, writeSave } from './save.js';
 //  ?c=3.<닉네임>.<점수>.<경지>.<동료>.<시드>.<검증값>  (숫자는 36진수). 2D 월영의 도전장(?d=)과는 다른 주소
 //  정해진 형식만 받고, 범위·검증값이 하나라도 안 맞으면 보통 판. 닉네임은 화면에 글자로만 보여 준다.
 //  검증값은 주소만 고치는 것을 막는 정도다 (서버가 없어 완벽하진 않다)
-const FORM = /^3\.([A-Za-z0-9_-]{2,40})\.([0-9a-z]{1,6})\.([0-4])\.([0-3])\.([0-9a-z]{1,7})\.([0-9a-z]{14})$/;
+const FORM = /^3\.([A-Za-z0-9_-]{2,40})\.([0-9a-z]{1,6})\.([0-4])\.([0-9ab])\.([0-9a-z]{1,7})\.([0-9a-z]{14})$/;
 const b36 = (n) => n.toString(36);
 const checkValue = (body) => ['달빛입체', '봉인의검'].map((salt) => hash(`${salt}|${body}|${salt}`).padStart(7, '0').slice(-7)).join('');
 
-/** d: { nick, score, realm, comp, seed } → 주소에 넣을 글자 */
+/** d: { nick, score, realm, comp, region, seed } (동료 칸 = 동료 번호 + 4 × 지역 번호) → 주소에 넣을 글자 */
 export function encodeDuel(d) {
-  const body = ['3', toB64(d.nick), b36(d.score), d.realm, COMPANION_KEYS.indexOf(d.comp), b36(d.seed)].join('.');
+  const body = ['3', toB64(d.nick), b36(d.score), d.realm, b36(COMPANION_KEYS.indexOf(d.comp) + 4 * (d.region ?? 0)), b36(d.seed)].join('.');
   return `${body}.${checkValue(body)}`;
 }
 
@@ -26,7 +26,7 @@ export function decodeDuel(code) {
   if (!m || checkValue(code.slice(0, -15)) !== m[6]) return null;
   let nick;
   try { nick = fromB64(m[1]); } catch { return null; }
-  const d = { id: m[6], nick, score: parseInt(m[2], 36), realm: Number(m[3]), comp: COMPANION_KEYS[Number(m[4])], seed: parseInt(m[5], 36) };
+  const d = { id: m[6], nick, score: parseInt(m[2], 36), realm: Number(m[3]), comp: COMPANION_KEYS[parseInt(m[4], 36) % 4], region: Math.floor(parseInt(m[4], 36) / 4), seed: parseInt(m[5], 36) };
   return NICK_RE.test(nick) && d.comp && d.seed <= 0xffffffff && d.score <= 1e7 ? d : null;
 }
 

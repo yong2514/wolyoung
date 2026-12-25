@@ -11,7 +11,19 @@ export const C3D = {
     { ground: [0x4a4458, 0x5a4a52, 0x8a8494], grass: [0x4a4a5a, 0x9a94a8], fog: 0x1a1626, sky: 0xb8a8d8, moon: 0xe6dcff }, // 부서진 사당
     { ground: [0x4a2a52, 0x5a2a44, 0x8a6a7a], grass: [0x5a2a5a, 0xc070a0], fog: 0x200c24, sky: 0xd890c0, moon: 0xffd9a0 }, // 봉인의 제단
   ],
-  boss: { spawnDist: 560, patterns: ['charge', 'volley', 'slam'], blast: 520, bolts: 8 }, // 대형 요괴: 나오는 거리 · 요황의 패턴 · 격파 폭발 크기·번개 수
+  // 뒤 지역 두 곳의 분위기 (순서는 balance_region.js의 places와 같다). 요괴 숲은 위 places
+  regionLooks: [null, [
+    { ground: [0x5a5236, 0x6a5a3a, 0x9a9070], grass: [0x6a6a3a, 0xd8c880], fog: 0x2a2416, sky: 0xffe0a0, moon: 0xfff0c8 }, // 무너진 천문
+    { ground: [0x4a5a5c, 0x4a5060, 0x8aa09c], grass: [0x4a6a66, 0xa8d8cc], fog: 0x14262a, sky: 0xc8f0e8, moon: 0xe8fff8 }, // 빛바랜 회랑
+    { ground: [0x5c4438, 0x644038, 0x9a8070], grass: [0x6a4a3a, 0xd8a080], fog: 0x2a1810, sky: 0xffc49a, moon: 0xffe0c0 }, // 멈춘 종루
+    { ground: [0x5e5028, 0x6a4a20, 0xa08a50], grass: [0x6a5a20, 0xe8c860], fog: 0x2c2008, sky: 0xffd36a, moon: 0xffe8a0 }, // 빈 옥좌
+  ], [
+    { ground: [0x4a5064, 0x505870, 0x9098b0], grass: [0x505a78, 0xc0c8e8], fog: 0x161a2c, sky: 0xdfe8ff, moon: 0xf0f4ff }, // 은빛 벌판
+    { ground: [0x262c48, 0x2a2850, 0x505a88], grass: [0x2a3060, 0x7080d0], fog: 0x080a1c, sky: 0x9fb0ff, moon: 0xc0c8ff }, // 그림자 골짜기
+    { ground: [0x2a4654, 0x2a4060, 0x5a8898], grass: [0x2a5a68, 0x80d8e8], fog: 0x0a1c24, sky: 0x9fe8ff, moon: 0xc8f4ff }, // 잠든 봉인터
+    { ground: [0x3a2c5c, 0x442a60, 0x7a68a0], grass: [0x4a3078, 0xb890f0], fog: 0x140c28, sky: 0xe0c8ff, moon: 0xf0e0ff }, // 달의 심장
+  ]],
+  boss: { spawnDist: 560, blast: 520, bolts: 8 }, // 대형 요괴: 나오는 거리 · 격파 폭발 크기·번개 수
   fog: { color: 0x10153a, near: 950, far: 1900 }, // 멀리는 안개에 잠긴다 (그려 둔 땅 3×3장의 끝이 보이지 않게)
   region: { margin: 760, shift: 150 }, // 끝없는 공간: 물리·길 찾기 판을 한 장 둘레로 이만큼 더 만들고, 주인공이 한 장 밖으로 이만큼 나가면 판을 옮긴다
   farDist: 1000,          // 주인공에게서 이보다 멀어진 요괴는 둘레에 다시 나타난다

@@ -47,6 +47,8 @@ export class Game {
     this.sky = opts.sky ?? skyRule(0); // 이번 주 천기 (켰을 때만. 없으면 모두 1)
     this.challenge = opts.challenge ?? null; // 오늘의 도전 { day, comp, spells, seed }
     this.rule = { effect: this.sky.effect, playerHp: this.sky.playerHp }; // 법술 책이 읽는 값
+    this.regionIndex = BALANCE.regions[opts.region] ? opts.region : 0; // 지역 (요괴 숲 · 천계 폐허 · 봉인의 달)
+    this.region = BALANCE.regions[this.regionIndex];
     this.enterPlace(opts.place ?? 0);
     this.fx = new Fx(this);
     this.impact = new Impacts(this); // 쏠 때·맞힐 때 번쩍이는 빛
@@ -75,7 +77,7 @@ export class Game {
     this.realm = new Realm(this); // 경지 돌파
     this.chests = new Chests(this); // 보물상자
     this.revive = new Revive(this); // 쓰러지면 한 판에 한 번 다시 일어선다
-    if (this.placeIndex) this.powerUp(this.placeIndex); // 점검용: 뒤 장소에서 시작
+    if (this.placeIndex || this.regionIndex) this.powerUp(this.placeIndex); // 점검용: 뒤 장소에서 시작
     this.waveIndex = -1;
     this.waveLabel = '';
     this.acc = 0;
@@ -156,7 +158,7 @@ export class Game {
 
   pickKey(w) {
     let r = this.rng.next();
-    for (const [k, v] of Object.entries(w.mix)) { if (r < v) return k === 'chaser' ? this.enemies.chaserKey() : k; r -= v; }
+    for (const [k, v] of Object.entries(w.mix)) { if (r < v) return k === 'chaser' ? this.enemies.chaserKey() : this.region.swap[k] ?? k; r -= v; } // 지역마다 요괴 조합이 다르다
     return this.enemies.chaserKey();
   }
 

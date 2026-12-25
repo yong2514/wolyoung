@@ -1,5 +1,6 @@
 import { BALANCE } from '../src/config/balance.js';
 import { C3D } from './config.js';
+import { rain, spiral } from './bossPatterns.js';
 
 const WARN = 0xff9a2e;   // 예고 (주황)
 const DANGER = 0xff5a3c; // 공격 (붉은)
@@ -147,14 +148,19 @@ export class Bosses {
     const gap = c.patternGapMs[ph] / this.rageMult();
     if (ai.st === 'chase') {
       if (now >= ai.next) {
-        const pick = C3D.boss.patterns[Math.floor(g.rng.next() * C3D.boss.patterns.length)];
+        const pick = g.region.patterns[Math.floor(g.rng.next() * g.region.patterns.length)]; // 지역마다 패턴 하나가 다르다
         if (pick === 'charge') this.dash(e, c.charge, s, now, dx, dz, d);
         else if (pick === 'volley') {
           Object.assign(ai, { st: 'volley', t: now + c.volley.chargeMs, waves: c.volley.waves[ph] });
           e.hold = true;
           g.enemies.warnTake(e, 'ring', WARN);
           e.warn.material.opacity = 0.9;
-        } else { this.slam(c.slam, ph, now); ai.next = now + gap; }
+        } else if (pick === 'spiral') {
+          Object.assign(ai, { st: 'spiral', t: now + c.spiral.chargeMs, shots: c.spiral.shots[ph], ang: g.rng.next() * TAU });
+          g.enemies.warnTake(e, 'ring', WARN);
+          e.warn.material.opacity = 0.9;
+        } else if (pick === 'rain') { rain(this, e, c.rain, ph, now); ai.next = now + gap; }
+        else { this.slam(c.slam, ph, now); ai.next = now + gap; }
       }
     } else if (ai.st === 'volley') {
       const k = Math.min(1, 1 - (ai.t - now) / c.volley.chargeMs);
@@ -164,6 +170,8 @@ export class Bosses {
         if (--ai.waves > 0) ai.t = now + c.volley.waveGapMs;
         else { ai.st = 'chase'; ai.next = now + gap; e.hold = false; g.enemies.warnFree(e); }
       }
+    } else if (ai.st === 'spiral') {
+      if (spiral(this, e, c.spiral, ph, now)) { ai.st = 'chase'; ai.next = now + gap; g.enemies.warnFree(e); }
     } else if (this.dash(e, c.charge, s, now, dx, dz, d)) { ai.st = 'chase'; ai.next = now + gap; }
     if (this.phase2 && now >= ai.summonAt) { this.summon(e, c.summonCount, now); ai.summonAt = now + c.summonEveryMs; }
   }
@@ -185,15 +193,19 @@ export class Bosses {
     for (let i = 0; i < sl.count[ph]; i++) {
       const a = g.rng.next() * TAU;
       const d = i === 0 ? 0 : g.rng.range(sl.radius, sl.spread);
-      const z = this.zoneFree.pop() ?? { fill: g.marks.plane('white', WARN, 0.15), ring: g.marks.plane('white', WARN, 0.8, true) };
-      Object.assign(z, { x: p.x + Math.cos(a) * d, z: p.z + Math.sin(a) * d, r: sl.radius, warn: sl.warnMs, at: now + sl.warnMs,
-        damage: sl.damage * this.rageMult() * g.enemies.dmgMult * BALANCE.enemies.damageMult });
-      g.world.clamp(z, 20);
-      z.fill.visible = z.ring.visible = true;
-      g.marks.sit(z.fill, z.x, z.z, z.r);
-      g.marks.sit(z.ring, z.x, z.z, z.r);
-      this.zones.push(z);
+      this.putZone(p.x + Math.cos(a) * d, p.z + Math.sin(a) * d, sl, sl.warnMs, now);
     }
+  }
+
+  /** 예고 원 하나: warnMs 뒤 폭발 (c: radius·damage) */
+  putZone(x, zz, c, warnMs, now) {
+    const g = this.game;
+    const z = this.zoneFree.pop() ?? { fill: g.marks.plane('white', WARN, 0.15), ring: g.marks.plane('white', WARN, 0.8, true) };
+    Object.assign(z, { x, z: zz, r: c.radius, warn: warnMs, at: now + warnMs, damage: c.damage * this.rageMult() * g.enemies.dmgMult * BALANCE.enemies.damageMult });
+    z.fill.visible = z.ring.visible = true;
+    g.marks.sit(z.fill, z.x, z.z, z.r);
+    g.marks.sit(z.ring, z.x, z.z, z.r);
+    this.zones.push(z);
   }
 
   stepZones(now) {

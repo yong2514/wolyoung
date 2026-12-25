@@ -2,16 +2,16 @@ import { BALANCE } from '../src/config/balance.js';
 import { COMPANIONS } from '../src/data/companions.js';
 import { STORY } from '../src/data/story.js';
 import { ACHIEVEMENTS } from '../src/data/achievements.js';
-import { MEMORIES } from '../src/data/memories.js';
+import { MEMORIES, REGION_STORY } from '../src/data/memories.js';
 import { addBondXp, bondLevel, bondToNext, bondReward } from '../src/systems/bonds.js';
 import { loadSave, writeSave } from './save.js';
 
 // 인연 · 업적 (규칙·보상·이야기는 2D와 같다: systems/bonds.js · data/achievements.js · data/story).
 //  인연: 함께한 판·부활·봉인으로 경험치 → 단계가 오르면 이야기. 3단계 지원 법술 강화 · 5단계 부활 체력 70% · 7단계 전용 법술 카드
 //  기억 조각: 봉인할 때마다 하나 (= 봉인 횟수, 30개까지). 2D와 같은 글.
-//  업적: 3D에 없는 것(무한 모드·심마·지역)은 뺀다. 이루는 순간 선옥을 저절로 받는다.
+//  업적: 3D에 없는 것(무한 모드·심마)은 뺀다. 이루는 순간 선옥을 저절로 받는다.
 const $ = (id) => document.getElementById(id);
-const SKIP = ['endless3', 'sima1', 'sima5', 'regions'];
+const SKIP = ['endless3', 'sima1', 'sima5'];
 export const ACH = ACHIEVEMENTS.filter((a) => !SKIP.includes(a.key));
 
 /** 판이 끝났을 때 → { lines: 결과 화면 줄들, talks: 이어서 볼 이야기들 } */
@@ -23,6 +23,11 @@ export function noteProgress(g, win, metBefore, clearsBefore) {
   for (let n = clearsBefore + 1; n <= Math.min(s.clears, MEMORIES.length); n++) {
     talks.push({ title: `기억 조각 ${n}`, lines: [{ who: '되찾은 기억', text: MEMORIES[n - 1] }] });
     lines.push(`기억 조각을 되찾았다 (${n}/${MEMORIES.length})`);
+    const r = n / BALANCE.shard.perRegion; // 10개마다 새 지역
+    if (REGION_STORY[r] && BALANCE.regions[r]) {
+      talks.push({ title: `새 지역 · ${BALANCE.regions[r].name}`, lines: REGION_STORY[r] });
+      lines.push(`새 지역 「${BALANCE.regions[r].name}」이(가) 열렸다!`);
+    }
   }
   const key = g.companion.key;
   const name = COMPANIONS[key].name;
@@ -103,7 +108,7 @@ export function openMem() {
   const n = memCount();
   const per = BALANCE.shard.perRegion;
   const list = $('memList');
-  list.replaceChildren();
+  list.replaceChildren(el('p', 'note', `요황을 봉인할 때마다 하나씩 되찾아요. ${per}개마다 새 지역이 열려요.`));
   MEMORIES.forEach((text, i) => {
     if (i % per === 0) list.append(el('h3', '', `${BALANCE.regions[i / per].name}의 기억 ${Math.min(per, Math.max(0, n - i))} / ${per}`));
     const row = el('div', i < n ? 'row done' : 'row');
