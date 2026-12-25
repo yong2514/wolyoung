@@ -40,6 +40,7 @@ export function drawRoster() {
   }
   const d = COMPANIONS[pick];
   drawRegions(s);
+  drawSima(s);
   $('rosterText').textContent = `함께할 동료: ${d.name} · ${d.skill} — ${d.skillDesc}\n${bondText(s, pick)}`;
 }
 
@@ -66,4 +67,28 @@ function drawRegions(s) {
     row.append(b);
   });
   $('regionText').textContent = regionLine(BALANCE.regions[pick]);
+}
+
+export function chosenSima(save) { return Math.min(save.sima, save.simaMax); }
+
+/** 심마 줄: 한 번 봉인한 뒤부터. − / + 로 단계를 고른다 */
+function drawSima(s) {
+  const S = BALANCE.sima;
+  const row = $('simaRow');
+  row.replaceChildren();
+  row.hidden = $('simaText').hidden = s.simaMax < 1;
+  if (s.simaMax < 1) return;
+  const n = chosenSima(s);
+  const pct = (v) => Math.round(v * n * 100);
+  const btn = (text, to) => {
+    const b = document.createElement('button');
+    b.textContent = text;
+    b.disabled = to < 0 || to > s.simaMax;
+    b.onclick = () => { const now = loadSave(); now.sima = to; writeSave(now); drawRoster(); };
+    return b;
+  };
+  const label = document.createElement('b');
+  label.textContent = n ? `심마 ${n}단계` : '심마 없음';
+  row.append(btn('−', n - 1), label, btn('+', n + 1));
+  $('simaText').textContent = n ? `요괴 체력·공격력 +${pct(S.enemyHp)}% · 점수 +${pct(S.score)}% · 선옥 +${pct(S.seonok)}%` : `스스로 고르는 어려움 (지금 ${s.simaMax}단계까지 열림)`;
 }

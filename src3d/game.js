@@ -49,6 +49,7 @@ export class Game {
     this.rule = { effect: this.sky.effect, playerHp: this.sky.playerHp }; // 법술 책이 읽는 값
     this.regionIndex = BALANCE.regions[opts.region] ? opts.region : 0; // 지역 (요괴 숲 · 천계 폐허 · 봉인의 달)
     this.region = BALANCE.regions[this.regionIndex];
+    this.sima = Math.min(BALANCE.sima.max, opts.sima ?? 0); // 심마 단계: 요괴가 세지고 점수·선옥이 는다
     this.enterPlace(opts.place ?? 0);
     this.fx = new Fx(this);
     this.impact = new Impacts(this); // 쏠 때·맞힐 때 번쩍이는 빛
@@ -77,7 +78,7 @@ export class Game {
     this.realm = new Realm(this); // 경지 돌파
     this.chests = new Chests(this); // 보물상자
     this.revive = new Revive(this); // 쓰러지면 한 판에 한 번 다시 일어선다
-    if (this.placeIndex || this.regionIndex) this.powerUp(this.placeIndex); // 점검용: 뒤 장소에서 시작
+    if (this.placeIndex || this.regionIndex || this.sima) this.powerUp(this.placeIndex); // 점검용: 뒤 장소에서 시작
     this.waveIndex = -1;
     this.waveLabel = '';
     this.acc = 0;
@@ -151,7 +152,7 @@ export class Game {
       if (!w.boss && this.placeTime(now) >= 1000) this.hud.banner(`웨이브 ${idx + 1}`, w.label); // 장소의 첫 웨이브는 장소 알림이 대신
     }
     const w = W.list[this.waveIndex];
-    this.acc += (w.rate * BALANCE.enemies.countMult * this.sky.count * dt) / 1000;
+    this.acc += (w.rate * BALANCE.enemies.countMult * this.sky.count * (1 + BALANCE.sima.enemyCount * this.sima) * dt) / 1000;
     while (this.acc >= 1) { this.acc -= 1; this.enemies.spawnRing(this.pickKey(w), now); }
     while (this.eliteQueue.length && now >= this.eliteQueue[0]) { this.eliteQueue.shift(); this.enemies.spawnRing(this.enemies.chaserKey(), now, true); }
   }
@@ -250,7 +251,7 @@ export class Game {
   }
 
   /** 점수 = 처치 수 + 버틴 초 × 10 + 경지 보너스 + 요황 봉인 보너스 (2D와 같은 값) */
-  get score() { return this.stats.kills + Math.floor(this.clock.now / 1000) * BALANCE.score.perSecond + BALANCE.score.realmBonus[this.realm.index] + (this.result?.win ? BALANCE.score.clearBonus : 0); }
+  get score() { return Math.round((this.stats.kills + Math.floor(this.clock.now / 1000) * BALANCE.score.perSecond + BALANCE.score.realmBonus[this.realm.index] + (this.result?.win ? BALANCE.score.clearBonus : 0)) * (1 + BALANCE.sima.score * this.sima)); }
 
   dispose() {
     this.disposed = true;

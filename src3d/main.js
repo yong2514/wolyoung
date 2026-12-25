@@ -11,7 +11,7 @@ import { loadSave, recordRun, writeSave } from './save.js';
 import { settings } from '../src/systems/settings.js';
 import { sfx } from '../src/systems/audio.js';
 import { runSeonok, nextGoal, openTraining } from './training.js';
-import { drawRoster, chosen, chosenRegion, newlyMet } from './roster.js';
+import { drawRoster, chosen, chosenRegion, chosenSima, newlyMet } from './roster.js';
 import { attend, noteRun, dailyLabel, openDaily, activeSky } from './daily.js';
 import { rankingOn, noteRank, openRank } from './rank.js';
 import { currentDuel, leaveDuel, duelLine, duelIntro, sendDuel } from './duel.js';
@@ -31,7 +31,8 @@ if (debug && /^[a-zA-Z]{1,14}:[1-5](,[a-zA-Z]{1,14}:[1-5]){0,12}$/.test(q.get('l
 }
 if (debug && COMPANION_KEYS.includes(q.get('comp'))) opts.companion = q.get('comp'); // 점검용: 이 동료와
 if (debug && /^[0-3]$/.test(q.get('place') ?? '')) opts.place = Number(q.get('place'));
-if (debug && /^[0-2]$/.test(q.get('region') ?? '')) opts.region = Number(q.get('region')); // 점검용: 이 지역에서 // 점검용: 이 장소에서 시작
+if (debug && /^[0-2]$/.test(q.get('region') ?? '')) opts.region = Number(q.get('region'));
+if (debug && /^([0-9]|10)$/.test(q.get('sima') ?? '')) opts.sima = Number(q.get('sima')); // 점검용: 이 지역에서 // 점검용: 이 장소에서 시작
 const hook = (window.__w3d = { ready: false, errors: [], game: null, fps: 0, C3D });
 addEventListener('error', (e) => hook.errors.push(String(e.message)));
 addEventListener('unhandledrejection', (e) => hook.errors.push(String(e.reason)));
@@ -68,9 +69,10 @@ async function boot() {
     const duel = ch ? null : currentDuel(); // 친구 도전장: 같은 시드·같은 동료로
     const test = opts.auto || opts.god; // 점검용 판: 수련을 쓰지 않고 기록도 적지 않는다
     const region = opts.region ?? (ch ? 0 : duel ? duel.region : chosenRegion(loadSave())); // 지역 (오늘의 도전은 요괴 숲, 도전장은 보낸 사람과 같은 곳)
+    const sima = opts.sima ?? (ch ? 0 : duel ? duel.sima : chosenSima(loadSave())); // 심마 단계
     const comp = opts.companion ?? ch?.comp ?? duel?.comp ?? chosen(loadSave());
     const bond = test ? 1 : ch ? BALANCE.daily.challenge.bond : loadSave().bonds[comp]; // 인연 단계 (오늘의 도전은 모두 같게)
-    game = hook.game = new Game(view, models, input, { ...opts, bond, region, seed: opts.seed ?? ch?.seed ?? duel?.seed ?? newSeed(), save: test || ch ? null : loadSave(), companion: comp, duel,
+    game = hook.game = new Game(view, models, input, { ...opts, bond, region, sima, seed: opts.seed ?? ch?.seed ?? duel?.seed ?? newSeed(), save: test || ch ? null : loadSave(), companion: comp, duel,
       challenge: ch, sky: test || ch || duel ? null : activeSky() }); // 천기는 보통 판에서만
     if (ch) game.hud.banner('오늘의 도전', '누구나 같은 판'); else if (game.sky.name) game.hud.banner(game.sky.name, game.sky.desc);
     const before = loadSave().clears;
@@ -83,14 +85,14 @@ async function boot() {
       const prog = test ? { lines: [], talks: [] } : noteProgress(g, R.win, metBefore, before); // 인연·업적
       daily.push(...prog.lines);
       const have = loadSave();
-      say(`${R.win ? '요황을 봉인했다!' : R.reason}\n\n${g.regionIndex ? `${g.region.name} · ` : ''}${g.place.name} (${g.placeIndex + 1}/4) · ${Math.floor(g.clock.now / 1000)}초\n처치 ${g.stats.kills} · 대형 요괴 ${g.stats.bosses - (R.win ? 0 : g.bosses.current ? 1 : 0)}\n점수 ${g.score}${S.isBest ? ' · 신기록!' : ''}${g.duel ? `\n${duelLine(g)}` : ''}\n\n${records(S)}\n선옥 +${S.gained}${S.lampGain ? ` · 혼등 +${S.lampGain}` : ''}${daily.map((t) => `\n${t}`).join('')}\n가진 선옥 ${have.seonok}\n${nextGoal(have)}${newlyMet(before, S.clears).map((n) => `\n새 동료 ${n}을(를) 만났어요!`).join('')}${ranks(S)}`);
+      say(`${R.win ? '요황을 봉인했다!' : R.reason}\n\n${g.regionIndex ? `${g.region.name} · ` : ''}${g.place.name} (${g.placeIndex + 1}/4)${g.sima ? ` · 심마 ${g.sima}단계` : ''} · ${Math.floor(g.clock.now / 1000)}초\n처치 ${g.stats.kills} · 대형 요괴 ${g.stats.bosses - (R.win ? 0 : g.bosses.current ? 1 : 0)}\n점수 ${g.score}${S.isBest ? ' · 신기록!' : ''}${g.duel ? `\n${duelLine(g)}` : ''}\n\n${records(S)}\n선옥 +${S.gained}${S.lampGain ? ` · 혼등 +${S.lampGain}` : ''}${daily.map((t) => `\n${t}`).join('')}\n가진 선옥 ${have.seonok}\n${nextGoal(have)}${newlyMet(before, S.clears).map((n) => `\n새 동료 ${n}을(를) 만났어요!`).join('')}${ranks(S)}`);
       drawRoster();
       $('trainOpen').hidden = $('dailyOpen').hidden = $('achOpen').hidden = $('memOpen').hidden = false;
       $('achOpen').textContent = achLabel();
       $('memOpen').textContent = memLabel();
       if (prog.talks.length) showTalks(prog.talks);
       $('rankOpen').hidden = !rankingOn();
-      shareRec = test || g.score <= 0 ? null : { score: g.score, realm: g.realm.index, comp: g.companion.key, region: g.regionIndex, seed: g.seed };
+      shareRec = test || g.score <= 0 ? null : { score: g.score, realm: g.realm.index, comp: g.companion.key, region: g.regionIndex, sima: g.sima, seed: g.seed };
       $('duelSend').hidden = !shareRec;
       $('duelLeave').hidden = !currentDuel();
       $('dailyOpen').textContent = dailyLabel();

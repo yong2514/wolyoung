@@ -9,9 +9,9 @@ import { loadSave, writeSave } from './save.js';
 // 인연 · 업적 (규칙·보상·이야기는 2D와 같다: systems/bonds.js · data/achievements.js · data/story).
 //  인연: 함께한 판·부활·봉인으로 경험치 → 단계가 오르면 이야기. 3단계 지원 법술 강화 · 5단계 부활 체력 70% · 7단계 전용 법술 카드
 //  기억 조각: 봉인할 때마다 하나 (= 봉인 횟수, 30개까지). 2D와 같은 글.
-//  업적: 3D에 없는 것(무한 모드·심마)은 뺀다. 이루는 순간 선옥을 저절로 받는다.
+//  업적: 3D에 없는 것(무한 모드)은 뺀다. 이루는 순간 선옥을 저절로 받는다.
 const $ = (id) => document.getElementById(id);
-const SKIP = ['endless3', 'sima1', 'sima5'];
+const SKIP = ['endless3'];
 export const ACH = ACHIEVEMENTS.filter((a) => !SKIP.includes(a.key));
 
 /** 판이 끝났을 때 → { lines: 결과 화면 줄들, talks: 이어서 볼 이야기들 } */
@@ -44,11 +44,17 @@ export function noteProgress(g, win, metBefore, clearsBefore) {
     lines.push(to > from ? `${name} 인연 ${to}단계!` : `${name} 인연 +${xp}${left === null ? '' : ` (${to + 1}단계까지 ${left})`}`);
   }
   for (const k of s.met) if (!metBefore.includes(k)) talks.push({ title: `새 동료 · ${COMPANIONS[k].name}`, lines: STORY[k].meet }); // 새로 만난 동료
+  // 심마: 열린 가장 높은 단계에서 봉인하면 다음 단계가 열린다
+  if (win && g.sima >= s.simaMax && s.simaMax < BALANCE.sima.max) {
+    s.simaMax++;
+    lines.push(`심마 ${s.simaMax}단계 열림`);
+  }
+  if (win && clearsBefore === 0) lines.push('「심마」가 열렸다! 더 어렵게 도전할 수 있어요'); // 첫 봉인 (1단계는 저장을 읽을 때 열린다)
   // 업적
   s.totals.kills += g.stats.kills;
   s.totals.elites += g.stats.elites;
   for (const k of g.stats.fusions) if (!s.fused.includes(k)) s.fused.push(k);
-  const r = { clear: win, revives: g.revive.used + g.revive.lampUsed, realm: g.realm.index, kills: g.stats.kills, chests: g.stats.chests, score: g.score, sima: 0, rule: g.sky.name ? 1 : 0, duelWon: !!g.duel?.beaten };
+  const r = { clear: win, revives: g.revive.used + g.revive.lampUsed, realm: g.realm.index, kills: g.stats.kills, chests: g.stats.chests, score: g.score, sima: g.sima, rule: g.sky.name ? 1 : 0, duelWon: !!g.duel?.beaten };
   const got = ACH.filter((a) => !s.ach.includes(a.key) && a.test(s, r));
   let seonok = 0;
   for (const a of got) { s.ach.push(a.key); seonok += a.seonok; }

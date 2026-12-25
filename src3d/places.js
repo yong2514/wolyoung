@@ -101,7 +101,7 @@ export function powerUp(g, i) {
   g.player.bonusHp = P.playerHp * i;
   g.book.applySupports();
   g.player.heal(P.playerHp);
-  g.enemies.hpMult = (1 + P.enemyHp * i) * g.region.enemyHp; // 장소 × 지역
-  g.enemies.dmgMult = (1 + P.enemyDamage * i) * g.region.enemyDamage;
+  g.enemies.hpMult = (1 + P.enemyHp * i) * g.region.enemyHp * (1 + BALANCE.sima.enemyHp * g.sima); // 장소 × 지역 × 심마
+  g.enemies.dmgMult = (1 + P.enemyDamage * i) * g.region.enemyDamage * (1 + BALANCE.sima.enemyDamage * g.sima);
   g.enemies.orbMult = 1 + P.orbValue * i;
 }

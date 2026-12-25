@@ -27,6 +27,8 @@ export function loadSave() {
     attend: { day: date(o?.attend?.day), n: num(o?.attend?.n) }, // 출석
     bonds: Object.fromEntries(COMPANION_KEYS.map((k) => [k, Math.min(BALANCE.bond.maxLevel, Math.max(1, num(o?.bonds?.[k])))])), // 인연 단계
     bondXp: Object.fromEntries(COMPANION_KEYS.map((k) => [k, num(o?.bondXp?.[k])])),
+    sima: Math.min(BALANCE.sima.max, num(o?.sima)), // 고른 심마 단계
+    simaMax: Math.min(BALANCE.sima.max, Math.max(num(o?.simaMax), num(o?.clears) >= 1 ? 1 : 0)), // 열린 심마 단계 (한 번 봉인하면 1단계)
     region: Math.min(BALANCE.regions.length - 1, num(o?.region)), // 고른 지역 (열리지 않았으면 판을 시작할 때 요괴 숲)
     met: COMPANION_KEYS.filter((k) => num(o?.clears) >= BALANCE.companion.unlockClears[k]), // 만난 동료 (봉인 횟수로 정해진다)
     totals: { kills: num(o?.totals?.kills), elites: num(o?.totals?.elites) }, // 업적용 합계
