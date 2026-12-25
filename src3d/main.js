@@ -15,6 +15,7 @@ import { drawRoster, chosen, chosenRegion, chosenSima, newlyMet } from './roster
 import { attend, noteRun, dailyLabel, openDaily, activeSky } from './daily.js';
 import { rankingOn, noteRank, openRank } from './rank.js';
 import { currentDuel, leaveDuel, duelLine, duelIntro, sendDuel } from './duel.js';
+import { startEndless, endEndless } from './endless.js';
 import { noteProgress, showTalks, achLabel, openAch, memLabel, openMem } from './progress.js';
 import { BALANCE } from '../src/config/balance.js';
 import { COMPANION_KEYS } from '../src/data/companions.js';
@@ -95,17 +96,28 @@ async function boot() {
       shareRec = test || g.score <= 0 ? null : { score: g.score, realm: g.realm.index, comp: g.companion.key, region: g.regionIndex, sima: g.sima, seed: g.seed };
       $('duelSend').hidden = !shareRec;
       $('duelLeave').hidden = !currentDuel();
+      $('endlessGo').hidden = !R.win; // 요황을 봉인했으면 이어서 무한 모드
       $('dailyOpen').textContent = dailyLabel();
       $('start').textContent = '다시 하기';
       $('start').hidden = false;
       $('cover').style.display = 'flex';
       hook.over = { sec: Math.floor(g.clock.now / 1000), kills: g.stats.kills, level: g.leveling.level, place: g.placeIndex, win: R.win, reason: R.reason, score: g.score, revives: g.revive.used + g.revive.lampUsed, save: S };
     };
+    game.onEndless = (g) => { // 무한 모드에서 쓰러짐
+      const r = endEndless(g, !test);
+      say(r.text);
+      drawRoster();
+      $('achOpen').textContent = achLabel();
+      $('endlessGo').hidden = true;
+      $('cover').style.display = 'flex';
+      hook.endless = { sec: r.sec, level: r.level, kills: r.kills };
+    };
     input.reset();
     $('cover').style.display = 'none';
     $('shareNote').textContent = '';
   };
   let shareRec = null; // 방금 끝난 판 (도전장으로 보낼 기록)
+  $('endlessGo').addEventListener('click', () => { if (!game?.result?.win || game.endless) return; $('cover').style.display = 'none'; $('endlessGo').hidden = true; input.reset(); startEndless(game); });
   $('duelSend').addEventListener('click', () => { if (shareRec) sendDuel(shareRec, (t) => { $('shareNote').textContent = t; }); });
   $('duelLeave').addEventListener('click', () => { leaveDuel(); $('duelLeave').hidden = true; $('shareNote').textContent = '다음 판부터 보통 판이에요'; });
   $('duelLeave').hidden = !currentDuel();

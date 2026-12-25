@@ -23,6 +23,7 @@ export function loadSave() {
   const s = { best: num(o?.best), clears: num(o?.clears), runs: num(o?.runs), seonok: num(o?.seonok), upgrades, companion: COMPANION_KEYS.includes(o?.companion) ? o.companion : 'seoha', sound: o?.sound !== false, lamps: 0, records,
     daily: { day: date(o?.daily?.day), progress: [0, 1, 2].map((i) => Math.max(0, Number(o?.daily?.progress?.[i]) || 0)), bonus: o?.daily?.bonus === true,
       played: o?.daily?.played === true, cleared: o?.daily?.cleared === true, best: num(o?.daily?.best) }, // + 오늘의 도전: 했나 · 봉인했나 · 최고 점수
+    endlessBest: Math.min(1e6, num(o?.endlessBest)), // 무한 모드 최고 기록(초)
     skyWeek: num(o?.skyWeek), // 천기를 켠 주 // 오늘의 임무
     attend: { day: date(o?.attend?.day), n: num(o?.attend?.n) }, // 출석
     bonds: Object.fromEntries(COMPANION_KEYS.map((k) => [k, Math.min(BALANCE.bond.maxLevel, Math.max(1, num(o?.bonds?.[k])))])), // 인연 단계

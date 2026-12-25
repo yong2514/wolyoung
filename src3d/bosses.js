@@ -242,6 +242,7 @@ export class Bosses {
     this.current = null;
     this.victory(e.x, e.z, `${e.def.name} 격파!`);
     if (e.key === 'yohwang') { this.done = true; g.finish(true, '요황을 봉인했다'); return; }
+    if (g.endless) { g.cards.dropGroup(now); return; } // 무한 모드: 보상 카드만, 장소는 옮기지 않는다
     g.cards.dropGroup(now); // 이 장소의 싸움 끝 → 보상 카드 → 잠시 뒤 다음 장소로
     this.travelAt = now + BALANCE.arena.travelDelayMs;
   }

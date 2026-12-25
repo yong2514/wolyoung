@@ -24,6 +24,7 @@ import { Chests } from './chests.js';
 import { sfx } from '../src/systems/audio.js';
 import { applyTraining } from './training.js';
 import { checkDuel } from './duel.js';
+import { updateEndless } from './endless.js';
 import { skyRule } from '../src/systems/daily.js';
 
 // 한 판 (3D): 장소 4곳을 차례로 지난다. 장소마다 30초(웨이브 2개) → 그 장소의 대형 요괴 → 쓰러뜨리면 다음 장소. 마지막은 요황.
@@ -100,6 +101,10 @@ export class Game {
 
   /** 판의 끝. 이기면 격파 연출을 보여 준 뒤 결과 화면 */
   finish(win, reason) {
+    if (this.endless) { // 무한 모드의 끝: 버틴 시간만 따로
+      if (!this.endless.over) { this.endless.over = true; this.state = 'over'; this.onEndless?.(this); }
+      return;
+    }
     if (this.result) return;
     this.result = { win, reason };
     const done = () => { if (!this.disposed) { this.state = 'over'; this.onOver?.(this); } };
@@ -142,17 +147,18 @@ export class Game {
     // 장소마다 웨이브 2개(15초씩). 장소 번호가 오를수록 뒤쪽(센) 웨이브. 대형 요괴가 나오면 마지막(보스) 웨이브(요괴 적게)
     const last = W.list.length - 1;
     const local = Math.floor(this.placeTime(now) / (W.waveSec * 1000));
-    const idx = this.bosses.current ? last : Math.min(this.placeIndex * 2 + Math.min(local, 1), last - 1);
+    const idx = this.endless ? last - 1 - (Math.floor(now / (W.waveSec * 1000)) % 2) : this.bosses.current ? last : Math.min(this.placeIndex * 2 + Math.min(local, 1), last - 1);
     if (idx !== this.waveIndex) {
       this.waveIndex = idx;
       const w = W.list[idx];
       this.waveLabel = w.boss ? `${this.place.name} · 대형 요괴` : `${this.place.name} · 웨이브 ${idx + 1}`;
       this.eliteQueue = (w.elites ?? []).flatMap((s) => Array(Math.round(this.sky.elites)).fill(now + s * 500)); // 천기: 정예 수
       for (let k = 0; k < (w.chests ?? 0) + (w.boss ? 0 : this.sky.chests); k++) this.chests.dropNear();
-      if (!w.boss && this.placeTime(now) >= 1000) this.hud.banner(`웨이브 ${idx + 1}`, w.label); // 장소의 첫 웨이브는 장소 알림이 대신
+      if (this.endless) this.waveLabel = `무한 ${this.endless.level}단계`;
+      else if (!w.boss && this.placeTime(now) >= 1000) this.hud.banner(`웨이브 ${idx + 1}`, w.label); // 장소의 첫 웨이브는 장소 알림이 대신
     }
     const w = W.list[this.waveIndex];
-    this.acc += (w.rate * BALANCE.enemies.countMult * this.sky.count * (1 + BALANCE.sima.enemyCount * this.sima) * dt) / 1000;
+    this.acc += (w.rate * BALANCE.enemies.countMult * this.sky.count * (1 + BALANCE.sima.enemyCount * this.sima) * (this.endless?.count ?? 1) * dt) / 1000;
     while (this.acc >= 1) { this.acc -= 1; this.enemies.spawnRing(this.pickKey(w), now); }
     while (this.eliteQueue.length && now >= this.eliteQueue[0]) { this.eliteQueue.shift(); this.enemies.spawnRing(this.enemies.chaserKey(), now, true); }
   }
@@ -170,6 +176,7 @@ export class Game {
     this.waves(dt, now);
     this.enemies.update(dt, now);
     this.bosses.update(dt, now);
+    if (this.endless) updateEndless(this, now);
     if (this.state !== 'play') return; // 다음 장소로 가기 시작함 · 요황에게 짐
     this.bullets.update(dt, now);
     this.book.update(dt, now);
@@ -177,7 +184,7 @@ export class Game {
     this.jars.update(dt, now);
     this.chests.update(now);
     this.realm.check(now);
-    if (this.duel) checkDuel(this); // 친구 도전장: 점수를 넘었나
+    if (this.duel && !this.endless) checkDuel(this); // 친구 도전장: 점수를 넘었나
     this.orbs.update(dt);
     this.cards.update();
     while (this.leveling.pending > 0) { this.leveling.pending--; this.cards.dropGroup(now); sfx.play('levelup'); } // 레벨업 → 카드 3장이 둘레에 떨어진다

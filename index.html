@@ -91,6 +91,7 @@
     #cover #rosterRow button:disabled { opacity: .45; font-size: 12px; }
     #cover #rosterText { font-size: 13px; color: #dfe4f2; }
     #cover #soundBtn { position: absolute; right: 14px; top: calc(env(safe-area-inset-top) + 14px); font-size: 13px; padding: 6px 14px; min-height: 44px; background: #161b40; border-width: 1px; }
+    #cover #endlessGo { font-size: 16px; padding: 10px 26px; min-height: 48px; background: #5a2d4e; border-color: #ffb0c8; } #endlessGo[hidden] { display: none; }
     #menuRow, #shareRow { display: flex; gap: 10px; }
     #cover #shareRow button { font-size: 14px; padding: 8px 18px; min-height: 44px; background: #1d2350; border-width: 1px; }
     #cover #shareNote { font-size: 13px; color: #9fe8c8; max-width: 92%; word-break: break-all; }
@@ -146,7 +147,7 @@
     <div id="revive" hidden><p id="reviveTitle">쓰러졌다…</p><p id="reviveCount"></p><button id="reviveYes">다시 일어서기</button><button id="reviveNo">그만하기</button></div>
   </div>
   <div id="fade"></div>
-  <div id="cover"><h1>월영</h1><p id="coverText">월영을 부르는 중</p><div id="bar"><div id="barFill"></div></div><div id="roster" hidden><div id="rosterRow"></div><p id="rosterText"></p><div id="regionRow" hidden></div><p id="regionText" hidden></p><div id="simaRow" hidden></div><p id="simaText" hidden></p></div><button id="start" hidden>시작</button><div id="menuRow"><button id="trainOpen" hidden>수련</button><button id="dailyOpen" hidden>임무</button><button id="achOpen" hidden>업적</button><button id="memOpen" hidden>기억</button><button id="rankOpen" hidden>순위</button></div><div id="shareRow"><button id="duelSend" hidden>친구에게 도전장</button><button id="duelLeave" hidden>보통 판으로</button></div><p id="shareNote"></p><button id="soundBtn">소리 켬</button></div>
+  <div id="cover"><h1>월영</h1><p id="coverText">월영을 부르는 중</p><div id="bar"><div id="barFill"></div></div><div id="roster" hidden><div id="rosterRow"></div><p id="rosterText"></p><div id="regionRow" hidden></div><p id="regionText" hidden></p><div id="simaRow" hidden></div><p id="simaText" hidden></p></div><button id="start" hidden>시작</button><button id="endlessGo" hidden>무한 모드로 계속</button><div id="menuRow"><button id="trainOpen" hidden>수련</button><button id="dailyOpen" hidden>임무</button><button id="achOpen" hidden>업적</button><button id="memOpen" hidden>기억</button><button id="rankOpen" hidden>순위</button></div><div id="shareRow"><button id="duelSend" hidden>친구에게 도전장</button><button id="duelLeave" hidden>보통 판으로</button></div><p id="shareNote"></p><button id="soundBtn">소리 켬</button></div>
   <div id="train" class="panel" hidden><h2>수련</h2><p id="trainJade"></p><div id="trainList"></div><button id="trainClose">닫기</button></div>
   <div id="rank" class="panel" hidden><h2>이번 주 순위</h2><p id="rankNote"></p><button id="rankSend" hidden>내 기록 올리기</button><div id="rankList"></div><button id="rankClose">닫기</button></div>
   <div id="ach" class="panel" hidden><h2>업적</h2><div id="achList"></div><button id="achClose">닫기</button></div>
