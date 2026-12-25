@@ -85,7 +85,7 @@
     #cover #shareNote { font-size: 13px; color: #9fe8c8; max-width: 92%; word-break: break-all; }
     #cover #shareNote:empty { display: none; }
     #cover #menuRow button { font-size: 16px; padding: 10px 26px; min-height: 44px; background: #1d2350; }
-    #dailyList, #rankList, #achList, #talkList { width: 100%; max-width: 420px; display: flex; flex-direction: column; gap: 10px; }
+    #dailyList, #rankList, #achList, #memList, #talkList { width: 100%; max-width: 420px; display: flex; flex-direction: column; gap: 10px; }
     .panel .mark { font-size: 16px; color: #dfe4f2; min-width: 56px; text-align: right; }
     .panel .row.done { border-color: #9fe8c8; }
     .panel .row.done .mark { color: #9fe8c8; }
@@ -93,12 +93,16 @@
     #rankSend { padding: 0 26px; }
     #rankSend[hidden] { display: none; }
     #cover #menuRow button { padding: 10px 18px; }
+    #memList h3 { margin: 10px 0 2px; font-size: 15px; color: #ffd36a; text-align: left; }
+    #memList .row { justify-content: flex-start; gap: 12px; text-align: left; }
+    #memList .row:not(.done) { opacity: .45; }
+    #memList .mark { min-width: 22px; text-align: center; color: #ffd36a; } #memList .info { font-size: 15px; line-height: 1.5; color: #dfe4f2; }
     #talk h2 { font-size: 19px; letter-spacing: 0; text-align: center; line-height: 1.4; }
     #talkList p { margin: 0; padding: 10px 14px; border-radius: 14px; background: #161b40; font-size: 15px; line-height: 1.55; text-align: left; color: #dfe4f2; }
     #talkList p.me { background: #2a2350; }
     #talkList p b { display: block; font-size: 12px; color: #b9a6e8; }
     #cover #menuRow { flex-wrap: wrap; justify-content: center; }
-    #trainClose, #dailyClose, #rankClose, #achClose, #talkClose { margin-top: 6px; padding: 0 40px; background: #1d2350 !important; }
+    #trainClose, #dailyClose, #rankClose, #achClose, #memClose, #talkClose { margin-top: 6px; padding: 0 40px; background: #1d2350 !important; }
     .panel { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: calc(env(safe-area-inset-top) + 28px) 16px 24px; box-sizing: border-box; background: rgba(8,10,28,.97); overflow-y: auto; touch-action: pan-y; }
     .panel h2 { margin: 0; font-size: 26px; letter-spacing: 4px; color: #fff; }
     #trainJade { margin: 0; font-size: 18px; font-weight: 700; color: #9fe8c8; }
@@ -131,10 +135,11 @@
     <div id="revive" hidden><p id="reviveTitle">쓰러졌다…</p><p id="reviveCount"></p><button id="reviveYes">다시 일어서기</button><button id="reviveNo">그만하기</button></div>
   </div>
   <div id="fade"></div>
-  <div id="cover"><h1>월영</h1><p id="coverText">월영을 부르는 중</p><div id="bar"><div id="barFill"></div></div><div id="roster" hidden><div id="rosterRow"></div><p id="rosterText"></p></div><button id="start" hidden>시작</button><div id="menuRow"><button id="trainOpen" hidden>수련</button><button id="dailyOpen" hidden>임무</button><button id="achOpen" hidden>업적</button><button id="rankOpen" hidden>순위</button></div><div id="shareRow"><button id="duelSend" hidden>친구에게 도전장</button><button id="duelLeave" hidden>보통 판으로</button></div><p id="shareNote"></p><button id="soundBtn">소리 켬</button></div>
+  <div id="cover"><h1>월영</h1><p id="coverText">월영을 부르는 중</p><div id="bar"><div id="barFill"></div></div><div id="roster" hidden><div id="rosterRow"></div><p id="rosterText"></p></div><button id="start" hidden>시작</button><div id="menuRow"><button id="trainOpen" hidden>수련</button><button id="dailyOpen" hidden>임무</button><button id="achOpen" hidden>업적</button><button id="memOpen" hidden>기억</button><button id="rankOpen" hidden>순위</button></div><div id="shareRow"><button id="duelSend" hidden>친구에게 도전장</button><button id="duelLeave" hidden>보통 판으로</button></div><p id="shareNote"></p><button id="soundBtn">소리 켬</button></div>
   <div id="train" class="panel" hidden><h2>수련</h2><p id="trainJade"></p><div id="trainList"></div><button id="trainClose">닫기</button></div>
   <div id="rank" class="panel" hidden><h2>이번 주 순위</h2><p id="rankNote"></p><button id="rankSend" hidden>내 기록 올리기</button><div id="rankList"></div><button id="rankClose">닫기</button></div>
   <div id="ach" class="panel" hidden><h2>업적</h2><div id="achList"></div><button id="achClose">닫기</button></div>
+  <div id="mem" class="panel" hidden><h2>기억 조각</h2><div id="memList"></div><button id="memClose">닫기</button></div>
   <div id="talk" class="panel" hidden><h2 id="talkTitle"></h2><div id="talkList"></div><button id="talkClose">닫기</button></div>
   <div id="daily" class="panel" hidden><h2>오늘의 임무</h2><div id="dailyList"></div><p id="dailyNote"></p><button id="dailyClose">닫기</button></div>
   <script type="module" src="/src3d/main.js"></script>

@@ -2,21 +2,28 @@ import { BALANCE } from '../src/config/balance.js';
 import { COMPANIONS } from '../src/data/companions.js';
 import { STORY } from '../src/data/story.js';
 import { ACHIEVEMENTS } from '../src/data/achievements.js';
+import { MEMORIES } from '../src/data/memories.js';
 import { addBondXp, bondLevel, bondToNext, bondReward } from '../src/systems/bonds.js';
 import { loadSave, writeSave } from './save.js';
 
 // 인연 · 업적 (규칙·보상·이야기는 2D와 같다: systems/bonds.js · data/achievements.js · data/story).
 //  인연: 함께한 판·부활·봉인으로 경험치 → 단계가 오르면 이야기. 3단계 지원 법술 강화 · 5단계 부활 체력 70% · 7단계 전용 법술 카드
+//  기억 조각: 봉인할 때마다 하나 (= 봉인 횟수, 30개까지). 2D와 같은 글.
 //  업적: 3D에 없는 것(무한 모드·심마·지역)은 뺀다. 이루는 순간 선옥을 저절로 받는다.
 const $ = (id) => document.getElementById(id);
 const SKIP = ['endless3', 'sima1', 'sima5', 'regions'];
 export const ACH = ACHIEVEMENTS.filter((a) => !SKIP.includes(a.key));
 
 /** 판이 끝났을 때 → { lines: 결과 화면 줄들, talks: 이어서 볼 이야기들 } */
-export function noteProgress(g, win, metBefore) {
+export function noteProgress(g, win, metBefore, clearsBefore) {
   const s = loadSave();
   const lines = [];
   const talks = [];
+  // 기억 조각 (봉인 횟수가 늘었을 때만)
+  for (let n = clearsBefore + 1; n <= Math.min(s.clears, MEMORIES.length); n++) {
+    talks.push({ title: `기억 조각 ${n}`, lines: [{ who: '되찾은 기억', text: MEMORIES[n - 1] }] });
+    lines.push(`기억 조각을 되찾았다 (${n}/${MEMORIES.length})`);
+  }
   const key = g.companion.key;
   const name = COMPANIONS[key].name;
   // 인연 (만난 동료만. 오늘의 도전·도전장으로 빌린 동료는 만난 뒤부터)
@@ -85,6 +92,27 @@ export function openAch() {
   $('achClose').onclick = () => { $('ach').hidden = true; };
   $('ach').hidden = false;
   $('ach').scrollTop = 0;
+}
+
+/** 「기억 n/30」 */
+const memCount = () => Math.min(loadSave().clears, MEMORIES.length);
+export function memLabel() { return `기억 ${memCount()}/${MEMORIES.length}`; }
+
+/** 기억 조각 화면: 지역마다 10개씩 */
+export function openMem() {
+  const n = memCount();
+  const per = BALANCE.shard.perRegion;
+  const list = $('memList');
+  list.replaceChildren();
+  MEMORIES.forEach((text, i) => {
+    if (i % per === 0) list.append(el('h3', '', `${BALANCE.regions[i / per].name}의 기억 ${Math.min(per, Math.max(0, n - i))} / ${per}`));
+    const row = el('div', i < n ? 'row done' : 'row');
+    row.append(el('b', 'mark', String(i + 1)), el('span', 'info', i < n ? text : '아직 되찾지 못한 기억'));
+    list.append(row);
+  });
+  $('memClose').onclick = () => { $('mem').hidden = true; };
+  $('mem').hidden = false;
+  $('mem').scrollTop = 0;
 }
 
 /** 시작 화면의 동료 설명 뒤에 붙는 인연 글 */

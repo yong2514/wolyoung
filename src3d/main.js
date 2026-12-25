@@ -15,7 +15,7 @@ import { drawRoster, chosen, newlyMet } from './roster.js';
 import { attend, noteRun, dailyLabel, openDaily, activeSky } from './daily.js';
 import { rankingOn, noteRank, openRank } from './rank.js';
 import { currentDuel, leaveDuel, duelLine, duelIntro, sendDuel } from './duel.js';
-import { noteProgress, showTalks, achLabel, openAch } from './progress.js';
+import { noteProgress, showTalks, achLabel, openAch, memLabel, openMem } from './progress.js';
 import { BALANCE } from '../src/config/balance.js';
 import { COMPANION_KEYS } from '../src/data/companions.js';
 
@@ -78,13 +78,14 @@ async function boot() {
       const S = test ? { ...loadSave(), isBest: false, gained: 0, lampGain: 0, rank: 0, records: [] } : recordRun(g.score, R.win, runSeonok(g, R.win, loadSave().runs === 0), Math.floor(g.clock.now / 1000), g.placeIndex);
       const daily = test ? [] : noteRun(g, R.win); // 임무 (보상은 저절로)
       if (!test) noteRank(g, R.win); // 주간 순위 (켜져 있을 때만)
-      const prog = test ? { lines: [], talks: [] } : noteProgress(g, R.win, metBefore); // 인연·업적
+      const prog = test ? { lines: [], talks: [] } : noteProgress(g, R.win, metBefore, before); // 인연·업적
       daily.push(...prog.lines);
       const have = loadSave();
       say(`${R.win ? '요황을 봉인했다!' : R.reason}\n\n${g.place.name} (${g.placeIndex + 1}/4) · ${Math.floor(g.clock.now / 1000)}초\n처치 ${g.stats.kills} · 대형 요괴 ${g.stats.bosses - (R.win ? 0 : g.bosses.current ? 1 : 0)}\n점수 ${g.score}${S.isBest ? ' · 신기록!' : ''}${g.duel ? `\n${duelLine(g)}` : ''}\n\n${records(S)}\n선옥 +${S.gained}${S.lampGain ? ` · 혼등 +${S.lampGain}` : ''}${daily.map((t) => `\n${t}`).join('')}\n가진 선옥 ${have.seonok}\n${nextGoal(have)}${newlyMet(before, S.clears).map((n) => `\n새 동료 ${n}을(를) 만났어요!`).join('')}${ranks(S)}`);
       drawRoster();
-      $('trainOpen').hidden = $('dailyOpen').hidden = $('achOpen').hidden = false;
+      $('trainOpen').hidden = $('dailyOpen').hidden = $('achOpen').hidden = $('memOpen').hidden = false;
       $('achOpen').textContent = achLabel();
+      $('memOpen').textContent = memLabel();
       if (prog.talks.length) showTalks(prog.talks);
       $('rankOpen').hidden = !rankingOn();
       shareRec = test || g.score <= 0 ? null : { score: g.score, realm: g.realm.index, comp: g.companion.key, seed: g.seed };
@@ -108,7 +109,9 @@ async function boot() {
   const first = loadSave();
   $('achOpen').textContent = achLabel();
   $('achOpen').addEventListener('click', openAch);
-  $('trainOpen').hidden = $('dailyOpen').hidden = $('achOpen').hidden = first.runs === 0; // 첫 판이 끝날 때까지는 메뉴를 보이지 않는다
+  $('memOpen').textContent = memLabel();
+  $('memOpen').addEventListener('click', openMem);
+  $('trainOpen').hidden = $('dailyOpen').hidden = $('achOpen').hidden = $('memOpen').hidden = first.runs === 0; // 첫 판이 끝날 때까지는 메뉴를 보이지 않는다
   $('dailyOpen').textContent = dailyLabel();
   $('dailyOpen').addEventListener('click', () => openDaily(() => {}, (ch) => { challenge = ch; start(); }));
   $('rankOpen').hidden = first.runs === 0 || !rankingOn(); // 서버 주소가 없으면 순위는 나오지 않는다
