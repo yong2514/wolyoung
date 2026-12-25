@@ -49,5 +49,11 @@ export const C3D = {
   particles: 480,
   impact: { cap: 48 },    // 터지는 빛(쏠 때·맞힐 때) 수
   numbers: 28,
-  drag: { unitsPerPx: 1.03 }, // 손가락 1픽셀 = 땅 위 이만큼 (balance.drag.ratio를 더 곱한다)
+  // 손가락 1픽셀 = 땅 위 이만큼 (balance.drag.ratio를 더 곱한다. 사용자 요청 '속도가 빠르다'로 1.03→0.82)
+  // smooth: 남은 거리 가운데 한 걸음에 가는 비율 (작을수록 부드럽게 따라옴) · maxStep: 한 걸음에 가는 가장 먼 거리
+  drag: { unitsPerPx: 0.82, smooth: 0.3, maxStep: 24 },
+  // 쓸어버리는 무기 (사용자 요청): 요괴가 many마리 이상이면 카드가 cardChanceMany 확률로 · 정예·대형 요괴가 잃는 체력 비율 · 날아가는 힘
+  // wave 월광파: 이만큼 잡으면 참 · 퍼지는 범위·시간 | storm 천뢰만상: 범위 · 낙뢰 그림 수 | rain 유성우: 시간 · 간격 · 떨어지는 거리 · 터지는 범위
+  crowd: { many: 40, cardChance: 0.1, cardChanceMany: 0.6, eliteRatio: 0.5, bossRatio: 0.05, tossK: 1.6,
+    wave: { kills: 80, radius: 520, ms: 420 }, storm: { radius: 620, bolts: 14 }, rain: { ms: 6000, everyMs: 130, range: 440, blast: 85 } },
 };

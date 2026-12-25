@@ -62,6 +62,7 @@ export class FieldCards {
     const g = this.game;
     const rng = g.cardRng; // 카드 전용 난수 (같은 시드 = 같은 카드·같은 자리)
     const cards = rollCards(g.book, rng, 3, { companion: g.companion.card });
+    g.crowd.offer(cards, rng); // 요괴가 몰려 있으면 쓸어버리는 무기 카드
     const p = g.player;
     const grp = ++this.group;
     const base = rng.next() * Math.PI * 2;
@@ -143,6 +144,8 @@ export class FieldCards {
     const sec = `(${Math.round(book.effectMs() / 1000)}초)`;
     g.stats.cardPicks[c.key] = (g.stats.cardPicks[c.key] ?? 0) + 1;
     sfx.play(c.key === 'veil' ? 'veil' : 'pick');
+    const crowd = g.crowd.useCard(c.key, now); // 천뢰만상 · 유성우
+    if (crowd) return crowd;
     if (c.key === 'companion') { // 동료 카드: 동료가 함께 싸움
       g.companion.summon(now);
       return `${c.name}! ${BALANCE.companion.summon.durationMs / 1000}초 함께`;

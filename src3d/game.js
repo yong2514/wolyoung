@@ -26,6 +26,7 @@ import { applyTraining } from './training.js';
 import { checkDuel } from './duel.js';
 import { updateEndless } from './endless.js';
 import { skyRule } from '../src/systems/daily.js';
+import { Crowd } from './crowd.js';
 
 // 한 판 (3D): 장소 4곳을 차례로 지난다. 장소마다 30초(웨이브 2개) → 그 장소의 대형 요괴 → 쓰러뜨리면 다음 장소. 마지막은 요황.
 // 게임은 2D와 같이 1/60초 걸음·게임 시계·시드 난수로 진행하고, 법술·카드 규칙(spellbookCore·cards)도 2D와 같은 것을 쓴다.
@@ -74,6 +75,8 @@ export class Game {
     this.player.hp = this.player.maxHp;
     this.companion = new Companion(this, opts.companion ?? 'seoha', opts.bond ?? 1); // 동료 (카드를 주우면 15초 함께)
     this.cards = new FieldCards(this);
+    this.crowd = new Crowd(this); // 쓸어버리는 무기 (월광파 · 천뢰만상 · 유성우)
+    if ((opts.bond ?? 1) >= BALANCE.bond.auraAt) this.player.aura.material.color.set(this.companion.card.color); // 인연 10단계: 기운이 동료의 색으로
     this.bosses = new Bosses(this);
     this.jars = new Jars(this); // 폭발 항아리
     this.realm = new Realm(this); // 경지 돌파
@@ -182,6 +185,7 @@ export class Game {
     this.book.update(dt, now);
     this.companion.update(dt, now);
     this.jars.update(dt, now);
+    this.crowd.update(dt, now);
     this.chests.update(now);
     this.realm.check(now);
     if (this.duel && !this.endless) checkDuel(this); // 친구 도전장: 점수를 넘었나
@@ -266,6 +270,7 @@ export class Game {
     this.hud.fade(false);
     this.hud.boss(null);
     this.hud.skill(false);
+    this.crowd.dispose();
     this.hud.aim(false);
     this.revive.show(false);
     this.physics.dispose();

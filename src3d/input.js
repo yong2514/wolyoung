@@ -14,7 +14,7 @@ export class Input {
       this.pending.z += (e.clientY - this.ly) * k();
       this.lx = e.clientX; this.ly = e.clientY;
     });
-    const up = (e) => { if (e.pointerId === this.id) this.reset(); };
+    const up = (e) => { if (e.pointerId === this.id) this.id = null; }; // 손을 떼면 남은 거리만큼 부드럽게 멈춘다
     addEventListener('pointerup', up);
     addEventListener('pointercancel', up);
   }
@@ -23,7 +23,9 @@ export class Input {
     const p = this.pending;
     const d = Math.hypot(p.x, p.z);
     if (d < 0.01) return { x: 0, z: 0 };
-    const s = Math.min(1, BALANCE.drag.maxStep / d);
+    // 부드럽게 (사용자 요청): 남은 거리의 일부만 가고, 한 걸음에 너무 멀리 가지 않는다. 거의 다 왔으면 한 번에
+    const D = C3D.drag;
+    const s = d < 0.6 ? 1 : Math.min(D.smooth, D.maxStep / d);
     const out = { x: p.x * s, z: p.z * s };
     p.x -= out.x; p.z -= out.z;
     return out;
