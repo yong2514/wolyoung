@@ -72,8 +72,8 @@ export class Mission {
       const row = Math.floor(j / 5);
       const e = g.enemies.spawnAt(elite ? g.enemies.chaserKey() : g.region.swap[k] ?? k, gt.x + ((j % 5) - 2) * 52 + (row % 2) * 26, gt.z + 70 + row * 52, now, elite);
       if (!e) return;
-      e.hp = e.maxHp = e.hp * M.guardHp * (boss ? M.captainHp : 1);
-      e.damage *= M.guardDmg;
+      e.hp = e.maxHp = e.hp * M.guardHp[g.placeIndex] * (boss ? M.captainHp[g.placeIndex] : 1);
+      e.damage *= M.guardDmg[g.placeIndex];
       if (boss) { e.scale *= M.captainScale; e.radius *= M.captainScale; attachKeeper(g, e, keeperKind(g.placeIndex, g.regionIndex)); keeperDef(e, e.keeper); }
       else if (elite) { e.shield = true; e.turn = C3D.guard.turn; } // 방패 문지기: 앞은 막고 등 뒤가 급소
       e.guard = gt;
