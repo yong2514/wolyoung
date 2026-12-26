@@ -42,6 +42,8 @@ export class Mission {
     this.done = !this.gates.length;
     this.doneAt = 0;
     this.length = M.first + (this.gates.length - 1) * M.every;
+    this.from = { t: g.clock.now, kills: g.stats.kills, elites: g.stats.elites, level: g.leveling?.level ?? 1 }; // 이 관문을 시작할 때 (결과 화면용)
+    $('report').hidden = true;
     this.block();
   }
 
@@ -136,6 +138,38 @@ export class Mission {
     g.hud.toast(`관문 ${gt.k + 1} 통과! 다음 관문으로`, '#ffd36a');
     this.gate.posted = false; // 다음 관문의 문지기는 update에서 세운다
     return true;
+  }
+
+  /** 요괴왕을 쓰러뜨린 뒤 (사용자 요청): 이 관문의 결과를 보여 주고, 다음 관문으로 갈지 묻는다. 그동안 게임은 멈춘다 */
+  report() {
+    const g = this.game;
+    if (g.autoRng) { g.travel(); return; } // 자동 플레이(점검용)는 묻지 않고 간다
+    const F = this.from;
+    const sec = Math.floor((g.clock.now - F.t) / 1000);
+    const n = g.placeIndex + 1;
+    const p = g.player;
+    g.state = 'report';
+    g.input.reset();
+    $('reportTitle').textContent = `${n}관문 돌파!`;
+    $('reportSub').textContent = `${g.place.name} · ${g.showdown ? C3D.duel.giants[g.placeIndex]?.name ?? '요괴왕' : '요괴왕'} 격파`;
+    $('reportText').textContent = [
+      `걸린 시간  ${Math.floor(sec / 60)}분 ${sec % 60}초`,
+      `물리친 요괴  ${g.stats.kills - F.kills}마리 (정예 ${g.stats.elites - F.elites})`,
+      `레벨  ${F.level} → ${g.leveling.level} · ${g.realm.name}`,
+      `남은 체력  ${Math.ceil(p.hp)} / ${p.maxHp}`,
+      `지금 점수  ${g.score}`,
+    ].join('\n');
+    $('reportNext').textContent = `${n + 1}관문으로`;
+    const close = (go) => {
+      $('report').hidden = true;
+      if (g.disposed || g.state !== 'report') return;
+      g.state = 'play';
+      if (go) g.travel(); else g.finish(false, `${n}관문까지 돌파하고 멈췄다`);
+    };
+    $('reportNext').onclick = () => close(true);
+    $('reportStop').onclick = () => close(false);
+    $('report').hidden = false;
+    sfx.play('levelup');
   }
 
   update(now) {

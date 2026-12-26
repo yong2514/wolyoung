@@ -45,7 +45,7 @@ export class Game {
     this.cardRng = this.rng.fork('cards'); // 카드 순서 전용 → 같은 시드면 같은 카드
     this.autoRng = opts.auto ? this.rng.fork('auto') : null;
     this.clock = new GameClock();
-    this.state = 'play'; // play · aim(멸요인 구역 고르기, 게임은 멈춤) · revive(부활을 묻는 중, 멈춤) · travel(장소 옮기는 중) · ending(요황 격파 연출) · over
+    this.state = 'play'; // play · aim(멸요인 구역 고르기, 게임은 멈춤) · revive(부활을 묻는 중, 멈춤) · report(관문 결과를 보여 주는 중, 멈춤) · travel(장소 옮기는 중) · ending(요황 격파 연출) · over
     this.stats = { kills: 0, elites: 0, bosses: 0, summons: 0, compCasts: 0, jars: 0, chests: 0, seonok: 0, cardPicks: {}, fusions: [] };
     this.result = null;  // 끝났을 때 { win, reason }
     this.sky = opts.sky ?? skyRule(0); // 이번 주 천기 (켰을 때만. 없으면 모두 1)

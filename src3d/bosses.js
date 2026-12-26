@@ -57,7 +57,7 @@ export class Bosses {
       if (this.king) this.kingAt = now;
     }
     if (this.slowEnd && now >= this.slowEnd) { this.slowEnd = 0; g.clock.scale = 1; }
-    if (this.travelAt && now >= this.travelAt) { this.travelAt = 0; if (!beginShowdown(g)) g.travel(); return; } // 결전이 남았으면 결전장으로
+    if (this.travelAt && now >= this.travelAt) { this.travelAt = 0; if (!beginShowdown(g)) g.mission.report(); return; } // 결전이 남았으면 결전장으로
     this.stepZones(now);
     if (this.king && !this.done) { // 요황: 광폭화 · 120초 제한
       const t = now - this.kingAt;
