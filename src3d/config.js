@@ -99,7 +99,9 @@ export const C3D = {
   // 월광검 (사용자 요청): 가까운 요괴를 저절로 베는 달빛 검. range 닿는 거리 · arcDeg 베는 각 · cooldownMs 간격 · damage 피해(+레벨마다 perLevel) · swingMs 휘두르는 시간 · trailMs 베기 자국이 더 남는 시간
   // 3번째는 회전베기: spinRange 범위 · spinMult 피해 배율 · spinRest 다음 베기까지 간격 배율 | wave 검기: 속도 · 날아가는 시간 · 너비 · 피해 배율 · 수 | 나머지는 모양
   blade: { range: 105, arcDeg: 150, cooldownMs: 650, damage: 11, perLevel: 0.8, swingMs: 190, trailMs: 230, spinRange: 150, spinMult: 1.5, spinRest: 1.3,
-    wave: { speed: 620, lifeMs: 650, width: 90, mult: 1.2, arcDeg: 130, cap: 3 }, color: 0xeaf6ff, glow: 0x9fd0ff, glowSize: 60, length: 58, hold: 40, height: 34 },
+    wave: { speed: 620, lifeMs: 650, width: 90, mult: 1.2, arcDeg: 130, cap: 3 }, color: 0xeaf6ff, glow: 0x9fd0ff, glowSize: 60, length: 58, hold: 40, height: 34,
+    // door 문 부수기 동작 (사용자 요청): ms 한 번 내리치는 시간 · hitAt 그중 문에 닿는 때 · restMs 다음까지 쉼 · mult 피해 배율 · lift 뜨는 높이 · lean 숙이는 정도 · scale 검이 커지는 배율 · rise 검을 드는 높이 · cut 칼자국 · bar 문 체력 막대
+    door: { ms: 620, hitAt: 0.62, restMs: 380, mult: 4, lift: 42, lean: 0.55, scale: 2.4, rise: 80, shake: 13, cutW: 64, cutH: 240, cutMs: 450, barW: 170, barY: 185 } },
   // 쓸어버리는 무기 (사용자 요청): 요괴가 many마리 이상이면 카드가 cardChanceMany 확률로 · 정예·대형 요괴가 잃는 체력 비율 · 날아가는 힘
   // wave 월광파: 이만큼 잡으면 참 · 퍼지는 범위·시간 · 쏠 때 느려지는 정도·시간(게임 시간)·화면 번쩍 | praise: 한 번에 이만큼 잡으면 'N마리 격파!' | storm 천뢰만상: 범위 · 낙뢰 그림 수 | rain 유성우: 시간 · 간격 · 떨어지는 거리 · 터지는 범위
   crowd: { many: 40, cardChance: 0.1, cardChanceMany: 0.6, eliteRatio: 0.5, bossRatio: 0.05, tossK: 1.6,

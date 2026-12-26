@@ -19,6 +19,7 @@ export class Player {
     this.veiled = false;
     this.angle = 0;      // 바라보는 쪽 (0 = 화면 앞쪽)
     this.look = 0; this.lookUntil = 0; // 공격할 때 바라보는 쪽 · 그때까지
+    this.lift = 0; this.lean = 0; // 문을 내리칠 때 뜨는 높이 · 앞뒤로 기우는 정도 (doorSmash.js)
     this.walkT = 0;
     this.stillT = 0;
     this.frames = game.models.player;
@@ -66,8 +67,8 @@ export class Player {
 
   draw(now) {
     this.mesh.geometry = this.frames[this.frame ?? 8];
-    this.mesh.position.set(this.x, this.y, this.z);
-    this.mesh.rotation.y = this.angle;
+    this.mesh.position.set(this.x, this.y + this.lift, this.z);
+    this.mesh.rotation.set(this.lean, this.angle, 0, 'YXZ');
     this.aura.position.set(this.x, this.y + 4, this.z);
     const veil = now < this.veilUntil;
     if (veil !== this.veiled) {

@@ -228,7 +228,7 @@ export class Mission {
     const gt = this.gate;
     if (!gt || gt.state === 'boss') return '';
     if (gt.state === 'open') return '▲ 문이 부서졌다 · 안으로!';
-    if (gt.state === 'door') return `▲ 칼로 문을 부숴라! 문 ${Math.max(0, Math.ceil((gt.hp / gt.maxHp) * 100))}%`;
+    if (gt.state === 'door') return `▲ 문 앞에 서면 월영이 문을 내리친다 · 문 ${Math.max(0, Math.ceil((gt.hp / gt.maxHp) * 100))}%`;
     return gt.awake ? `관문 ${gt.wave + 1}/${gt.waves.length}진 · 문지기 ${gt.total - gt.left}/${gt.total}` : `▲ ${C3D.road.kinds[this.game.placeIndex].name}을 따라 관문으로`;
   }
 
@@ -273,9 +273,10 @@ export class Mission {
     this.seal.visible = gt.state === 'guard';
     this.seal.material.opacity = (gt.awake ? 0.9 : 0.6) + Math.sin(t / 220) * 0.15;
     if (shut) { // 맞으면 문짝이 흔들리고 번쩍인다
-      const k = Math.max(0, 1 - (g.clock.now - gt.hitAt) / 220) * (gt.state === 'door' ? 1 : 0);
+      const door = gt.state === 'door' ? 1 : 0;
+      const k = Math.max(0, 1 - (g.clock.now - gt.hitAt) / 220) * door;
       this.doors.position.x = gt.x + Math.sin(t / 18) * 3 * k;
-      this.doors.rotation.x = -0.05 * k;
+      this.doors.rotation.x = -0.14 * k - (door ? 0.2 * (1 - gt.hp / gt.maxHp) : 0); // 맞을수록 안쪽으로 기운다
       this.doors.material.color.setScalar(1 + 1.6 * k);
     }
     gt.dot.className = gt.state === 'open' || gt.state === 'boss' ? 'open' : '';

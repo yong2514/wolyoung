@@ -1,10 +1,11 @@
 import * as THREE from 'three';
 import { C3D } from './config.js';
 import { sfx } from '../src/systems/audio.js';
+import { DoorSmash } from './doorSmash.js';
 
 // 월광검 (사용자 요청, 3D판에만): 달빛이 깃든 검. 늘 곁에 떠 있다가 요괴가 가까이 오면 저절로 벤다.
 //  · 1·2번째: 앞쪽을 크게 가르는 베기 (좌우 번갈아)
-//  · 관문의 문짝도 이 검으로 부순다 (mission.hitDoor)
+//  · 관문의 문짝도 이 검으로 부순다: 뛰어올라 내리치는 동작 (doorSmash.js)
 //  · 3번째: 한 바퀴 도는 회전베기 + 앞으로 날아가는 달빛 검기 (닿는 요괴를 모두 벤다)
 // 피해는 레벨이 오를수록 커지고, 경지 돌파·동료 궁합의 공격력 배율도 받는다. 난수는 쓰지 않는다.
 const B = C3D.blade;
@@ -49,6 +50,7 @@ export class Blade {
       this.waves.push({ mesh: m, live: false, hit: new Set() });
     }
     this.arcI = 0;
+    this.smash = new DoorSmash(game, this); // 문 부수기 동작
   }
 
   get damage() { return (B.damage + B.perLevel * (this.game.leveling.level - 1)) * this.game.book.damageMult; }
@@ -80,7 +82,6 @@ export class Blade {
       d = Math.atan2(Math.sin(d), Math.cos(d));
       if (Math.abs(d) <= half) g.enemies.hit(e, dmg, now);
     }
-    g.mission.hitDoor(dmg, p, r, now); // 관문의 문짝 (봉인이 풀린 뒤)
     this.arc(spin ? 'spin' : 'slash', p.x, p.y + B.height, p.z, a0, r, B.swingMs + B.trailMs);
     g.marks.flash('fan', p.x, p.z, { r0: r * 0.4, r1: r, life: B.swingMs + 60, color: B.glow, alpha: 0.55, tex: 'glow', dir: a0, angleDeg: spin ? 360 : B.arcDeg });
     if (!spin) return;
@@ -99,10 +100,10 @@ export class Blade {
   update(dt, now) {
     const g = this.game;
     const p = g.player;
-    if (now >= this.nextAt) {
+    this.smash.update(dt, now);
+    if (now >= this.nextAt && !this.smash.busy) {
       const e = g.enemies.nearest(p.x, p.z, B.range + 20);
       if (e) this.slash(Math.atan2(e.z - p.z, e.x - p.x), now);
-      else if (g.mission.door(p, B.range)) this.slash(-Math.PI / 2, now); // 요괴가 없으면 앞의 문을 벤다
       else this.nextAt = now + 80;
     }
     if (this.swing && (this.swing.t += dt / B.swingMs) >= 1) this.swing = null;
@@ -138,9 +139,10 @@ export class Blade {
       m.position.set(p.x + lx * c + lz * n, p.y + B.height + 8 + Math.sin(t / 380) * 3, p.z - lx * n + lz * c);
       m.rotation.set(-Math.PI / 2, 0, p.angle + Math.sin(t / 900) * 0.25, 'YXZ');
     }
+    this.smash.draw(t, now);
     m.visible = p.mesh.visible;
     const pulse = 0.85 + Math.sin(t / 160) * 0.15;
-    this.glow.scale.setScalar((s ? B.glowSize * 1.5 : B.glowSize) * pulse);
+    if (!this.smash.busy) this.glow.scale.setScalar((s ? B.glowSize * 1.5 : B.glowSize) * pulse);
     for (const a of this.arcs) {
       if (a.t >= 1) continue;
       a.t += delta / a.life;
