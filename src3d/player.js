@@ -3,6 +3,7 @@ import { BALANCE } from '../src/config/balance.js';
 import { modelMaterial } from './assets.js';
 import { C3D } from './config.js';
 import { sfx } from '../src/systems/audio.js';
+import { Dash } from './dash.js';
 
 // 월영: 손가락을 따라 움직이고, 걷는 쪽을 바라본다. 걸음 8장 + 숨쉬기 4장을 바꿔 끼운다
 export class Player {
@@ -32,6 +33,7 @@ export class Player {
       new THREE.MeshBasicMaterial({ map: game.fx.glowTex, color: L.aura, transparent: true, opacity: L.auraAlpha, blending: THREE.AdditiveBlending, depthWrite: false }));
     this.aura.renderOrder = 1;
     game.view.scene.add(this.aura);
+    this.dash = new Dash(game, this); // 섬광보 (누르는 기술)
   }
 
   turn(to, k) {
@@ -46,6 +48,7 @@ export class Player {
   update(dt, move, now) {
     const g = this.game;
     const R = C3D.roof;
+    move = this.dash.step(dt, move, now);
     const m = Math.hypot(move.x, move.z);
     if (m > 0.05) {
       this.x += move.x;
@@ -70,6 +73,7 @@ export class Player {
     this.mesh.position.set(this.x, this.y + this.lift, this.z);
     this.mesh.rotation.set(this.lean, this.angle, 0, 'YXZ');
     this.aura.position.set(this.x, this.y + 4, this.z);
+    this.dash.draw(now);
     const veil = now < this.veilUntil;
     if (veil !== this.veiled) {
       const m = this.mesh.material;
@@ -80,7 +84,7 @@ export class Player {
 
   hurt(dmg, now) {
     const g = this.game;
-    if (g.god || now < this.invulnUntil || now < this.veilUntil || this.hp <= 0) return;
+    if (g.god || now < this.invulnUntil || now < this.dash.safeUntil || now < this.veilUntil || this.hp <= 0) return;
     this.hp = Math.max(0, this.hp - dmg);
     this.invulnUntil = now + BALANCE.player.hurtInvulnMs;
     g.hud.number(this.x, this.y + 70, this.z, Math.round(dmg), '#ff6b4a');

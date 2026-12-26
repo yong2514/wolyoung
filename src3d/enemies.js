@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { BALANCE } from '../src/config/balance.js';
-import { poseKeeper } from './keepers.js';
+import { poseKeeper, guardFacing, keeperAI } from './keepers.js';
 import { C3D } from './config.js';
 import { modelMaterial } from './assets.js';
 import { M } from './physics.js';
@@ -126,12 +126,12 @@ export class Enemies {
       // 가까우면 주인공을, 멀면 가는 쪽을 본다
       let want = e.hold && e.ai.dx !== undefined ? Math.atan2(e.ai.dx, e.ai.dz) : d2 < 200 * 200 || vx * vx + vz * vz < 0.01 ? Math.atan2(dx, dz) : Math.atan2(vx, vz);
       want -= e.angle;
-      e.angle += Math.atan2(Math.sin(want), Math.cos(want)) * (e.def.boss ? C3D.boss.turn : 0.2); // 대형 요괴는 굼뜨게 돈다
+      e.angle += Math.atan2(Math.sin(want), Math.cos(want)) * (e.def.boss ? C3D.boss.turn : e.turn ?? 0.2); // 대형 요괴·방패 문지기는 굼뜨게 돈다
       const r = e.radius + p.radius;
       if (now - e.born <= C3D.spawnRiseMs || now < e.stunUntil || e.post) continue;
       if (d2 < r * r) p.hurt(e.damage, now);
       if (e.def.boss) g.bosses.step(e, dt / 1000, now, dx, dz, Math.sqrt(d2) || 1);
-      else AI[e.key]?.(this, e, dt / 1000, now, dx, dz, Math.sqrt(d2) || 1);
+      else (e.keeper ? keeperAI : AI[e.key])?.(this, e, dt / 1000, now, dx, dz, Math.sqrt(d2) || 1); // 수문장은 모양마다 다른 공격
     }
     g.corpses.update(now);
   }
@@ -227,7 +227,7 @@ export class Enemies {
   /** 맞음. (dx, dz): 맞은 방향 */
   damage(e, dmg, dx, dz, now) {
     const g = this.game;
-    const k = e.def.boss ? g.bosses.facing(e, dx, dz) : 1; // 대형 요괴: 등 뒤를 맞히면 크게, 앞은 작게
+    const k = e.def.boss ? g.bosses.facing(e, dx, dz) : e.shield ? guardFacing(e, dx, dz, now) : 1; // 대형 요괴·방패 문지기: 등 뒤를 맞히면 크게, 앞은 작게
     dmg *= k;
     if (g.book.lifesteal) g.player.heal(Math.min(dmg, e.hp) * g.book.lifesteal); // 흡혈공
     e.hp -= dmg;

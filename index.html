@@ -52,7 +52,10 @@
     #moonWave { position: absolute; right: 20px; bottom: 216px; width: 64px; height: 64px; border-radius: 50%; border: 2px solid #8a84a8; background: conic-gradient(#c9a84a var(--p, 0%), #1d2350 0); color: #cfd4ea; font: inherit; font-size: 24px; font-weight: 800; pointer-events: auto; opacity: .75; text-shadow: 0 1px 3px #0b0f26; }
     #moonWave.full { opacity: 1; border-color: #fff3c0; color: #fff; background: radial-gradient(#ffe9a0, #c98a20); box-shadow: 0 0 22px #ffe9a0; animation: wavePulse .7s infinite alternate; }
     @keyframes wavePulse { to { transform: scale(1.12); } }
-    #moonWave[hidden] { display: none; }
+    #moonWave[hidden], #dash[hidden] { display: none; }
+    #dash { position: absolute; left: 20px; bottom: 130px; width: 68px; height: 68px; border-radius: 50%; border: 2px solid #8a84a8; background: conic-gradient(#6fb6ff var(--p, 100%), #1d2350 0); color: #cfd4ea; font: inherit; font-size: 24px; font-weight: 800; pointer-events: auto; opacity: .7; text-shadow: 0 1px 3px #0b0f26; touch-action: none; }
+    #dash.full { opacity: 1; border-color: #dff0ff; color: #fff; box-shadow: 0 0 16px #8fc8ff; }
+    #dash small { position: absolute; left: -12px; right: -12px; top: 100%; margin-top: 3px; font-size: 11px; font-weight: 700; color: #cfe6ff; text-shadow: 0 1px 3px #0b0f26; }
     #moonWave small { position: absolute; left: -12px; right: -12px; top: 100%; margin-top: 3px; font-size: 11px; font-weight: 700; color: #ffe9a0; text-shadow: 0 1px 3px #0b0f26; }
     #skill.wait { opacity: .5; box-shadow: none; font-size: 22px; }
     #skill[hidden], #aim[hidden], #revive[hidden] { display: none; }
@@ -171,6 +174,7 @@
     <div id="toasts"></div>
     <div id="spells"></div>
     <button id="moonWave" hidden>월<small>월광파</small></button>
+    <button id="dash" hidden>섬<small>섬광보</small></button>
     <button id="skill" hidden>멸</button>
     <div id="aim" hidden><p id="aimHint">화면을 끌어 원을 옮기세요</p><p id="aimCount"></p><button id="aimCancel">취소</button><button id="aimFire">발동</button></div>
     <div id="low"></div>

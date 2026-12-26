@@ -3,6 +3,7 @@ import { C3D } from './config.js';
 import { modelMaterial } from './assets.js';
 import { buildingGeo } from './buildings.js';
 import { attachKeeper, keeperKind, KEEPERS } from './keepers.js';
+import { keeperDef, drawShields } from './guards.js';
 import { sfx } from '../src/systems/audio.js';
 
 // 장소의 길과 관문 (사용자 요청). 길(산길·계곡길·골목길·담장 길)을 따라 앞(화면 위쪽)으로 나아가면 요괴들이 길을 막고, 길 끝을 관문(성벽)이 가로막는다.
@@ -73,7 +74,8 @@ export class Mission {
       if (!e) return;
       e.hp = e.maxHp = e.hp * M.guardHp * (boss ? M.captainHp : 1);
       e.damage *= M.guardDmg;
-      if (boss) { e.scale *= M.captainScale; e.radius *= M.captainScale; attachKeeper(g, e, keeperKind(g.placeIndex, g.regionIndex)); }
+      if (boss) { e.scale *= M.captainScale; e.radius *= M.captainScale; attachKeeper(g, e, keeperKind(g.placeIndex, g.regionIndex)); keeperDef(e, e.keeper); }
+      else if (elite) { e.shield = true; e.turn = C3D.guard.turn; } // 방패 문지기: 앞은 막고 등 뒤가 급소
       e.guard = gt;
       if (still) { e.post = e.hold = true; g.nav.goto(e.agent, e.x, e.z); }
       gt.total++;
@@ -263,6 +265,7 @@ export class Mission {
   /** 그리기: 관문 · 문짝 · 화면 위 길 표시. t: 실제 시각 */
   draw(t) {
     const g = this.game;
+    drawShields(g, g.clock.now);
     const on = this.gates.length > 0 && !g.dueling && !g.endless;
     $('route').hidden = !on;
     if (!on) return;

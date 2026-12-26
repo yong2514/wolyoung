@@ -21,7 +21,7 @@ export function aiGoal(e, p, out) {
   return out;
 }
 
-function hold(sys, e, on) {
+export function hold(sys, e, on) {
   e.hold = on;
   if (!on) { sys.warnFree(e); sys.game.nav.goto(e.agent, sys.game.player.x, sys.game.player.z); }
 }

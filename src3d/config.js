@@ -43,13 +43,24 @@ export const C3D = {
     // (사용자 요청 '관문이 너무 쉽게 뚫린다') guardHp·guardDmg: 문지기의 체력·공격력 배율 · captainHp·captainScale: 수문장(정예보다 큰 문지기)의 체력 배율·크기
     // guards[장소] = [처음 지키는 무리, 증원 무리, …]: 한 무리를 다 쓰러뜨리면 문에서 다음 무리가 나온다. 모두 쓰러뜨려야 문이 열린다
     // sweepK: 월광파·천뢰만상·유성우가 문지기에게 주는 피해 = 정예가 받는 비율 × sweepK (수문장은 대형 요괴의 2배만)
-    guardHp: 4, guardDmg: 1.3, captainHp: 4, captainScale: 1.3, sweepK: 0.3, annihilate: 0.25, // annihilate: 멸요인이 문지기에게 주는 피해 (최대 체력의 비율)
+    guardHp: 3, guardDmg: 1.3, captainHp: 4, captainScale: 1.3, sweepK: 0.3, annihilate: 0.25, // annihilate: 멸요인이 문지기에게 주는 피해 (최대 체력의 비율)
     guards: [
       [{ charger: 6, elite: 2 }, { charger: 5, elite: 2, captain: 1 }],
       [{ ranged: 6, splitter: 4, elite: 2 }, { ranged: 5, splitter: 4, elite: 3, captain: 1 }],
       [{ shield: 6, bomber: 4, elite: 3 }, { shield: 5, bomber: 5, elite: 3, captain: 1 }],
       [{ charger: 7, ranged: 6, elite: 4 }, { charger: 6, ranged: 6, elite: 4, captain: 2 }],
     ] },
+  // 섬광보 (사용자 요청 '직접 누르는 기술'): dist 미끄러지는 거리 · ms 걸리는 시간 · safeMs 다치지 않는 시간 · cooldownMs 다시 쓰기까지 · cut 지나가며 베는 너비 · mult 월광검 피해의 배율
+  dash: { dist: 210, ms: 170, safeMs: 420, cooldownMs: 2200, cut: 62, mult: 2.5, color: 0xbfe2ff },
+  // 방패 문지기 (사용자 요청 '단단하게가 아니라 다르게'): front 앞에서 맞을 때·back 등 뒤를 맞을 때 피해 배율 · turn 몸을 돌리는 빠르기 · cap 방패 그림 수
+  guard: { front: 0.25, back: 1.6, turn: 0.05, cap: 24, color: 0x7fb8ff },
+  // 수문장마다 다른 공격. 호랑이·황소: 돌진귀와 같은 값 이름(shock = 멈추며 울리는 범위) · 뱀: 독침 fan발을 spreadDeg로 · 원혼: behind만큼 등 뒤에 나타나 blast 범위로 터짐
+  keeper: {
+    tiger: { triggerRange: 330, windupMs: 520, dashSpeed: 640, dashMs: 520, restMs: 1300 },
+    ox: { triggerRange: 270, windupMs: 900, dashSpeed: 480, dashMs: 720, restMs: 1900, shock: 135 },
+    snake: { everyMs: 2600, range: 460, warnMs: 650, fan: 5, spreadDeg: 60, bulletDamage: 12, bulletSpeed: 230, bulletLifeMs: 2600, bulletRadius: 8 },
+    ghost: { everyMs: 3400, range: 480, warnMs: 850, behind: 75, blast: 100 },
+  },
   // 지붕 (사용자 요청): 건물로 걸어가면 지붕 위로 날아오른다. ease 한 걸음에 오르는 비율 · leap 이만큼 높이가 달라지면 뛰는 소리·빛 · enemyEase 요괴가 따라 오르는 비율(한 화면)
   roof: { ease: 0.14, leap: 30, enemyEase: 0.1, treeTop: 0.8, treeWide: 0.55 }, // treeTop·treeWide: 나무 위에 서는 높이·넓이 (나무 크기에 곱함)
   // 건물 (사용자 요청): old: 장소마다 무협풍 건물의 비율 (나머지는 현대식)

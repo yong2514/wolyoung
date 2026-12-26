@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { Parts } from './buildings.js';
 import { modelMaterial } from './assets.js';
+export { guardFacing, keeperAI } from './guards.js';
 
 // 수문장 (사용자 요청: 관문마다 모양이 다르게 — 열두 띠 짐승·귀신 모양). 상자·공·뿔을 이어 붙여 만든다 (앞 = +Z, 키는 60쯤).
 // 몸은 요괴 목록(enemies)에 있는 정예 요괴이고, 그림만 이것으로 바꿔 그린다 (e.custom, enemies.draw가 pose를 부른다).
