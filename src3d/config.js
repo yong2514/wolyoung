@@ -42,7 +42,8 @@ export const C3D = {
     color: 0xffc070, sealColor: 0xff7050, wallW: 4000, wallH: 150,
     // (사용자 요청 '관문이 너무 쉽게 뚫린다') guardHp·guardDmg: 문지기의 체력·공격력 배율 · captainHp·captainScale: 수문장(정예보다 큰 문지기)의 체력 배율·크기
     // guards[장소] = [처음 지키는 무리, 증원 무리, …]: 한 무리를 다 쓰러뜨리면 문에서 다음 무리가 나온다. 모두 쓰러뜨려야 문이 열린다
-    guardHp: 3, guardDmg: 1.25, captainHp: 4, captainScale: 1.3,
+    // sweepK: 월광파·천뢰만상·유성우가 문지기에게 주는 피해 = 정예가 받는 비율 × sweepK (수문장은 대형 요괴의 2배만)
+    guardHp: 4, guardDmg: 1.3, captainHp: 4, captainScale: 1.3, sweepK: 0.3, annihilate: 0.25, // annihilate: 멸요인이 문지기에게 주는 피해 (최대 체력의 비율)
     guards: [
       [{ charger: 6, elite: 2 }, { charger: 5, elite: 2, captain: 1 }],
       [{ ranged: 6, splitter: 4, elite: 2 }, { ranged: 5, splitter: 4, elite: 3, captain: 1 }],

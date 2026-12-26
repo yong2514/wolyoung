@@ -82,7 +82,8 @@ export class Crowd {
     for (const e of g.enemies.within(x, z, r, this.near).slice()) {
       if (e.dead || (mark && e.waveMark === mark)) continue;
       e.waveMark = mark;
-      const dmg = e.def.boss ? e.maxHp * R.bossRatio : e.elite ? e.maxHp * R.eliteRatio : e.hp + 1;
+      // 문지기·수문장은 쓸어버리는 무기에 한 번에 죽지 않는다 (사용자 요청 '관문을 지키는 요괴가 너무 쉽게 죽는다')
+      const dmg = e.def.boss ? e.maxHp * R.bossRatio : e.guard ? e.maxHp * (e.keeper ? R.bossRatio * 2 : R.eliteRatio * C3D.mission.sweepK) : e.elite ? e.maxHp * R.eliteRatio : e.hp + 1;
       e.tossK = K.tossK; // 멀리 날아간다
       g.enemies.damage(e, dmg, e.x - x, e.z - z, now);
       e.tossK = 1;

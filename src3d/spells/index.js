@@ -35,7 +35,7 @@ export class Annihilate extends AttackSpell {
     const now = g.clock.now;
     const r = this.stat('radius');
     sfx.play('annihilate');
-    for (const e of g.enemies.within(x, z, r, this.near)) g.enemies.hit(e, e.def.boss ? e.maxHp * BALANCE.boss.annihilateRatio : e.hp + 1, now, x, z); // 대형 요괴는 큰 피해만
+    for (const e of g.enemies.within(x, z, r, this.near)) g.enemies.hit(e, e.def.boss || e.keeper ? e.maxHp * BALANCE.boss.annihilateRatio : e.guard ? e.maxHp * C3D.mission.annihilate : e.hp + 1, now, x, z); // 대형 요괴·수문장·문지기는 큰 피해만
     g.marks.flash('ring', x, z, { r0: r * 0.3, r1: r * 1.15, life: 520, color: 0xe6dcff });
     g.marks.flash('ring', x, z, { r0: r, r1: r * 0.2, life: 360, color: 0xffffff, alpha: 0.8 });
     g.marks.flash('disc', x, z, { r0: r * 0.6, r1: r * 1.4, life: 420, color: 0xd9ccff, alpha: 1 });
