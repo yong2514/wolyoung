@@ -60,7 +60,7 @@ export class Physics {
     const [nx, nz] = [Math.ceil((hw * 2) / S), Math.ceil((hh * 2) / S)];
     const tris = new J.TriangleList();
     tris.resize(nx * nz * 2);
-    const set = (tri, k, x, z) => { const v = tri.get_mV(k); v.x = x / M; v.y = t.heightAt(x, z) / M; v.z = z / M; };
+    const set = (tri, k, x, z) => { const v = tri.get_mV(k); v.x = x / M; v.y = t.groundAt(x, z) / M; v.z = z / M; };
     for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
       const [x0, z0, x1, z1] = [-hw + i * S, -hh + j * S, -hw + (i + 1) * S, -hh + (j + 1) * S];
       const a = tris.at((j * nx + i) * 2);

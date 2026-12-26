@@ -84,7 +84,7 @@ export class Marks {
   sit(mesh, x, z, r, yaw = 0) {
     const T = this.game.terrain;
     const d = Math.max(16, r * 0.7);
-    const [a, b, c, e] = [T.heightAt(x + d, z), T.heightAt(x - d, z), T.heightAt(x, z + d), T.heightAt(x, z - d)];
+    const [a, b, c, e] = [T.groundAt(x + d, z), T.groundAt(x - d, z), T.groundAt(x, z + d), T.groundAt(x, z - d)];
     this.n.set((b - a) / (2 * d), 1, (e - c) / (2 * d)).normalize();
     mesh.quaternion.setFromUnitVectors(UP, this.n).multiply(this.q.setFromAxisAngle(UP, yaw));
     mesh.position.set(x, Math.max(T.heightAt(x, z), (a + b + c + e) / 4) + C3D.marks.lift, z);

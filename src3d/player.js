@@ -35,6 +35,7 @@ export class Player {
   /** move: { x, z } 이번 걸음에 움직일 거리 */
   update(dt, move, now) {
     const g = this.game;
+    const R = C3D.roof;
     const m = Math.hypot(move.x, move.z);
     if (m > 0.05) {
       this.x += move.x;
@@ -47,7 +48,10 @@ export class Player {
     } else if ((this.stillT += dt) > 80) this.walkT = 0;
     g.world.block(this, this.radius);
     g.world.clamp(this, this.radius);
-    this.y = g.terrain.heightAt(this.x, this.z);
+    const top = g.terrain.heightAt(this.x, this.z); // 지붕이 있으면 그 위로 날아오른다
+    if (Math.abs(top - this.y) > R.leap && !this.leaping) { this.leaping = true; sfx.play('veil'); g.fx.burst(this.x, this.y + 10, this.z, 12, 0xd9ccff, 260); }
+    this.y += (top - this.y) * R.ease;
+    if (Math.abs(top - this.y) < 2) { this.y = top; this.leaping = false; }
     const A = BALANCE.feel.anim;
     this.frame = this.walkT > 0 ? Math.floor(this.walkT / A.walkMs) % 8 : 8 + (Math.floor(now / A.idleMs) % 4);
   }

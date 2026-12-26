@@ -5,7 +5,7 @@ import { C3D } from './config.js';
 import { buildingGeo, OLD, MODERN } from './buildings.js';
 
 // 장소: 배경 물건(장애물)과 풀. 땅과 같이 가로 px × 세로 pz 간격으로 끝없이 되풀이된다 (사용자 요청: 공간 제한 없음, 벽 없음).
-// 건물(무협풍·현대식, buildings.js)도 장애물로 섞여 놓인다 (사용자 요청).
+// 건물(무협풍·현대식, buildings.js)도 섞여 놓인다 (사용자 요청). 건물은 막지 않는다: 걸어 들어가면 지붕 위로 올라선다 (terrain.roofs).
 // 장애물은 한 장에 A.decor개. 그릴 때는 저마다 주인공에게 가장 가까운 자리(되풀이된 것 중)에 놓는다.
 const MODEL = { decorRock: 'prop_rock', decorStump: 'prop_stump', decorPuddle: 'prop_puddle', decorPillar: 'prop_pillar', decorGrass: 'prop_grass', decorLantern: 'prop_lantern', decorCrystal: 'prop_crystal', decorTree: 'prop_tree' };
 const FLAT = { decorPuddle: 1 };
@@ -43,12 +43,16 @@ export class World {
     for (let i = 0; i < (count ? C3D.buildings.count : 0); i++) { // 건물
       const list = rb.next() < C3D.buildings.old[index] ? OLD : MODERN;
       const b = buildingGeo(list[Math.floor(rb.next() * list.length)]);
-      const o = { kind: 'building', x: 0, z: 0, r: b.r, flat: false, tall: true, hideD: b.h + b.r, hideW: b.r + 40, mx: NaN, mz: NaN };
+      const o = { kind: 'building', x: 0, z: 0, r: b.r, flat: false, roof: true, tall: true, hideD: b.h + b.r, hideW: b.r + 40, mx: NaN, mz: NaN };
       this.spot(o, rb, A);
+      const turn = Math.floor(rb.next() * 4);
+      o.steps = b.roofs.map(([w, d, h]) => (turn % 2 ? [d, w, h] : [w, d, h]));
+      [o.hw, o.hd] = o.steps[0];
+      game.terrain.roofs.push(o);
       o.mesh = new THREE.Mesh(b.geo, mat.clone());
       o.mesh.material.onBeforeCompile = mat.onBeforeCompile; o.mesh.material.customProgramCacheKey = mat.customProgramCacheKey; o.mesh.material.transparent = true;
-      o.mesh.position.y = game.terrain.heightAt(o.x, o.z) - 1;
-      o.mesh.rotation.y = Math.floor(rb.next() * 4) * (Math.PI / 2);
+      o.mesh.position.y = game.terrain.groundAt(o.x, o.z) - 1;
+      o.mesh.rotation.y = turn * (Math.PI / 2);
       o.mesh.castShadow = o.mesh.receiveShadow = true;
       this.group.add(o.mesh);
       this.obstacles.push(o);
@@ -96,7 +100,7 @@ export class World {
       for (let k = 0; k < n; k++, i++) {
         const [x, z] = [cx + rng.range(-46, 46), cz + rng.range(-46, 46)];
         const s = rng.range(0.7, 1.7);
-        m.compose(new THREE.Vector3(x, game.terrain.heightAt(x, z) - 0.5, z), q.setFromAxisAngle(up, rng.next() * 6.28), new THREE.Vector3(s, s * rng.range(0.8, 1.4), s));
+        m.compose(new THREE.Vector3(x, game.terrain.groundAt(x, z) - 0.5, z), q.setFromAxisAngle(up, rng.next() * 6.28), new THREE.Vector3(s, s * rng.range(0.8, 1.4), s));
         im.setMatrixAt(i, m);
         im.setColorAt(i, col.copy(dark).lerp(light, rng.next()));
       }
@@ -112,9 +116,9 @@ export class World {
     for (const g of this.grass) { g.frustumCulled = false; g.receiveShadow = true; this.group.add(g); }
   }
 
-  /** 결전장(ringR)에서만 둥근 고리 안에 가둔다. 보통 장소는 옆으로 끝이 없고, 앞쪽은 아직 못 연 관문(wallZ)이 막는다 */
+  /** 결전장(ringR)에서만 둥근 고리 안에 가둔다. 보통 장소는 옆으로 끝이 없고, 앞쪽은 관문의 장벽(wallZ)이 막는다 */
   clamp(o, r = 0) {
-    if (this.wallZ != null && o.z < this.wallZ + r) o.z = this.wallZ + r;
+    if (this.wallZ != null && o.z < this.wallZ + r && !(this.doorX != null && Math.abs(o.x - this.doorX) < C3D.mission.door - r)) o.z = this.wallZ + r; // 열린 문으로만 지나간다
     const d = Math.hypot(o.x, o.z);
     if (this.ringR && d > this.ringR - r) { o.x *= (this.ringR - r) / d; o.z *= (this.ringR - r) / d; }
   }
@@ -122,7 +126,7 @@ export class World {
   /** 장애물 밖으로 밀어내기 */
   block(o, r) {
     for (const b of this.obstacles) {
-      if (b.flat) continue;
+      if (b.flat || b.roof) continue;
       const [dx, dz] = [this.near(o.x - b.x, this.px), this.near(o.z - b.z, this.pz)];
       const min = r + b.r;
       const d2 = dx * dx + dz * dz;
@@ -137,7 +141,7 @@ export class World {
   images(hw, hh) {
     const out = [];
     const [nx, nz] = [Math.ceil(hw / this.px) + 1, Math.ceil(hh / this.pz) + 1];
-    for (const o of this.obstacles) for (let a = -nx; a <= nx; a++) for (let b = -nz; b <= nz; b++) {
+    for (const o of this.obstacles) if (!o.roof) for (let a = -nx; a <= nx; a++) for (let b = -nz; b <= nz; b++) {
       const [x, z] = [o.x + a * this.px, o.z + b * this.pz];
       if (Math.abs(x) < hw - o.r && Math.abs(z) < hh - o.r) out.push({ x, z, r: o.r, flat: o.flat });
     }
@@ -155,7 +159,7 @@ export class World {
       const [x, z] = [p.x + this.near(o.x - p.x, px), p.z + this.near(o.z - p.z, pz)];
       if (x !== o.mx || z !== o.mz) { o.mx = x; o.mz = z; o.mesh.position.x = x; o.mesh.position.z = z; }
       if (!o.tall) continue;
-      const hide = z > p.z && z - p.z < (o.hideD ?? 190) && Math.abs(x - p.x) < (o.hideW ?? 70);
+      const hide = z > p.z && z - p.z < (o.hideD ?? 190) && Math.abs(x - p.x) < (o.hideW ?? 70) && !(o.roof && Math.abs(x - p.x) < o.hw && z - p.z < o.hd); // 그 지붕 위에 서 있으면 그대로
       const m = o.mesh.material;
       m.opacity += ((hide ? 0.3 : 1) - m.opacity) * 0.2;
     }

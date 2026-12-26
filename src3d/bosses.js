@@ -7,8 +7,9 @@ const WARN = 0xff9a2e;   // 예고 (주황)
 const DANGER = 0xff5a3c; // 공격 (붉은)
 const TAU = Math.PI * 2;
 
-// 대형 요괴 (규칙·수치는 2D와 같다): 장소마다 30초가 지나면 그 장소의 대형 요괴가 나오고, 쓰러뜨리면 다음 장소로.
-//  1~3번째 장소: 요장(돌진 + 부하 부르기), 마지막 장소: 요황(돌진·탄막·내려찍기, 50%에서 2단계, 75초 광폭화, 120초 넘으면 패배).
+// 대형 요괴: 관문 안으로 들어가면 그 관문의 큰 요괴가 나온다 (mission.js). 첫 관문은 요장(돌진 + 부하 부르기), 마지막 관문은 요괴왕 결전(showdown.js).
+//  마지막 장소의 마지막 관문은 요황(돌진·탄막·내려찍기, 50%에서 2단계, 75초 광폭화, 120초 넘으면 패배).
+//  등 뒤를 맞히면 피해가 크다(facing). 몸을 천천히 돌리고, 걸을 때·돌진할 때 몸을 기울인다(pose).
 //  몸은 요괴 목록(enemies)에 들어 있어 법술이 그대로 맞는다. 쫓아오기는 길 찾기가, 돌진은 여기서 직접 옮긴다.
 export class Bosses {
   constructor(game) {
@@ -33,21 +34,22 @@ export class Bosses {
   /** 남은 시간 (봉인석 붕괴까지, ms) */
   kingTimeLeft(now) { return this.cfgKing.defeatSec * 1000 - (now - this.kingAt); }
 
-  spawn(key, now) {
+  /** at: 나올 자리 { x, z } (없으면 주인공 둘레 먼 곳) */
+  spawn(key, now, at = null) {
     const g = this.game;
     const a = g.rng.next() * TAU;
-    const e = g.enemies.spawnAt(key, g.player.x + Math.cos(a) * C3D.boss.spawnDist, g.player.z + Math.sin(a) * C3D.boss.spawnDist, now, false, true);
+    const e = g.enemies.spawnAt(key, at?.x ?? g.player.x + Math.cos(a) * C3D.boss.spawnDist, at?.z ?? g.player.z + Math.sin(a) * C3D.boss.spawnDist, now, false, true);
     e.ai.next = now + 1500; // 처음 패턴까지
     e.ai.summonAt = now + (BALANCE.boss[key].summonEveryMs ?? 1e9);
     g.stats.bosses++;
     g.fx.shake(12);
-    g.hud.banner(`${BALANCE.boss[key].name} 출현!`, key === 'yohwang' ? '봉인석을 지켜라' : `${g.place.name}의 대형 요괴`);
+    g.hud.banner(`${BALANCE.boss[key].name} 출현!`, key === 'yohwang' ? '봉인석을 지켜라' : '관문의 큰 요괴 · 등 뒤가 급소다');
     return e;
   }
 
   update(dt, now) {
     const g = this.game;
-    // 장소 임무(요괴 종류별 처치 수)를 끝내면 그 장소의 요괴왕: 장소 1~3은 결전장으로, 마지막 장소는 요황이 나온다
+    // 마지막 관문 안으로 들어가면 그 장소의 요괴왕: 장소 1~3은 결전장으로, 마지막 장소는 요황이 나온다
     if (!this.current && !this.done && !this.travelAt && g.mission.ready(now)) {
       if (beginShowdown(g)) return;
       this.scatterMinions();
@@ -84,8 +86,26 @@ export class Bosses {
     const ai = e.ai;
     if (ai.st === 'walk') ai.st = 'chase';
     // 멀어지면 빠르게 따라와서 화면 안에 머문다
-    e.boost = (d > B.catchUpRange ? B.catchUpMult : 1) * this.rageMult() * (this.phase2 ? this.cfgKing.phase2SpeedMult : 1);
+    ai.run = (ai.run ?? 1) + ((d > B.catchUpRange ? C3D.boss.catchUp : 1) - (ai.run ?? 1)) * 0.04; // 갑자기 빨라지지 않고 서서히
+    e.boost = ai.run * this.rageMult() * (this.phase2 ? this.cfgKing.phase2SpeedMult : 1);
     if (e.key === 'yojang') this.stepMid(e, s, now, dx, dz, d); else this.stepKing(e, s, now, dx, dz, d);
+  }
+
+  /** 맞은 쪽에 따른 피해 배율: 앞 · 옆 · 등 뒤. (dx, dz): 때린 곳에서 요괴 쪽 (없으면 1) */
+  facing(e, dx, dz) {
+    const d = Math.hypot(dx, dz);
+    if (d < 1) return 1;
+    const dot = -(Math.sin(e.angle) * dx + Math.cos(e.angle) * dz) / d; // 1 = 정면에서 맞음
+    return dot > 0.35 ? C3D.boss.front : dot < -0.35 ? C3D.boss.back : C3D.boss.side;
+  }
+
+  /** 몸짓 (그릴 때): 걸을 때 쿵쿵 흔들리고, 돌진을 준비할 때 웅크렸다가 앞으로 쏠린다. [앞으로 기운 정도, 키 배율, 뜬 높이] */
+  pose(e, t) {
+    const st = e.ai.st;
+    const [lean, tall] = st === 'dash' ? [0.42, 1.06] : st === 'windup' ? [-0.2, 0.86] : st === 'chase' ? [0.07 + 0.05 * Math.sin(t / 230), 1] : [0, 1.04];
+    e.lean = (e.lean ?? 0) + (lean - (e.lean ?? 0)) * 0.14;
+    e.tall = (e.tall ?? 1) + (tall - (e.tall ?? 1)) * 0.14;
+    return [e.lean, e.tall, st === 'chase' ? Math.abs(Math.sin(t / 230)) * 5 * e.scale : 0];
   }
 
   /** 돌진: 예고선 → 돌진. 돌진이 끝나면 true */
@@ -248,6 +268,7 @@ export class Bosses {
     this.victory(e.x, e.z, `${e.def.name} 격파!`);
     if (e.key === 'yohwang') { this.done = true; g.finish(true, '요황을 봉인했다'); return; }
     if (g.endless) { g.cards.dropGroup(now); return; } // 무한 모드: 보상 카드만, 장소는 옮기지 않는다
+    if (g.mission.bossDown(now)) return; // 관문의 큰 요괴: 다음 관문으로
     g.cards.dropGroup(now); // 이 장소의 싸움 끝 → 보상 카드 → 잠시 뒤 다음 장소로
     this.travelAt = now + BALANCE.arena.travelDelayMs;
   }

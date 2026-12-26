@@ -33,19 +33,26 @@ export const C3D = {
       { key: 'giant1', name: '천수귀', model: 'yohwang', scale: 1.45, tint: [0.7, 1.0, 1.8], hp: 5500, speed: 54, damage: 24, radius: 68, orb: 30, patterns: ['volley', 'slam', 'charge'], patternGapMs: [1700, 1100] },
       { key: 'giant2', name: '철갑귀', model: 'yojang', scale: 2.2, tint: [1.8, 0.7, 0.6], hp: 5500, speed: 54, damage: 22, radius: 72, orb: 30, patterns: ['spiral', 'rain', 'charge'], patternGapMs: [2200, 1500] },
     ] },
-  // 장소의 길 (사용자 요청): 앞으로 나아가며 관문을 돌파한다. first 첫 관문까지 · every 관문 사이 · wake 이만큼 다가가면 문지기 등장 · pad 장벽 앞에서 멈추는 거리
-  // wave2At: 길을 이만큼 가면 그 장소의 두 번째 웨이브 · delayMs: 마지막 관문 뒤 요괴왕까지 · heal: 마지막 관문 회복 · gateHeal: 관문마다 회복 · blast: 돌파 때 쓸어버리는 범위
-  // guards: 장소마다 관문 셋의 문지기 (elite = 정예. 지역의 swap이 적용된다)
-  mission: { first: 520, every: 620, wake: 330, pad: 30, showDist: 900, wave2At: 0.6, delayMs: 1400, heal: 0.6, gateHeal: 0.15, blast: 460, slowScale: 0.3, slowMs: 160, color: 0xffc070, wallW: 2600, wallH: 150,
+  // 장소의 길 (사용자 요청): 앞으로 나아가며 관문을 지난다. 관문마다 문지기 → 문 안으로 → 큰 요괴. first 첫 관문까지 · every 관문 사이 · wake 이만큼 다가가면 문지기가 덤벼듦
+  // pad 장벽 앞에서 멈추는 거리 · door 문 너비의 절반 · inside 문 안으로 이만큼 들어가면 큰 요괴 · keeper 관문의 큰 요괴(마지막 관문은 요괴왕) · keeperDist 그 요괴가 서는 거리
+  // wave2At: 길을 이만큼 가면 두 번째 웨이브 · delayMs: 마지막 관문에 들어선 뒤 요괴왕까지 · gateHeal: 문을 열 때·큰 요괴를 이길 때 회복 · blast: 문이 열릴 때 쓸어버리는 범위
+  // guards: 장소마다 관문 둘의 문지기 (elite = 정예. 지역의 swap이 적용된다)
+  mission: { first: 520, every: 820, wake: 300, pad: 30, door: 84, inside: 50, keeper: 'yojang', keeperDist: 330, wave2At: 0.5, delayMs: 300, gateHeal: 0.15, blast: 460, slowScale: 0.3, slowMs: 160,
+    color: 0xffc070, sealColor: 0xff7050, wallW: 4000, wallH: 150,
     guards: [
-      [{ charger: 3, elite: 1 }, { charger: 4, elite: 2 }, { charger: 6, elite: 3 }],
-      [{ ranged: 4, elite: 2 }, { splitter: 5, elite: 3 }, { ranged: 5, splitter: 4, elite: 4 }],
-      [{ shield: 4, elite: 2 }, { bomber: 5, shield: 3, elite: 3 }, { shield: 5, bomber: 5, elite: 4 }],
-      [{ charger: 6, elite: 3 }, { ranged: 7, elite: 4 }, { charger: 7, ranged: 7, elite: 5 }],
+      [{ charger: 4, elite: 1 }, { charger: 6, elite: 3 }],
+      [{ ranged: 4, splitter: 3, elite: 1 }, { ranged: 5, splitter: 4, elite: 2 }],
+      [{ shield: 4, bomber: 3, elite: 1 }, { shield: 5, bomber: 4, elite: 3 }],
+      [{ charger: 6, ranged: 4, elite: 2 }, { charger: 7, ranged: 6, elite: 4 }],
     ] },
+  // 지붕 (사용자 요청): 건물로 걸어가면 지붕 위로 날아오른다. ease 한 걸음에 오르는 비율 · leap 이만큼 높이가 달라지면 뛰는 소리·빛 · enemyEase 요괴가 따라 오르는 비율(한 화면)
+  roof: { ease: 0.14, leap: 30, enemyEase: 0.1 },
   // 건물 (사용자 요청): 한 장에 count채. old: 장소마다 무협풍 건물의 비율 (나머지는 현대식)
   buildings: { count: 5, old: [0.7, 0.5, 0.3, 0.5] },
-  boss: { spawnDist: 560, blast: 520, bolts: 8 }, // 대형 요괴: 나오는 거리 · 격파 폭발 크기·번개 수
+  // 대형 요괴: 나오는 거리 · 격파 폭발 크기·번개 수
+  // (사용자 요청) front·back: 앞에서 맞히면 피해가 줄고 등 뒤를 맞히면 크게 는다 (side는 그 사이) · turn: 몸을 돌리는 빠르기 (작을수록 굼뜸 → 뒤를 잡을 수 있다)
+  // shedK: 싸우는 동안 흘리는 영기 배율 (카드가 너무 많이 나오지 않게) · catchUp: 멀어졌을 때 따라붙는 속도 배율 (2D의 4배 대신)
+  boss: { spawnDist: 560, blast: 520, bolts: 8, front: 0.55, side: 1, back: 2, turn: 0.035, shedK: 0.3, catchUp: 2.2 },
   fog: { color: 0x10153a, near: 950, far: 1900 }, // 멀리는 안개에 잠긴다 (그려 둔 땅 3×3장의 끝이 보이지 않게)
   region: { margin: 760, shift: 150 }, // 끝없는 공간: 물리·길 찾기 판을 한 장 둘레로 이만큼 더 만들고, 주인공이 한 장 밖으로 이만큼 나가면 판을 옮긴다
   farDist: 1000,          // 주인공에게서 이보다 멀어진 요괴는 둘레에 다시 나타난다

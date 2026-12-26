@@ -27,6 +27,7 @@ export class Terrain {
     };
     const smooth = (t) => { const k = Math.min(1, Math.max(0, t)); return k * k * (3 - 2 * k); };
     this.h = new Float32Array(NX * NZ);
+    this.roofs = []; // 건물 지붕 { x, z, steps: [[가로 절반, 세로 절반, 높이], …] } (world.js가 채운다)
     const col = new Float32Array(NX * NZ * 3);
     const [grass, soil, rock] = T.colors.map((c) => new THREE.Color(c));
     const c = new THREE.Color();
@@ -66,8 +67,19 @@ export class Terrain {
   /** 주인공이 있는 장을 가운데로 (장이 바뀔 때만 옮겨진다. 모양이 되풀이되므로 티가 나지 않는다) */
   update(x, z) { this.mesh.position.set(Math.round(x / this.px) * this.px, 0, Math.round(z / this.pz) * this.pz); }
 
-  /** (x, z)의 땅 높이 */
+  /** (x, z)에서 설 수 있는 높이: 땅 + 건물 지붕 (지붕 위로 올라설 수 있다) */
   heightAt(x, z) {
+    let top = 0;
+    for (const b of this.roofs) {
+      const dx = Math.abs(x - b.x - Math.round((x - b.x) / this.px) * this.px);
+      const dz = Math.abs(z - b.z - Math.round((z - b.z) / this.pz) * this.pz);
+      for (const [hw, hd, h] of b.steps) if (dx <= hw && dz <= hd) top = h;
+    }
+    return this.groundAt(x, z) + top;
+  }
+
+  /** (x, z)의 땅 높이 */
+  groundAt(x, z) {
     const [fx, fz] = [x / this.cx, z / this.cz];
     const [i0, j0] = [Math.floor(fx), Math.floor(fz)];
     const [u, v] = [fx - i0, fz - j0];

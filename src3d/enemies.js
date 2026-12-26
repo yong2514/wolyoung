@@ -105,6 +105,7 @@ export class Enemies {
     for (let i = 0; i < C3D.nav.retarget && list.length; i++) {
       this.cursor = (this.cursor + 1) % list.length;
       const e = list[this.cursor];
+      if (e.post) continue; // 관문을 지키는 문지기는 제자리
       if ((e.x - p.x) ** 2 + (e.z - p.z) ** 2 > C3D.farDist ** 2) { this.relocate(e, now); continue; }
       const to = aiGoal(e, p, this.goal);
       g.nav.goto(e.agent, to.x, to.z);
@@ -124,9 +125,9 @@ export class Enemies {
       // 가까우면 주인공을, 멀면 가는 쪽을 본다
       let want = e.hold && e.ai.dx !== undefined ? Math.atan2(e.ai.dx, e.ai.dz) : d2 < 200 * 200 || vx * vx + vz * vz < 0.01 ? Math.atan2(dx, dz) : Math.atan2(vx, vz);
       want -= e.angle;
-      e.angle += Math.atan2(Math.sin(want), Math.cos(want)) * 0.2;
+      e.angle += Math.atan2(Math.sin(want), Math.cos(want)) * (e.def.boss ? C3D.boss.turn : 0.2); // 대형 요괴는 굼뜨게 돈다
       const r = e.radius + p.radius;
-      if (now - e.born <= C3D.spawnRiseMs || now < e.stunUntil) continue;
+      if (now - e.born <= C3D.spawnRiseMs || now < e.stunUntil || e.post) continue;
       if (d2 < r * r) p.hurt(e.damage, now);
       if (e.def.boss) g.bosses.step(e, dt / 1000, now, dx, dz, Math.sqrt(d2) || 1);
       else AI[e.key]?.(this, e, dt / 1000, now, dx, dz, Math.sqrt(d2) || 1);
@@ -224,17 +225,19 @@ export class Enemies {
   /** 맞음. (dx, dz): 맞은 방향 */
   damage(e, dmg, dx, dz, now) {
     const g = this.game;
+    const k = e.def.boss ? g.bosses.facing(e, dx, dz) : 1; // 대형 요괴: 등 뒤를 맞히면 크게, 앞은 작게
+    dmg *= k;
     if (g.book.lifesteal) g.player.heal(Math.min(dmg, e.hp) * g.book.lifesteal); // 흡혈공
     e.hp -= dmg;
     e.flashUntil = now + 90;
-    g.hud.number(e.x, e.y + e.radius * 2.6, e.z, Math.round(dmg));
+    g.hud.number(e.x, e.y + e.radius * 2.6, e.z, k > 1 ? `급소 ${Math.round(dmg)}` : Math.round(dmg), k > 1 ? '#ffd36a' : k < 1 ? '#9aa0b8' : '#ffffff');
     g.fx.burst(e.x, e.y + e.radius, e.z, 6, 0xe6dcff, 190);
     g.impact.pop(e.x, e.y + e.radius * 1.2, e.z, Math.min(130, 50 + dmg), 0xffffff, 130); // 맞는 순간 번쩍
     if (e.def.boss) { // 대형 요괴: 체력을 잃을 때마다 영기 구슬을 흘린다 → 보스전에도 카드가 나온다
       const step = e.maxHp * BALANCE.boss.shedEveryRatio;
       for (e.shed ??= step; e.maxHp - Math.max(0, e.hp) >= e.shed; e.shed += step) {
         const a = g.rng.next() * Math.PI * 2;
-        g.orbs.drop(e.x + Math.cos(a) * (e.radius + 20), e.z + Math.sin(a) * (e.radius + 20), BALANCE.boss.shedOrb, true);
+        g.orbs.drop(e.x + Math.cos(a) * (e.radius + 20), e.z + Math.sin(a) * (e.radius + 20), Math.max(1, Math.round(BALANCE.boss.shedOrb * C3D.boss.shedK)), true);
       }
     }
     if (e.hp <= 0) this.kill(e, dx, dz, now);
@@ -267,15 +270,18 @@ export class Enemies {
     for (const e of this.list) {
       const frames = this.set(e.key);
       const im = frames[(Math.floor(now / A.anim.demonMs) + e.id) % FRAMES];
-      e.y = g.terrain.heightAt(e.x, e.z);
+      const top = g.terrain.heightAt(e.x, e.z);
+      e.y = e.seen ? e.y + (top - e.y) * C3D.roof.enemyEase : top; // 지붕으로 날아오른다
+      e.seen = true;
       const rise = Math.min(1, (now - e.born) / C3D.spawnRiseMs); // 땅에서 솟아오름
       const w = Math.sin(t * A.enemyBobSpeed + e.id * 1.7) * A.enemyBob;
       const s = e.scale * e.swell * (0.3 + 0.7 * rise);
       const [c, sn] = [Math.cos(e.angle), Math.sin(e.angle)];
+      const [lean, tall, hop] = e.def.boss ? g.bosses.pose(e, t) : [0, 1, 0];
       el[0] = c * s * (1 + w); el[1] = 0; el[2] = -sn * s * (1 + w); el[3] = 0;
-      el[4] = 0; el[5] = s * (1 - w); el[6] = 0; el[7] = 0;
+      el[4] = sn * lean * s; el[5] = s * (1 - w) * tall; el[6] = c * lean * s; el[7] = 0;
       el[8] = sn * s * (1 + w); el[9] = 0; el[10] = c * s * (1 + w); el[11] = 0;
-      el[12] = e.x; el[13] = e.y - (1 - rise) * e.radius * 2; el[14] = e.z; el[15] = 1;
+      el[12] = e.x; el[13] = e.y + hop - (1 - rise) * e.radius * 2; el[14] = e.z; el[15] = 1;
       const i = im.count++;
       im.setMatrixAt(i, this.m4);
       im.setColorAt(i, now < e.flashUntil ? FLASH : now < e.stunUntil ? SEAL : now < e.slowUntil ? ICE : e.elite ? GOLD : e.def.tint ?? WHITE);
