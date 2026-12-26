@@ -36,12 +36,13 @@ export const C3D = {
   // 장소의 길 (사용자 요청): 앞으로 나아가며 관문을 지난다. 관문마다 문지기 → 문 안으로 → 큰 요괴. first 첫 관문까지 · every 관문 사이 · wake 이만큼 다가가면 문지기가 덤벼듦
   // pad 장벽 앞에서 멈추는 거리 · door 문 너비의 절반 · inside 문 안으로 이만큼 들어가면 큰 요괴 · keeper 관문의 큰 요괴(마지막 관문은 요괴왕) · keeperDist 그 요괴가 서는 거리
   // wave2At: 길을 이만큼 가면 두 번째 웨이브 · delayMs: 마지막 관문에 들어선 뒤 요괴왕까지 · gateHeal: 문을 열 때·큰 요괴를 이길 때 회복 · blast: 문이 열릴 때 쓸어버리는 범위
+  // doorHp: 장소마다 문짝의 튼튼함 (월광검으로 부순다. 장소가 뒤로 갈수록 요괴 체력처럼 더 곱해진다)
   // guards: 장소마다 관문의 문지기 (사용자 요청: 관문은 장소마다 하나. elite = 정예. 지역의 swap이 적용된다)
-  mission: { first: 700, every: 820, wake: 300, pad: 30, door: 84, inside: 50, keeper: 'yojang', keeperDist: 330, wave2At: 0.5, delayMs: 300, gateHeal: 0.15, blast: 460, slowScale: 0.3, slowMs: 160,
+  mission: { first: 1500, doorHp: [260, 420, 600, 800], every: 820, wake: 300, pad: 30, door: 84, inside: 50, keeper: 'yojang', keeperDist: 330, wave2At: 0.5, delayMs: 300, gateHeal: 0.15, blast: 460, slowScale: 0.3, slowMs: 160,
     color: 0xffc070, sealColor: 0xff7050, wallW: 4000, wallH: 150,
     // (사용자 요청 '관문이 너무 쉽게 뚫린다') guardHp·guardDmg: 문지기의 체력·공격력 배율 · captainHp·captainScale: 수문장(정예보다 큰 문지기)의 체력 배율·크기
     // guards[장소] = [처음 지키는 무리, 증원 무리, …]: 한 무리를 다 쓰러뜨리면 문에서 다음 무리가 나온다. 모두 쓰러뜨려야 문이 열린다
-    guardHp: 2.2, guardDmg: 1.25, captainHp: 3, captainScale: 1.3,
+    guardHp: 3, guardDmg: 1.25, captainHp: 4, captainScale: 1.3,
     guards: [
       [{ charger: 6, elite: 2 }, { charger: 5, elite: 2, captain: 1 }],
       [{ ranged: 6, splitter: 4, elite: 2 }, { ranged: 5, splitter: 4, elite: 3, captain: 1 }],
@@ -50,8 +51,13 @@ export const C3D = {
     ] },
   // 지붕 (사용자 요청): 건물로 걸어가면 지붕 위로 날아오른다. ease 한 걸음에 오르는 비율 · leap 이만큼 높이가 달라지면 뛰는 소리·빛 · enemyEase 요괴가 따라 오르는 비율(한 화면)
   roof: { ease: 0.14, leap: 30, enemyEase: 0.1, treeTop: 0.8, treeWide: 0.55 }, // treeTop·treeWide: 나무 위에 서는 높이·넓이 (나무 크기에 곱함)
-  // 건물 (사용자 요청): 한 장에 count채. old: 장소마다 무협풍 건물의 비율 (나머지는 현대식)
-  buildings: { count: 5, old: [0.7, 0.5, 0.3, 0.5] },
+  // 건물 (사용자 요청): old: 장소마다 무협풍 건물의 비율 (나머지는 현대식)
+  buildings: { old: [0.7, 0.5, 0.45, 0.6] },
+  // 길 (사용자 요청 '넓은 공간이 아니라 길로'): half 길 너비의 절반 · slope 길 밖 비탈의 너비 · decor 길 위 장애물 수(한 장) · ahead 요괴가 길 앞쪽에서 나올 확률
+  // kinds: 장소마다 길의 종류. edge 양옆에 늘어선 것(trees 나무·cliff 절벽·alley 건물·wall 담장) · bank 양옆 비탈 높이 · inLane 길 위 건물 수
+  road: { half: 160, slope: 120, decor: 8, ahead: 0.8, kinds: [
+    { name: '산길', edge: 'trees', bank: 90, inLane: 1 }, { name: '계곡길', edge: 'cliff', bank: 300, inLane: 0 },
+    { name: '골목길', edge: 'alley', bank: 0, inLane: 2 }, { name: '담장 길', edge: 'wall', bank: 30, inLane: 1 }] },
   // 대형 요괴: 나오는 거리 · 격파 폭발 크기·번개 수
   // (사용자 요청) front·back: 앞에서 맞히면 피해가 줄고 등 뒤를 맞히면 크게 는다 (side는 그 사이) · turn: 몸을 돌리는 빠르기 (작을수록 굼뜸 → 뒤를 잡을 수 있다)
   // shedK: 싸우는 동안 흘리는 영기 배율 (카드가 너무 많이 나오지 않게) · catchUp: 멀어졌을 때 따라붙는 속도 배율 (2D의 4배 대신)

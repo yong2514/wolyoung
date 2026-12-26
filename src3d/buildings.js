@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { C3D } from './config.js';
 
 // 건물 (사용자 요청: 무협풍 건물과 현대식 건물을 섞어서). 그림 파일 없이 상자·뿔·기둥을 이어 붙여 만든다.
 // 색은 꼭짓점 색, 불 켜진 창·등불·간판은 glow = 1 (assets.js modelMaterial이 스스로 빛나게 그린다).
@@ -8,7 +9,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 const WALL = 0xb8433a, ROOF = 0x2c5a60, ROOF2 = 0x3a3f58, GOLD = 0xe0b85a, STONE = 0x8a8494, WOOD = 0x5a3428, WARM = 0xffd890;
 const BODY = 0x4a5886, BODY2 = 0x5a6488, GLASS = 0xaee4ff, NEON = 0xff6ad0, CYAN = 0x6af0ff, RED = 0xff5040;
 
-class Parts {
+export class Parts {
   constructor() { this.list = []; }
 
   /** 조각 하나: geo를 (x, y, z)에 놓고 색을 입힌다 */
@@ -87,18 +88,51 @@ function shop() {
   return { geo: p.done(), r: 88, h: 120, roofs: [[82, 54, 94]] };
 }
 
-/** 관문 (패루): 두 기둥 사이로 지나간다. 장애물이 아니다 */
+/** 관문: 길을 가로막은 성벽 + 가운데 문루. 문 자리(가운데)는 비어 있고 문짝(doors)이 따로 막는다 */
 function gate() {
+  const W = C3D.road.half + 160; // 길보다 넓게 (비탈 속으로 박힌다)
+  const D = C3D.mission.door;
   const p = new Parts();
-  for (const x of [-96, 96]) p.box(26, 16, 26, x, -6, 0, STONE).box(16, 150, 16, x, 8, 0, WALL);
-  p.box(230, 14, 14, 0, 128, 0, WOOD).box(120, 26, 6, 0, 142, 0, GOLD, 0.7).roof(280, 60, 30, 0, 172, 0, ROOF).roof(150, 44, 24, 0, 200, 0, ROOF2);
-  for (const x of [-70, 70]) p.add(new THREE.SphereGeometry(9, 8, 6), x, 112, 0, RED, 1);
-  return { geo: p.done(), r: 0, h: 230 };
+  for (const s of [-1, 1]) {
+    p.box(W - D, 132, 44, s * (D + (W - D) / 2), -8, 0, 0x6a6478).box(W - D, 8, 52, s * (D + (W - D) / 2), 124, 0, 0x8a8494);
+    for (let x = D + 20; x < W; x += 46) p.box(22, 18, 52, s * x, 132, 0, 0x7a7488); // 성가퀴
+    p.box(22, 150, 50, s * (D + 11), -8, 0, WALL).add(new THREE.SphereGeometry(10, 8, 6), s * (D + 34), 96, 30, RED, 1);
+  }
+  p.box(D * 2 + 44, 16, 50, 0, 132, 0, WOOD).box(D * 2 + 20, 46, 40, 0, 148, 0, WALL).box(D * 1.2, 22, 4, 0, 160, 22, GOLD, 0.7);
+  p.roof(D * 2 + 110, 96, 34, 0, 194, 0, ROOF).roof(D * 1.5, 60, 26, 0, 226, 0, ROOF2);
+  return { geo: p.done(), r: 0, h: 260 };
+}
+
+/** 문짝 두 장 (칼로 부순다) */
+function doors() {
+  const D = C3D.mission.door;
+  const p = new Parts();
+  for (const s of [-1, 1]) {
+    p.box(D - 2, 132, 12, s * D / 2, -4, 0, 0x6a3a22);
+    for (const y of [20, 62, 104]) p.box(D - 2, 7, 15, s * D / 2, y, 0, 0x2e2a30);
+    for (const y of [40, 84]) for (const x of [0.25, 0.6]) p.add(new THREE.SphereGeometry(4, 6, 5), s * D * x, y, 8, GOLD, 0.4);
+    p.add(new THREE.TorusGeometry(9, 2, 6, 12), s * 12, 62, 9, GOLD, 0.4);
+  }
+  return { geo: p.done(), r: 0, h: 132 };
+}
+
+/** 절벽 바위 (계곡길 가장자리) */
+function crag() {
+  const p = new Parts();
+  p.add(new THREE.DodecahedronGeometry(60, 0).scale(1, 1.5, 1), 0, 60, 0, 0x6a7088).add(new THREE.DodecahedronGeometry(40, 0).scale(1, 1.2, 1), 46, 30, 20, 0x586078).add(new THREE.DodecahedronGeometry(34, 0), -44, 24, -24, 0x7a8098);
+  return { geo: p.done(), r: 70, h: 150 };
+}
+
+/** 담장 한 칸 (담장 길 가장자리) */
+function fence() {
+  const p = new Parts().box(150, 70, 22, 0, -6, 0, 0xc8beb0).box(150, 6, 30, 0, 64, 0, WOOD).roof(160, 40, 16, 0, 72, 0, ROOF2).box(20, 96, 28, 75, -6, 0, WALL);
+  p.add(new THREE.SphereGeometry(8, 8, 6), 75, 104, 0, WARM, 1);
+  return { geo: p.done(), r: 80, h: 110 };
 }
 
 const MAKE = {
   pagoda: () => pagoda(3), pagodaTall: () => pagoda(5), hall,
-  tower: () => tower(9, 104, GLASS), towerTall: () => tower(14, 118, CYAN), shop, gate,
+  tower: () => tower(9, 104, GLASS), towerTall: () => tower(14, 118, CYAN), shop, gate, doors, crag, fence,
 };
 export const OLD = ['pagoda', 'pagodaTall', 'hall', 'hall']; // 무협풍
 export const MODERN = ['tower', 'towerTall', 'shop'];        // 현대식

@@ -30,7 +30,7 @@ import { Crowd } from './crowd.js';
 import { Mission } from './mission.js';
 import { Blade } from './blade.js';
 
-// 한 판 (3D): 장소 4곳을 차례로 지난다. 장소마다 앞으로 나아가 관문 하나(문지기 → 문 안의 요괴왕 결전, mission.js·showdown.js)를 지난다 → 다음 장소. 마지막은 요황.
+// 한 판 (3D): 장소 4곳을 차례로 지난다. 장소마다 길을 따라 앞으로 나아가 관문 하나(문지기 → 칼로 문 부수기 → 문 안의 요괴왕 결전, mission.js·showdown.js)를 지난다 → 다음 장소. 마지막은 요황.
 // 게임은 2D와 같이 1/60초 걸음·게임 시계·시드 난수로 진행하고, 법술·카드 규칙(spellbookCore·cards)도 2D와 같은 것을 쓴다.
 export class Game {
   constructor(view, models, input, opts) {
@@ -94,7 +94,7 @@ export class Game {
     this.autoVec = { x: 0, z: 0, until: 0 };
     this.near = [];
     this.view.follow(0, this.terrain.heightAt(0, 0), 0, true);
-    this.hud.banner(this.place.name, '위쪽으로 나아가 관문의 문지기를 물리치자');
+    this.hud.banner(this.place.name, '길을 따라 위쪽으로 · 요괴를 뚫고 관문까지');
   }
 
   /** 결전 중인가 (이 장소의 초대형 요괴와 1대1. 끝난 뒤 다음 장소로 가기 전까지) */

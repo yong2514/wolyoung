@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { BALANCE } from '../src/config/balance.js';
+import { poseKeeper } from './keepers.js';
 import { C3D } from './config.js';
 import { modelMaterial } from './assets.js';
 import { M } from './physics.js';
@@ -63,12 +64,12 @@ export class Enemies {
     return tiers[i].key;
   }
 
-  /** 주인공 둘레 먼 곳에서 나온다 */
+  /** 길 앞쪽 먼 곳에서 나온다 */
   spawnRing(key, now, elite = false) {
     if (this.list.length >= this.cap) return;
     const g = this.game;
-    const a = g.rng.next() * Math.PI * 2;
-    this.spawnAt(key, g.player.x + Math.cos(a) * C3D.spawnDist, g.player.z + Math.sin(a) * C3D.spawnDist, now, elite);
+    const [r, s] = [g.rng.next(), g.rng.next()]; // 길 앞쪽(관문 쪽)에서 주로 나와 길을 막는다. 가끔 뒤에서
+    this.spawnAt(key, (s * 2 - 1) * (g.world.laneW || C3D.spawnDist), g.player.z + (g.world.laneW ? (r < C3D.road.ahead ? -1 : 1) : Math.sin(r * 6.28)) * C3D.spawnDist, now, elite);
   }
 
   spawnAt(key, x, z, now, elite = false, boss = false) {
@@ -200,6 +201,7 @@ export class Enemies {
   /** 없애기 (처치 아님: 자폭) */
   remove(e) {
     e.dead = true;
+    e.custom?.removeFromParent();
     this.warnFree(e);
     this.list.splice(this.list.indexOf(e), 1);
     this.game.nav.remove(e.agent);
@@ -273,6 +275,7 @@ export class Enemies {
       const top = g.terrain.heightAt(e.x, e.z);
       e.y = e.seen ? e.y + (top - e.y) * C3D.roof.enemyEase : top; // 지붕으로 날아오른다
       e.seen = true;
+      if (e.custom) { poseKeeper(e, now, t, Math.min(1, (now - e.born) / C3D.spawnRiseMs)); continue; } // 수문장은 제 모양으로
       const rise = Math.min(1, (now - e.born) / C3D.spawnRiseMs); // 땅에서 솟아오름
       const w = Math.sin(t * A.enemyBobSpeed + e.id * 1.7) * A.enemyBob;
       const s = e.scale * e.swell * (0.3 + 0.7 * rise);

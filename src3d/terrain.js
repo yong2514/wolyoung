@@ -31,13 +31,17 @@ export class Terrain {
     const col = new Float32Array(NX * NZ * 3);
     const [grass, soil, rock] = T.colors.map((c) => new THREE.Color(c));
     const c = new THREE.Color();
+    const road = new THREE.Color(T.colors[2]).lerp(new THREE.Color(T.colors[1]), 0.35).multiplyScalar(1.25);
     for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) {
       const [x, z] = [i * this.cx, j * this.cz];
       const start = smooth(Math.hypot(Math.min(x, px - x), Math.min(z, pz - z)) / A.startClear); // 시작 자리는 평평하게
-      const y = tile(hills, x, z) * T.hillAmp * 1.3 * start;
+      const xn = Math.abs(x > px / 2 ? x - px : x); // 길 가운데에서 떨어진 거리
+      const bank = T.lane ? smooth((xn - T.lane.half - 16) / T.lane.slope) * T.lane.bank : 0; // 길 양옆 비탈·절벽
+      const y = tile(hills, x, z) * T.hillAmp * 1.3 * start + bank;
       this.h[j * NX + i] = y;
       const p = tile(patch, x, z) * 0.6 + 0.5;
-      c.copy(grass).lerp(soil, smooth((p - 0.35) * 2.2)).lerp(rock, smooth(y / T.hillAmp - 0.55));
+      c.copy(grass).lerp(soil, smooth((p - 0.35) * 2.2)).lerp(rock, smooth((y - bank * 0.5) / T.hillAmp - 0.55));
+      if (T.lane) c.lerp(road, 0.6 * (1 - smooth((xn - T.lane.half + 50) / 50))); // 길바닥은 밝은 흙·돌 색
       c.multiplyScalar(0.8 + 0.45 * (tile(patch, x, z, 4) * 0.5 + 0.5) + 0.2 * tile(hills, x, z, 3));
       col.set([c.r, c.g, c.b], (j * NX + i) * 3);
     }

@@ -2,30 +2,17 @@ import * as THREE from 'three';
 import { C3D } from './config.js';
 import { modelMaterial } from './assets.js';
 import { buildingGeo } from './buildings.js';
+import { attachKeeper, keeperKind, KEEPERS } from './keepers.js';
 import { sfx } from '../src/systems/audio.js';
 
-// 장소의 길 (사용자 요청): 앞(화면 위쪽)으로 나아가며 관문을 차례로 지난다. 관문 하나의 흐름:
-//  ① 문지기들이 관문 앞을 지키고 서 있다 (다가가거나 때리면 덤벼든다)   … state 'guard'
-//  ② 문지기를 모두 쓰러뜨리면 문의 봉인이 터진다. 문 안으로 걸어 들어간다  … state 'open'
-//  ③ 문 안에서 그 관문의 큰 요괴와 싸운다 (bosses.js). 이기면 다음 관문으로 … state 'boss'
-// 관문은 장소마다 하나 (사용자 요청). 문 안의 큰 요괴는 그 장소의 요괴왕(결전장, showdown.js)이고, 마지막 장소는 요황이다. 시간 제한은 없다.
-// 양옆은 빛의 장벽이 막고 있어 문으로만 지나갈 수 있다 (world.wallZ·doorX). 수치는 C3D.mission
+// 장소의 길과 관문 (사용자 요청). 길(산길·계곡길·골목길·담장 길)을 따라 앞(화면 위쪽)으로 나아가면 요괴들이 길을 막고, 길 끝을 관문(성벽)이 가로막는다.
+//  ① 문지기들이 관문 앞을 지킨다 (다가가거나 때리면 덤벼든다). 다 쓰러뜨리면 문에서 증원과 수문장이 나온다 … state 'guard'
+//  ② 문지기를 모두 쓰러뜨리면 문의 봉인이 풀린다. 문 앞에 서면 월광검이 문짝을 내리쳐 부순다              … state 'door'
+//  ③ 문이 부서지면 문 안으로 걸어 들어간다                                                              … state 'open'
+//  ④ 문 안에서 그 장소의 요괴왕과 결전 (showdown.js. 마지막 장소는 요황)                                 … state 'boss'
+// 관문은 장소마다 하나. 시간 제한은 없다. 수치는 C3D.mission
 const M = C3D.mission;
 const $ = (id) => document.getElementById(id);
-
-function wallTex() {
-  const cv = document.createElement('canvas');
-  cv.width = 256; cv.height = 64;
-  const c = cv.getContext('2d');
-  const g = c.createLinearGradient(0, 0, 0, 64);
-  g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.75, 'rgba(255,255,255,.5)'); g.addColorStop(1, 'rgba(255,255,255,1)');
-  c.fillStyle = g; c.fillRect(0, 0, 256, 64);
-  c.fillStyle = 'rgba(255,255,255,.75)';
-  for (let i = 0; i < 8; i++) { c.fillRect(i * 32 + 14, 8, 4, 50); c.fillRect(i * 32 + 6, 22 + (i % 2) * 14, 20, 3); } // 부적 무늬
-  const t = new THREE.CanvasTexture(cv);
-  t.wrapS = THREE.RepeatWrapping;
-  return t;
-}
 
 export class Mission {
   constructor(game) {
@@ -37,11 +24,11 @@ export class Mission {
   start() {
     const g = this.game;
     const list = g.endless ? [] : M.guards[g.placeIndex] ?? [];
-    this.gates = list.length ? [{ k: 0, z: -M.first, waves: list, wave: 0, state: 'guard', awake: false, posted: false, total: 0, left: 0, x: 0, mesh: null }] : []; // 관문은 장소마다 하나
+    this.gates = list.length ? [{ k: 0, x: 0, z: -M.first, waves: list, wave: 0, state: 'guard', awake: false, posted: false, total: 0, left: 0, hp: 0, maxHp: 0, hitAt: 0 }] : [];
     this.i = 0;
     this.done = !this.gates.length;
     this.doneAt = 0;
-    this.length = M.first + (this.gates.length - 1) * M.every;
+    this.length = M.first;
     this.from = { t: g.clock.now, kills: g.stats.kills, elites: g.stats.elites, level: g.leveling?.level ?? 1 }; // 이 관문을 시작할 때 (결과 화면용)
     $('report').hidden = true;
     this.block();
@@ -50,14 +37,14 @@ export class Mission {
   /** 지금 가야 할 관문 */
   get gate() { return this.done ? null : this.gates[this.i]; }
 
-  /** 자동 플레이(점검용)가 걸어갈 곳: 문지기가 깨기 전에는 관문 앞, 문이 열리면 문 안 */
+  /** 자동 플레이(점검용)가 걸어갈 곳: 문지기가 깨기 전에는 관문 앞, 문을 부술 때는 문 앞, 문이 열리면 문 안 */
   get target() {
     const gt = this.gate;
     if (!gt || gt.state === 'boss' || (gt.state === 'guard' && gt.awake)) return null;
-    return { x: gt.x, z: gt.z + (gt.state === 'open' ? -90 : 60) };
+    return { x: gt.x, z: gt.z + (gt.state === 'open' ? -90 : 70) };
   }
 
-  /** 장벽: 지금 관문의 줄 앞에서 막는다. 문이 열리면 문 자리(doorX)로만 지나간다 */
+  /** 관문의 줄 앞에서 막는다. 문이 부서지면 문 자리(doorX)로만 지나간다 */
   block() {
     const w = this.game.world;
     const gt = this.gate;
@@ -68,13 +55,12 @@ export class Mission {
 
   /** 문지기들을 관문 앞에 세운다 */
   post(gt, now) {
-    gt.x = this.game.player.x;
     gt.posted = true;
     this.troop(gt, now, true);
     this.block();
   }
 
-  /** 문지기 한 무리 (gt.waves[gt.wave]). still: 제자리에서 지킨다 (아니면 곧바로 덤빈다). 문지기는 보통 요괴보다 세고, 수문장은 훨씬 크고 단단하다 */
+  /** 문지기 한 무리 (gt.waves[gt.wave]). still: 제자리에서 지킨다 (아니면 곧바로 덤빈다). 문지기는 보통 요괴보다 세고, 수문장은 훨씬 크고 단단하며 관문마다 모양이 다르다 */
   troop(gt, now, still) {
     const g = this.game;
     const keys = [];
@@ -83,16 +69,27 @@ export class Mission {
       const boss = k === 'captain';
       const elite = boss || k === 'elite';
       const row = Math.floor(j / 5);
-      const e = g.enemies.spawnAt(elite ? g.enemies.chaserKey() : g.region.swap[k] ?? k, gt.x + ((j % 5) - 2) * 62 + (row % 2) * 30, gt.z + 60 + row * 52, now, elite);
+      const e = g.enemies.spawnAt(elite ? g.enemies.chaserKey() : g.region.swap[k] ?? k, gt.x + ((j % 5) - 2) * 52 + (row % 2) * 26, gt.z + 70 + row * 52, now, elite);
       if (!e) return;
       e.hp = e.maxHp = e.hp * M.guardHp * (boss ? M.captainHp : 1);
       e.damage *= M.guardDmg;
-      if (boss) { e.scale *= M.captainScale; e.radius *= M.captainScale; }
+      if (boss) { e.scale *= M.captainScale; e.radius *= M.captainScale; attachKeeper(g, e, keeperKind(g.placeIndex, g.regionIndex)); }
       e.guard = gt;
       if (still) { e.post = e.hold = true; g.nav.goto(e.agent, e.x, e.z); }
       gt.total++;
       gt.left++;
     });
+  }
+
+  /** 문지기들이 덤벼든다 */
+  wake(gt) {
+    const g = this.game;
+    gt.awake = true;
+    for (const e of g.enemies.list) if (e.guard === gt) { e.post = false; e.hold = false; g.nav.goto(e.agent, g.player.x, g.player.z); }
+    g.marks.flash('ring', gt.x, gt.z + 80, { r0: 40, r1: 320, life: 500, color: M.color, alpha: 0.9 });
+    g.fx.shake(9);
+    sfx.play('thunder');
+    g.hud.banner('관문', '문지기를 모두 쓰러뜨리고 문을 부수자');
   }
 
   /** 한 무리를 다 쓰러뜨렸는데 아직 남은 무리가 있다: 문에서 증원이 쏟아져 나온다 */
@@ -104,62 +101,73 @@ export class Mission {
     for (let k = -2; k <= 2; k++) g.marks.bolt(gt.x + k * 60, gt.z + 40, M.sealColor);
     g.fx.shake(12);
     sfx.play('thunder');
-    g.hud.banner('증원!', gt.wave === gt.waves.length - 1 ? '수문장이 나타났다 · 마지막 무리' : '문에서 요괴가 쏟아져 나온다');
+    g.hud.banner('증원!', gt.wave === gt.waves.length - 1 ? `${KEEPERS[keeperKind(g.placeIndex, g.regionIndex)]}이 나타났다` : '문에서 요괴가 쏟아져 나온다');
   }
 
-  /** 문지기들이 덤벼든다 */
-  wake(gt) {
+  /** 문지기를 모두 쓰러뜨림: 봉인이 풀려 이제 문을 부술 수 있다 */
+  unseal(gt) {
     const g = this.game;
-    gt.awake = true;
-    for (const e of g.enemies.list) if (e.guard === gt) { e.post = false; e.hold = false; g.nav.goto(e.agent, g.player.x, g.player.z); }
-    g.marks.flash('ring', gt.x, gt.z + 80, { r0: 40, r1: 320, life: 500, color: M.color, alpha: 0.9 });
-    g.fx.shake(9);
-    sfx.play('thunder');
-    g.hud.banner('관문', '문지기를 모두 쓰러뜨리면 문이 열린다');
+    gt.state = 'door';
+    gt.hp = gt.maxHp = (M.doorHp[g.placeIndex] ?? M.doorHp[0]) * g.enemies.hpMult;
+    g.marks.flash('ring', gt.x, gt.z, { r0: 30, r1: 260, life: 500, color: 0xffffff, alpha: 0.9 });
+    g.player.heal(g.player.maxHp * M.gateHeal);
+    sfx.play('pick');
+    g.hud.banner('봉인이 풀렸다!', '문 앞에 서서 칼로 문을 부수자');
   }
 
-  /** 문지기를 모두 쓰러뜨림: 문의 봉인이 터지며 둘레 요괴를 쓸어버린다 */
+  /** 문 앞(reach 안)에 있으면 문 가운데 자리를 돌려준다 (월광검이 요괴가 없을 때 문을 벤다) */
+  door(p, reach) {
+    const gt = this.gate;
+    return gt?.state === 'door' && Math.abs(p.x - gt.x) < M.door + reach * 0.4 && p.z - gt.z < reach + M.pad ? gt : null;
+  }
+
+  /** 월광검이 문을 내리쳤다 (blade.js). 닿았으면 true */
+  hitDoor(dmg, p, reach, now) {
+    const g = this.game;
+    const gt = this.door(p, reach);
+    if (!gt) return false;
+    gt.hp -= dmg;
+    gt.hitAt = now;
+    const y = g.terrain.groundAt(gt.x, gt.z);
+    g.hud.number(p.x, y + 110, gt.z, Math.round(dmg), '#ffd36a');
+    g.fx.burst(p.x, y + 60, gt.z + 10, 10, 0xd9a060, 300); // 나뭇조각
+    g.impact.pop(p.x, y + 60, gt.z + 14, 150, 0xffe9a0, 160);
+    g.fx.shake(4);
+    sfx.play('hit');
+    if (gt.hp <= 0) this.open(gt, now);
+    return true;
+  }
+
+  /** 문이 부서졌다: 터지는 기운이 둘레 요괴를 쓸어버린다 */
   open(gt, now) {
     const g = this.game;
     gt.state = 'open';
     this.block();
-    for (let k = -2; k <= 2; k++) { g.fx.burst(gt.x + k * 40, g.terrain.heightAt(gt.x, gt.z) + 70, gt.z, 14, M.color, 460); g.marks.bolt(gt.x + k * 45, gt.z, M.color); }
+    const y = g.terrain.groundAt(gt.x, gt.z);
+    for (let k = -2; k <= 2; k++) { g.fx.burst(gt.x + k * 34, y + 70, gt.z, 16, k % 2 ? 0xd9a060 : M.color, 520); g.marks.bolt(gt.x + k * 45, gt.z, M.color); }
     g.marks.flash('ring', gt.x, gt.z, { r0: 40, r1: M.blast, life: 520, color: 0xffffff, alpha: 1 });
     g.marks.flash('disc', gt.x, gt.z, { r0: 80, r1: M.blast, life: 600, color: M.color, alpha: 0.9 });
-    g.impact.pop(gt.x, g.terrain.heightAt(gt.x, gt.z) + 80, gt.z, 520, 0xffffff, 320);
-    g.fx.shake(20);
+    g.impact.pop(gt.x, y + 80, gt.z, 520, 0xffffff, 320);
+    g.fx.shake(22);
     g.crowd.flash(0.55);
     g.crowd.tally(now, 60);
     g.crowd.sweep(gt.x, gt.z, M.blast, now);
     if (g.clock.scale === 1) { g.clock.scale = M.slowScale; g.crowd.slowEnd = now + M.slowMs; }
     sfx.play('annihilate');
     if (navigator.vibrate) navigator.vibrate(120);
-    g.player.heal(g.player.maxHp * M.gateHeal);
-    g.hud.banner('문이 열렸다!', '문 안으로 들어가자 · 큰 요괴가 기다린다');
+    g.hud.banner('문이 부서졌다!', '문 안으로 들어가자 · 요괴왕이 기다린다');
   }
 
-  /** 문 안으로 들어섬: 그 관문의 큰 요괴 */
+  /** 문 안으로 들어섬: 이 장소의 요괴왕 (bosses.update가 ready를 보고 부른다) */
   enter(gt, now) {
-    const g = this.game;
     gt.state = 'boss';
     this.block();
-    if (this.i === this.gates.length - 1) { this.done = true; this.doneAt = now; return; } // 마지막 관문: 요괴왕 (bosses.update)
-    g.bosses.scatterMinions();
-    g.bosses.current = g.bosses.spawn(M.keeper, now, { x: gt.x, z: gt.z - M.keeperDist });
+    this.done = true;
+    this.doneAt = now;
   }
 
-  /** 관문의 큰 요괴를 쓰러뜨림 → 다음 관문으로. 이 길의 요괴가 아니면 false */
-  bossDown(now) {
-    const g = this.game;
-    const gt = this.gate;
-    if (!gt || gt.state !== 'boss') return false;
-    this.i++;
-    g.player.heal(g.player.maxHp * M.gateHeal);
-    g.chests.drop(gt.x, gt.z - M.keeperDist);
-    g.hud.toast(`관문 ${gt.k + 1} 통과! 다음 관문으로`, '#ffd36a');
-    this.gate.posted = false; // 다음 관문의 문지기는 update에서 세운다
-    return true;
-  }
+  /** (예전 관문 가운데의 큰 요괴용) 지금은 관문이 하나라 쓰지 않는다 */
+  bossDown() { return false; }
 
   /** 요괴왕을 쓰러뜨린 뒤 (사용자 요청): 이 관문의 결과를 보여 주고, 다음 관문으로 갈지 묻는다. 그동안 게임은 멈춘다 */
   report() {
@@ -204,12 +212,12 @@ export class Mission {
       let hurt = false;
       for (const e of g.enemies.list) if (e.guard === gt) { n++; hurt ||= e.hp < e.maxHp; }
       gt.left = n;
-      if (!gt.awake && (hurt || n < gt.total || (p.z - gt.z < M.wake && Math.abs(p.x - gt.x) < M.wake * 1.5))) this.wake(gt);
-      if (!n) { if (gt.wave < gt.waves.length - 1) this.reinforce(gt, now); else this.open(gt, now); }
+      if (!gt.awake && (hurt || n < gt.total || p.z - gt.z < M.wake)) this.wake(gt);
+      if (!n) { if (gt.wave < gt.waves.length - 1) this.reinforce(gt, now); else this.unseal(gt); }
     } else if (gt.state === 'open' && p.z < gt.z - M.inside) this.enter(gt, now);
   }
 
-  /** 마지막 관문 안으로 들어가 요괴왕을 부를 때가 되었나 */
+  /** 문 안으로 들어가 요괴왕을 부를 때가 되었나 */
   ready(now) { return this.done && now >= this.doneAt + M.delayMs; }
 
   /** 길을 간 정도 (0~1): 문지기가 덤벼든 뒤로는 1 (두 번째 웨이브) */
@@ -219,11 +227,9 @@ export class Mission {
   text() {
     const gt = this.gate;
     if (!gt || gt.state === 'boss') return '';
-    const of = this.gates.length > 1 ? `관문 ${gt.k + 1}/${this.gates.length}` : '관문';
-    const dx = this.game.player.x - gt.x;
-    const side = dx > 220 ? '◀ ' : dx < -220 ? '▶ ' : '▲ ';
-    if (gt.state === 'open') return `${side}문이 열렸다 · 안으로!`;
-    return gt.awake ? `${of} ${gt.wave + 1}/${gt.waves.length}진 · 문지기 ${gt.total - gt.left}/${gt.total}` : `${side}${of} · 문지기가 지키고 있다`;
+    if (gt.state === 'open') return '▲ 문이 부서졌다 · 안으로!';
+    if (gt.state === 'door') return `▲ 칼로 문을 부숴라! 문 ${Math.max(0, Math.ceil((gt.hp / gt.maxHp) * 100))}%`;
+    return gt.awake ? `관문 ${gt.wave + 1}/${gt.waves.length}진 · 문지기 ${gt.total - gt.left}/${gt.total}` : `▲ ${C3D.road.kinds[this.game.placeIndex].name}을 따라 관문으로`;
   }
 
   /** 시간 자리에 쓰는 글: 몇 번째 관문(장소)인가 */
@@ -231,56 +237,48 @@ export class Mission {
 
   build() {
     const g = this.game;
-    this.world = g.world;
-    this.tex ??= wallTex();
-    const plane = (w, color, rep) => {
-      const tex = this.tex.clone();
-      tex.repeat.x = rep; tex.needsUpdate = true;
-      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, M.wallH),
-        new THREE.MeshBasicMaterial({ map: tex, color, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }));
-      m.renderOrder = 2;
-      g.world.group.add(m);
-      return m;
-    };
-    this.walls = [plane(M.wallW, M.color, M.wallW / 430), plane(M.wallW, M.color, M.wallW / 430)]; // 문 왼쪽·오른쪽 장벽
-    this.seal = plane(M.door * 2, M.sealColor, 0.5); // 문을 막은 봉인
+    const gt = this.gates[0];
+    const y = g.terrain.groundAt(gt.x, gt.z) - 1;
     const mat = modelMaterial({ flat: true, rimK: 0.5 });
-    for (const gt of this.gates) {
-      gt.mesh = new THREE.Mesh(buildingGeo('gate').geo, mat);
-      gt.mesh.visible = false;
-      gt.mesh.castShadow = true;
-      g.world.group.add(gt.mesh);
-    }
+    this.world = g.world;
+    this.fort = new THREE.Mesh(buildingGeo('gate').geo, mat); // 성벽과 문루
+    this.fort.position.set(gt.x, y, gt.z);
+    this.fort.castShadow = true;
+    this.doors = new THREE.Mesh(buildingGeo('doors').geo, mat.clone()); // 문짝
+    this.doors.material.onBeforeCompile = mat.onBeforeCompile; this.doors.material.customProgramCacheKey = mat.customProgramCacheKey;
+    this.doors.position.set(gt.x, y, gt.z);
+    this.seal = new THREE.Mesh(new THREE.PlaneGeometry(M.door * 2, 132), // 문을 덮은 봉인의 빛
+      new THREE.MeshBasicMaterial({ map: g.fx.glowTex, color: M.sealColor, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
+    this.seal.position.set(gt.x, y + 66, gt.z + 10);
+    this.seal.renderOrder = 2;
+    g.world.group.add(this.fort, this.doors, this.seal);
     const bar = $('route');
     while (bar.children.length > 1) bar.lastChild.remove();
-    this.gates.forEach((gt) => { const d = document.createElement('i'); d.style.left = `${(-gt.z / this.length) * 100}%`; gt.dot = d; bar.append(d); });
+    const d = document.createElement('i');
+    d.style.left = '100%';
+    gt.dot = d;
+    bar.append(d);
   }
 
-  /** 그리기: 장벽 · 관문 · 화면 위 길 표시. t: 실제 시각 */
+  /** 그리기: 관문 · 문짝 · 화면 위 길 표시. t: 실제 시각 */
   draw(t) {
     const g = this.game;
     const on = this.gates.length > 0 && !g.dueling && !g.endless;
     $('route').hidden = !on;
     if (!on) return;
     if (this.world !== g.world) this.build();
-    const gt = this.gate;
-    const show = !!gt && gt.posted && gt.state !== 'boss';
-    this.walls[0].visible = this.walls[1].visible = show;
-    this.seal.visible = show && gt.state === 'guard';
-    if (show) {
-      const y = g.terrain.groundAt(gt.x, gt.z) + M.wallH / 2 - 4;
-      const off = M.door + M.wallW / 2;
-      this.walls[0].position.set(gt.x - off, y, gt.z);
-      this.walls[1].position.set(gt.x + off, y, gt.z);
-      this.seal.position.set(gt.x, y, gt.z);
-      const pulse = Math.sin(t / 220) * 0.12;
-      for (const w of this.walls) w.material.opacity = 0.75 + pulse;
-      this.seal.material.opacity = (gt.awake ? 1 : 0.8) + pulse;
+    const gt = this.gates[0];
+    const shut = gt.state === 'guard' || gt.state === 'door';
+    this.doors.visible = shut;
+    this.seal.visible = gt.state === 'guard';
+    this.seal.material.opacity = (gt.awake ? 0.9 : 0.6) + Math.sin(t / 220) * 0.15;
+    if (shut) { // 맞으면 문짝이 흔들리고 번쩍인다
+      const k = Math.max(0, 1 - (g.clock.now - gt.hitAt) / 220) * (gt.state === 'door' ? 1 : 0);
+      this.doors.position.x = gt.x + Math.sin(t / 18) * 3 * k;
+      this.doors.rotation.x = -0.05 * k;
+      this.doors.material.color.setScalar(1 + 1.6 * k);
     }
-    for (const o of this.gates) {
-      if (o.posted && !o.mesh.visible) { o.mesh.position.set(o.x, g.terrain.groundAt(o.x, o.z) - 1, o.z); o.mesh.visible = true; }
-      o.dot.className = this.i > o.k || this.done ? 'open' : '';
-    }
+    gt.dot.className = gt.state === 'open' || gt.state === 'boss' ? 'open' : '';
     $('routeFill').style.width = `${Math.min(100, Math.max(0, (-g.player.z / this.length) * 100))}%`;
   }
 }

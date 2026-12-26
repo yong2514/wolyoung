@@ -26,7 +26,7 @@ export function enterPlace(g, i, duel = null) {
   g.place = (g.region.places ?? BALANCE.arena.places)[i]; // 지역마다 네 장소
   g.placeStart = g.clock.now;
   g.view.setMood(look);
-  g.terrain = new Terrain((g.seed % 100000) + i * 101, BALANCE.arena, { ...C3D.terrain, ...(duel ? { hillAmp: duel.hillAmp } : null), colors: look.ground });
+  g.terrain = new Terrain((g.seed % 100000) + i * 101, BALANCE.arena, { ...C3D.terrain, ...(duel ? { hillAmp: duel.hillAmp } : { lane: { half: C3D.road.half, slope: C3D.road.slope, bank: C3D.road.kinds[i].bank } }), colors: look.ground });
   sc.add(g.terrain.mesh);
   g.world = new World(g, g.place, i, look, duel ? 0 : undefined);
   if (!duel) g.mission?.start(); // 새 장소의 길 (관문)

@@ -4,6 +4,7 @@ import { sfx } from '../src/systems/audio.js';
 
 // 월광검 (사용자 요청, 3D판에만): 달빛이 깃든 검. 늘 곁에 떠 있다가 요괴가 가까이 오면 저절로 벤다.
 //  · 1·2번째: 앞쪽을 크게 가르는 베기 (좌우 번갈아)
+//  · 관문의 문짝도 이 검으로 부순다 (mission.hitDoor)
 //  · 3번째: 한 바퀴 도는 회전베기 + 앞으로 날아가는 달빛 검기 (닿는 요괴를 모두 벤다)
 // 피해는 레벨이 오를수록 커지고, 경지 돌파·동료 궁합의 공격력 배율도 받는다. 난수는 쓰지 않는다.
 const B = C3D.blade;
@@ -79,6 +80,7 @@ export class Blade {
       d = Math.atan2(Math.sin(d), Math.cos(d));
       if (Math.abs(d) <= half) g.enemies.hit(e, dmg, now);
     }
+    g.mission.hitDoor(dmg, p, r, now); // 관문의 문짝 (봉인이 풀린 뒤)
     this.arc(spin ? 'spin' : 'slash', p.x, p.y + B.height, p.z, a0, r, B.swingMs + B.trailMs);
     g.marks.flash('fan', p.x, p.z, { r0: r * 0.4, r1: r, life: B.swingMs + 60, color: B.glow, alpha: 0.55, tex: 'glow', dir: a0, angleDeg: spin ? 360 : B.arcDeg });
     if (!spin) return;
@@ -99,7 +101,9 @@ export class Blade {
     const p = g.player;
     if (now >= this.nextAt) {
       const e = g.enemies.nearest(p.x, p.z, B.range + 20);
-      if (e) this.slash(Math.atan2(e.z - p.z, e.x - p.x), now); else this.nextAt = now + 80;
+      if (e) this.slash(Math.atan2(e.z - p.z, e.x - p.x), now);
+      else if (g.mission.door(p, B.range)) this.slash(-Math.PI / 2, now); // 요괴가 없으면 앞의 문을 벤다
+      else this.nextAt = now + 80;
     }
     if (this.swing && (this.swing.t += dt / B.swingMs) >= 1) this.swing = null;
     const step = (B.wave.speed * dt) / 1000;
