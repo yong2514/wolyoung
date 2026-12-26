@@ -18,6 +18,7 @@ export class Player {
     this.veilUntil = 0;  // 은형부: 이때까지 투명 (요괴와 부딪쳐도 괜찮음)
     this.veiled = false;
     this.angle = 0;      // 바라보는 쪽 (0 = 화면 앞쪽)
+    this.look = 0; this.lookUntil = 0; // 공격할 때 바라보는 쪽 · 그때까지
     this.walkT = 0;
     this.stillT = 0;
     this.frames = game.models.player;
@@ -32,6 +33,14 @@ export class Player {
     game.view.scene.add(this.aura);
   }
 
+  turn(to, k) {
+    const d = to - this.angle;
+    this.angle += Math.atan2(Math.sin(d), Math.cos(d)) * k;
+  }
+
+  /** 공격이 나가는 쪽(dir = atan2(dz, dx))을 바라본다 (사용자 요청: 공격은 바라보는 쪽으로) */
+  face(dir, now) { this.look = Math.atan2(Math.cos(dir), Math.sin(dir)); this.lookUntil = now + C3D.lookMs; }
+
   /** move: { x, z } 이번 걸음에 움직일 거리 */
   update(dt, move, now) {
     const g = this.game;
@@ -40,12 +49,11 @@ export class Player {
     if (m > 0.05) {
       this.x += move.x;
       this.z += move.z;
-      let d = Math.atan2(move.x, move.z) - this.angle;
-      d = Math.atan2(Math.sin(d), Math.cos(d));
-      this.angle += d * BALANCE.feel.anim.turn;
+      if (now >= this.lookUntil) this.turn(Math.atan2(move.x, move.z), BALANCE.feel.anim.turn);
       this.walkT += dt;
       this.stillT = 0;
     } else if ((this.stillT += dt) > 80) this.walkT = 0;
+    if (now < this.lookUntil) this.turn(this.look, C3D.lookTurn); // 공격하는 동안은 걷는 쪽이 아니라 쏘는 쪽을 본다
     g.world.block(this, this.radius);
     g.world.clamp(this, this.radius);
     const top = g.terrain.heightAt(this.x, this.z); // 지붕이 있으면 그 위로 날아오른다

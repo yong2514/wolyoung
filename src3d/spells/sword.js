@@ -62,6 +62,7 @@ export class FlyingSword extends AttackSpell {
         this.nextAt = now + this.cooldown();
         const n = this.stat('count') + this.book.extraShots;
         const a0 = Math.atan2(best.z - p.z, best.x - p.x);
+        p.face(a0, now);
         // 쏘는 순간: 손에서 빛이 터지고 앞으로 기운이 뻗는다
         g.impact.pop(p.x + Math.cos(a0) * 22, p.y + 36, p.z + Math.sin(a0) * 22, 130, this.color, 170);
         g.marks.flash('fan', p.x, p.z, { r0: 30, r1: 150, life: 190, color: this.color, alpha: 0.6, tex: 'glow', dir: a0, angleDeg: 50 });

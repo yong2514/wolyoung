@@ -74,6 +74,7 @@ export class BlueFlame extends AttackSpell {
     const target = g.enemies.nearest(p.x, p.z, range + 40);
     if (!target) { this.nextAt = now + 150; return; }
     const dir = Math.atan2(target.z - p.z, target.x - p.x);
+    p.face(dir, now);
     const deg = this.stat('angleDeg');
     const half = ((deg / 2) * Math.PI) / 180;
     const dmg = this.damage();

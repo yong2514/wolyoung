@@ -30,7 +30,7 @@ import { Crowd } from './crowd.js';
 import { Mission } from './mission.js';
 import { Blade } from './blade.js';
 
-// 한 판 (3D): 장소 4곳을 차례로 지난다. 장소마다 앞으로 나아가며 관문 둘(문지기 → 문 안의 큰 요괴, mission.js)을 지난다. 마지막 관문의 큰 요괴는 요괴왕 결전(showdown.js) → 다음 장소. 마지막은 요황.
+// 한 판 (3D): 장소 4곳을 차례로 지난다. 장소마다 앞으로 나아가 관문 하나(문지기 → 문 안의 요괴왕 결전, mission.js·showdown.js)를 지난다 → 다음 장소. 마지막은 요황.
 // 게임은 2D와 같이 1/60초 걸음·게임 시계·시드 난수로 진행하고, 법술·카드 규칙(spellbookCore·cards)도 2D와 같은 것을 쓴다.
 export class Game {
   constructor(view, models, input, opts) {
@@ -158,7 +158,7 @@ export class Game {
     if (this.dueling) return; // 결전: 다른 요괴는 나오지 않는다
     // 장소마다 웨이브 2개(15초씩). 장소 번호가 오를수록 뒤쪽(센) 웨이브. 대형 요괴가 나오면 마지막(보스) 웨이브(요괴 적게)
     const last = W.list.length - 1;
-    const local = this.mission.ratio >= C3D.mission.wave2At ? 1 : 0; // 첫 관문을 지나면 두 번째 웨이브
+    const local = this.mission.ratio >= C3D.mission.wave2At ? 1 : 0; // 문지기가 덤벼든 뒤로는 두 번째 웨이브
     const idx = this.endless ? last - 1 - (Math.floor(now / (W.waveSec * 1000)) % 2) : this.bosses.current ? last : Math.min(this.placeIndex * 2 + Math.min(local, 1), last - 1);
     if (idx !== this.waveIndex) {
       this.waveIndex = idx;

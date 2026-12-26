@@ -34,6 +34,14 @@ export class World {
       o.mesh.position.y = game.terrain.heightAt(o.x, o.z) - 1;
       o.mesh.rotation.y = rng.next() * Math.PI * 2;
       o.mesh.scale.setScalar(scale);
+      if (o.tall) { // 나무도 막지 않는다: 걸어 들어가면 나무 위로 올라선다 (사용자 요청)
+        const geo = o.mesh.geometry;
+        if (!geo.boundingBox) geo.computeBoundingBox();
+        const bb = geo.boundingBox;
+        const w = Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z) * 0.5 * scale * C3D.roof.treeWide;
+        Object.assign(o, { roof: true, hw: w, hd: w, steps: [[w, w, bb.max.y * scale * C3D.roof.treeTop]] });
+        game.terrain.roofs.push(o);
+      }
       o.mesh.castShadow = !o.flat;
       o.mesh.receiveShadow = true;
       this.group.add(o.mesh);

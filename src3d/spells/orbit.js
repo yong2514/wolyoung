@@ -109,6 +109,7 @@ export class MoonRing extends AttackSpell {
       const target = g.enemies.nearest(p.x, p.z, range + 60);
       if (target) {
         const base = Math.atan2(target.z - p.z, target.x - p.x);
+        p.face(base, now);
         const n = this.stat('count') + this.book.extraShots;
         const sp = this.stat('speed') * this.book.shotSpeedMult;
         for (let i = 0; i < n; i++) {

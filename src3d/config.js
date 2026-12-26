@@ -36,17 +36,12 @@ export const C3D = {
   // 장소의 길 (사용자 요청): 앞으로 나아가며 관문을 지난다. 관문마다 문지기 → 문 안으로 → 큰 요괴. first 첫 관문까지 · every 관문 사이 · wake 이만큼 다가가면 문지기가 덤벼듦
   // pad 장벽 앞에서 멈추는 거리 · door 문 너비의 절반 · inside 문 안으로 이만큼 들어가면 큰 요괴 · keeper 관문의 큰 요괴(마지막 관문은 요괴왕) · keeperDist 그 요괴가 서는 거리
   // wave2At: 길을 이만큼 가면 두 번째 웨이브 · delayMs: 마지막 관문에 들어선 뒤 요괴왕까지 · gateHeal: 문을 열 때·큰 요괴를 이길 때 회복 · blast: 문이 열릴 때 쓸어버리는 범위
-  // guards: 장소마다 관문 둘의 문지기 (elite = 정예. 지역의 swap이 적용된다)
-  mission: { first: 520, every: 820, wake: 300, pad: 30, door: 84, inside: 50, keeper: 'yojang', keeperDist: 330, wave2At: 0.5, delayMs: 300, gateHeal: 0.15, blast: 460, slowScale: 0.3, slowMs: 160,
+  // guards: 장소마다 관문의 문지기 (사용자 요청: 관문은 장소마다 하나. elite = 정예. 지역의 swap이 적용된다)
+  mission: { first: 700, every: 820, wake: 300, pad: 30, door: 84, inside: 50, keeper: 'yojang', keeperDist: 330, wave2At: 0.5, delayMs: 300, gateHeal: 0.15, blast: 460, slowScale: 0.3, slowMs: 160,
     color: 0xffc070, sealColor: 0xff7050, wallW: 4000, wallH: 150,
-    guards: [
-      [{ charger: 4, elite: 1 }, { charger: 6, elite: 3 }],
-      [{ ranged: 4, splitter: 3, elite: 1 }, { ranged: 5, splitter: 4, elite: 2 }],
-      [{ shield: 4, bomber: 3, elite: 1 }, { shield: 5, bomber: 4, elite: 3 }],
-      [{ charger: 6, ranged: 4, elite: 2 }, { charger: 7, ranged: 6, elite: 4 }],
-    ] },
+    guards: [[{ charger: 5, elite: 2 }], [{ ranged: 5, splitter: 4, elite: 2 }], [{ shield: 5, bomber: 4, elite: 3 }], [{ charger: 7, ranged: 6, elite: 4 }]] },
   // 지붕 (사용자 요청): 건물로 걸어가면 지붕 위로 날아오른다. ease 한 걸음에 오르는 비율 · leap 이만큼 높이가 달라지면 뛰는 소리·빛 · enemyEase 요괴가 따라 오르는 비율(한 화면)
-  roof: { ease: 0.14, leap: 30, enemyEase: 0.1 },
+  roof: { ease: 0.14, leap: 30, enemyEase: 0.1, treeTop: 0.8, treeWide: 0.55 }, // treeTop·treeWide: 나무 위에 서는 높이·넓이 (나무 크기에 곱함)
   // 건물 (사용자 요청): 한 장에 count채. old: 장소마다 무협풍 건물의 비율 (나머지는 현대식)
   buildings: { count: 5, old: [0.7, 0.5, 0.3, 0.5] },
   // 대형 요괴: 나오는 거리 · 격파 폭발 크기·번개 수
@@ -76,6 +71,7 @@ export const C3D = {
   // 폭발 항아리: 한꺼번에 놓이는 수 · 첫 항아리·다음 항아리까지 · 놓이는 거리 · 크기 · 불붙고 터질 때까지 · 터지는 범위 · 정예·대형 요괴가 잃는 체력 비율 · 날아가는 힘 배율 · 조각
   jar: { count: 2, firstMs: 9000, everyMs: 14000, minDist: 240, maxDist: 400, farDist: 900, radius: 16, fuseMs: 650, blast: 210, eliteRatio: 0.5, bossRatio: 0.04, tossK: 1.9, shards: 6, shardCap: 12, shardMs: 1300 },
   chest: { cap: 6, minDist: 110, maxDist: 170 }, // 보물상자: 한꺼번에 놓이는 수 · 숨 고르기 웨이브에 놓이는 거리
+  lookMs: 480, lookTurn: 0.4, // 공격한 뒤 이만큼은 쏜 쪽을 바라본다 · 그쪽으로 도는 빠르기
   veilAlpha: 0.4,         // 은형부: 투명한 정도
   orb: { height: 12, cap: 300 },
   perf: { lowFps: 42, sec: 3 }, // 이 프레임보다 낮은 채로 이만큼 지나면 화질을 한 단계 낮춘다

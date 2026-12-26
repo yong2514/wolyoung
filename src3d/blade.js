@@ -71,6 +71,7 @@ export class Blade {
     const half = spin ? Math.PI : (B.arcDeg * Math.PI) / 360;
     const dmg = this.damage * (spin ? B.spinMult : 1);
     this.swing = { a0, dir: this.combo % 2 ? 1 : -1, spin, t: 0 };
+    p.face(a0, now);
     this.nextAt = now + B.cooldownMs * (spin ? B.spinRest : 1);
     for (const e of g.enemies.within(p.x, p.z, r, this.near).slice()) {
       if (e.dead) continue;

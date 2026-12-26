@@ -62,7 +62,7 @@ export function beginShowdown(g) {
       versus(false);
       if (g.disposed) return;
       g.hud.fade(false);
-      g.hud.banner(`결전! ${def.name}`, '쓰러뜨리면 이 장소가 끝난다');
+      g.hud.banner(`결전! ${def.name}`, '등 뒤가 급소다 · 쓰러뜨리면 다음 관문으로');
       g.fx.shake(14);
       sfx.play('annihilate');
       setTimeout(() => { if (!g.disposed && g.state === 'travel') g.state = 'play'; }, ms);

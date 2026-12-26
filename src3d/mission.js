@@ -8,7 +8,7 @@ import { sfx } from '../src/systems/audio.js';
 //  ① 문지기들이 관문 앞을 지키고 서 있다 (다가가거나 때리면 덤벼든다)   … state 'guard'
 //  ② 문지기를 모두 쓰러뜨리면 문의 봉인이 터진다. 문 안으로 걸어 들어간다  … state 'open'
 //  ③ 문 안에서 그 관문의 큰 요괴와 싸운다 (bosses.js). 이기면 다음 관문으로 … state 'boss'
-// 마지막 관문 안의 큰 요괴는 그 장소의 요괴왕(결전장, showdown.js)이고, 마지막 장소는 요황이다. 시간 제한은 없다.
+// 관문은 장소마다 하나 (사용자 요청). 문 안의 큰 요괴는 그 장소의 요괴왕(결전장, showdown.js)이고, 마지막 장소는 요황이다. 시간 제한은 없다.
 // 양옆은 빛의 장벽이 막고 있어 문으로만 지나갈 수 있다 (world.wallZ·doorX). 수치는 C3D.mission
 const M = C3D.mission;
 const $ = (id) => document.getElementById(id);
@@ -92,7 +92,7 @@ export class Mission {
     g.marks.flash('ring', gt.x, gt.z + 80, { r0: 40, r1: 320, life: 500, color: M.color, alpha: 0.9 });
     g.fx.shake(9);
     sfx.play('thunder');
-    g.hud.banner(`관문 ${gt.k + 1}`, '문지기를 모두 쓰러뜨리면 문이 열린다');
+    g.hud.banner('관문', '문지기를 모두 쓰러뜨리면 문이 열린다');
   }
 
   /** 문지기를 모두 쓰러뜨림: 문의 봉인이 터지며 둘레 요괴를 쓸어버린다 */
@@ -157,22 +157,22 @@ export class Mission {
   /** 마지막 관문 안으로 들어가 요괴왕을 부를 때가 되었나 */
   ready(now) { return this.done && now >= this.doneAt + M.delayMs; }
 
-  /** 길을 간 정도 (0~1, 지난 관문 수) */
-  get ratio() { return this.gates.length ? this.i / this.gates.length : 1; }
+  /** 길을 간 정도 (0~1): 문지기가 덤벼든 뒤로는 1 (두 번째 웨이브) */
+  get ratio() { const gt = this.gate; return gt && gt.state === 'guard' && !gt.awake ? 0 : 1; }
 
   /** 화면 위 글 */
   text() {
     const gt = this.gate;
     if (!gt || gt.state === 'boss') return '';
-    const of = `관문 ${gt.k + 1}/${this.gates.length}`;
+    const of = this.gates.length > 1 ? `관문 ${gt.k + 1}/${this.gates.length}` : '관문';
     const dx = this.game.player.x - gt.x;
     const side = dx > 220 ? '◀ ' : dx < -220 ? '▶ ' : '▲ ';
     if (gt.state === 'open') return `${side}문이 열렸다 · 안으로!`;
     return gt.awake ? `${of} · 문지기 ${gt.total - gt.left}/${gt.total}` : `${side}${of} · 문지기가 지키고 있다`;
   }
 
-  /** 시간 자리에 쓰는 글: "1-2" (장소-관문) */
-  stage() { return this.gate ? `${this.game.placeIndex + 1}-${this.i + 1}` : '요괴왕'; }
+  /** 시간 자리에 쓰는 글: 몇 번째 관문(장소)인가 */
+  stage() { return this.gate ? `${this.game.placeIndex + 1}관문` : '요괴왕'; }
 
   build() {
     const g = this.game;
