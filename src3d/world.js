@@ -2,8 +2,10 @@ import * as THREE from 'three';
 import { BALANCE } from '../src/config/balance.js';
 import { modelMaterial } from './assets.js';
 import { C3D } from './config.js';
+import { buildingGeo, OLD, MODERN } from './buildings.js';
 
 // 장소: 배경 물건(장애물)과 풀. 땅과 같이 가로 px × 세로 pz 간격으로 끝없이 되풀이된다 (사용자 요청: 공간 제한 없음, 벽 없음).
+// 건물(무협풍·현대식, buildings.js)도 장애물로 섞여 놓인다 (사용자 요청).
 // 장애물은 한 장에 A.decor개. 그릴 때는 저마다 주인공에게 가장 가까운 자리(되풀이된 것 중)에 놓는다.
 const MODEL = { decorRock: 'prop_rock', decorStump: 'prop_stump', decorPuddle: 'prop_puddle', decorPillar: 'prop_pillar', decorGrass: 'prop_grass', decorLantern: 'prop_lantern', decorCrystal: 'prop_crystal', decorTree: 'prop_tree' };
 const FLAT = { decorPuddle: 1 };
@@ -26,11 +28,7 @@ export class World {
       const kind = kinds[Math.floor(rng.next() * kinds.length)];
       const scale = rng.range(0.9, 1.4);
       const o = { kind, x: 0, z: 0, r: A.obstacleRadius[kind] * scale, flat: !!FLAT[kind], tall: !!TALL[kind], mx: NaN, mz: NaN };
-      for (let t = 0; t < 12; t++) { // 시작 자리와 다른 장애물에서 떨어진 곳 (되풀이되는 옆 장의 것까지 따진다)
-        o.x = rng.range(-this.px / 2, this.px / 2);
-        o.z = rng.range(-this.pz / 2, this.pz / 2);
-        if (Math.hypot(o.x, o.z) > A.startClear && this.obstacles.every((q) => Math.hypot(this.near(q.x - o.x, this.px), this.near(q.z - o.z, this.pz)) > q.r + o.r + 40)) break;
-      }
+      this.spot(o, rng, A);
       o.mesh = new THREE.Mesh(game.models[MODEL[kind]][0], o.tall ? mat.clone() : mat);
       if (o.tall) { o.mesh.material.onBeforeCompile = mat.onBeforeCompile; o.mesh.material.customProgramCacheKey = mat.customProgramCacheKey; o.mesh.material.transparent = true; }
       o.mesh.position.y = game.terrain.heightAt(o.x, o.z) - 1;
@@ -41,8 +39,31 @@ export class World {
       this.group.add(o.mesh);
       this.obstacles.push(o);
     }
+    const rb = game.rng.fork(`build${index}`);
+    for (let i = 0; i < (count ? C3D.buildings.count : 0); i++) { // 건물
+      const list = rb.next() < C3D.buildings.old[index] ? OLD : MODERN;
+      const b = buildingGeo(list[Math.floor(rb.next() * list.length)]);
+      const o = { kind: 'building', x: 0, z: 0, r: b.r, flat: false, tall: true, hideD: b.h + b.r, hideW: b.r + 40, mx: NaN, mz: NaN };
+      this.spot(o, rb, A);
+      o.mesh = new THREE.Mesh(b.geo, mat.clone());
+      o.mesh.material.onBeforeCompile = mat.onBeforeCompile; o.mesh.material.customProgramCacheKey = mat.customProgramCacheKey; o.mesh.material.transparent = true;
+      o.mesh.position.y = game.terrain.heightAt(o.x, o.z) - 1;
+      o.mesh.rotation.y = Math.floor(rb.next() * 4) * (Math.PI / 2);
+      o.mesh.castShadow = o.mesh.receiveShadow = true;
+      this.group.add(o.mesh);
+      this.obstacles.push(o);
+    }
     this.addGrass(game);
     this.update(0, game.player ?? { x: 0, z: 0 });
+  }
+
+  /** 놓을 자리: 시작 자리와 다른 장애물에서 떨어진 곳 (되풀이되는 옆 장의 것까지 따진다) */
+  spot(o, rng, A) {
+    for (let t = 0; t < 12; t++) {
+      o.x = rng.range(-this.px / 2, this.px / 2);
+      o.z = rng.range(-this.pz / 2, this.pz / 2);
+      if (Math.hypot(o.x, o.z) > A.startClear + o.r && this.obstacles.every((q) => Math.hypot(this.near(q.x - o.x, this.px), this.near(q.z - o.z, this.pz)) > q.r + o.r + 40)) break;
+    }
   }
 
   /** 되풀이 간격 p에서 가장 가까운 쪽의 차이 (-p/2 ~ p/2) */
@@ -91,8 +112,9 @@ export class World {
     for (const g of this.grass) { g.frustumCulled = false; g.receiveShadow = true; this.group.add(g); }
   }
 
-  /** 결전장(ringR)에서만 둥근 고리 안에 가둔다. 보통 장소는 공간에 끝이 없어 아무것도 하지 않는다 */
+  /** 결전장(ringR)에서만 둥근 고리 안에 가둔다. 보통 장소는 옆으로 끝이 없고, 앞쪽은 아직 못 연 관문(wallZ)이 막는다 */
   clamp(o, r = 0) {
+    if (this.wallZ != null && o.z < this.wallZ + r) o.z = this.wallZ + r;
     const d = Math.hypot(o.x, o.z);
     if (this.ringR && d > this.ringR - r) { o.x *= (this.ringR - r) / d; o.z *= (this.ringR - r) / d; }
   }
@@ -133,7 +155,7 @@ export class World {
       const [x, z] = [p.x + this.near(o.x - p.x, px), p.z + this.near(o.z - p.z, pz)];
       if (x !== o.mx || z !== o.mz) { o.mx = x; o.mz = z; o.mesh.position.x = x; o.mesh.position.z = z; }
       if (!o.tall) continue;
-      const hide = z > p.z && z - p.z < 190 && Math.abs(x - p.x) < 70;
+      const hide = z > p.z && z - p.z < (o.hideD ?? 190) && Math.abs(x - p.x) < (o.hideW ?? 70);
       const m = o.mesh.material;
       m.opacity += ((hide ? 0.3 : 1) - m.opacity) * 0.2;
     }

@@ -30,7 +30,7 @@ import { Crowd } from './crowd.js';
 import { Mission } from './mission.js';
 import { Blade } from './blade.js';
 
-// 한 판 (3D): 장소 4곳을 차례로 지난다. 장소마다 임무(요괴 종류별 처치 수, mission.js) → 그 장소의 요괴왕과 결전(showdown.js) → 다음 장소. 마지막은 요황.
+// 한 판 (3D): 장소 4곳을 차례로 지난다. 장소마다 앞으로 나아가며 관문 셋을 돌파(mission.js) → 그 장소의 요괴왕과 결전(showdown.js) → 다음 장소. 마지막은 요황.
 // 게임은 2D와 같이 1/60초 걸음·게임 시계·시드 난수로 진행하고, 법술·카드 규칙(spellbookCore·cards)도 2D와 같은 것을 쓴다.
 export class Game {
   constructor(view, models, input, opts) {
@@ -55,7 +55,7 @@ export class Game {
     this.region = BALANCE.regions[this.regionIndex];
     this.sima = Math.min(BALANCE.sima.max, opts.sima ?? 0); // 심마 단계: 요괴가 세지고 점수·선옥이 는다
     this.enterPlace(opts.place ?? 0);
-    this.mission = new Mission(this); // 장소 임무: 요괴를 종류별로 잡으면 요괴왕이 온다
+    this.mission = new Mission(this); // 장소의 길: 관문을 돌파하면 요괴왕이 온다
     this.fx = new Fx(this);
     this.impact = new Impacts(this); // 쏠 때·맞힐 때 번쩍이는 빛
     this.marks = new Marks(this);
@@ -94,7 +94,7 @@ export class Game {
     this.autoVec = { x: 0, z: 0, until: 0 };
     this.near = [];
     this.view.follow(0, this.terrain.heightAt(0, 0), 0, true);
-    this.hud.banner(this.place.name, '요괴를 물리치고 영기 구슬을 모으자');
+    this.hud.banner(this.place.name, '위쪽으로 나아가 관문을 돌파하자');
   }
 
   /** 결전 중인가 (이 장소의 초대형 요괴와 1대1. 끝난 뒤 다음 장소로 가기 전까지) */
@@ -144,7 +144,7 @@ export class Game {
       const m = Math.hypot(vx, vz) || 1;
       a.x = vx / m; a.z = vz / m; a.until = 0;
     } else if (now >= a.until) {
-      const th = this.autoRng.next() * Math.PI * 2;
+      const th = this.mission.marching ? -Math.PI / 2 + (this.autoRng.next() - 0.5) * 1.2 : this.autoRng.next() * Math.PI * 2; // 관문으로 가는 중이면 앞으로
       const m = this.autoRng.chance(0.15) ? 0 : 1;
       a.x = Math.cos(th) * m; a.z = Math.sin(th) * m; a.until = now + this.autoRng.range(600, 1800);
     }
@@ -157,7 +157,7 @@ export class Game {
     if (this.dueling) return; // 결전: 다른 요괴는 나오지 않는다
     // 장소마다 웨이브 2개(15초씩). 장소 번호가 오를수록 뒤쪽(센) 웨이브. 대형 요괴가 나오면 마지막(보스) 웨이브(요괴 적게)
     const last = W.list.length - 1;
-    const local = this.mission.ratio >= C3D.mission.wave2At ? 1 : 0; // 임무가 절반 되면 두 번째 웨이브
+    const local = this.mission.ratio >= C3D.mission.wave2At ? 1 : 0; // 관문 둘을 돌파하면 두 번째 웨이브
     const idx = this.endless ? last - 1 - (Math.floor(now / (W.waveSec * 1000)) % 2) : this.bosses.current ? last : Math.min(this.placeIndex * 2 + Math.min(local, 1), last - 1);
     if (idx !== this.waveIndex) {
       this.waveIndex = idx;
@@ -166,7 +166,6 @@ export class Game {
       this.eliteQueue = (w.elites ?? []).flatMap((s) => Array(Math.round(this.sky.elites)).fill(now + s * 500)); // 천기: 정예 수
       for (let k = 0; k < (w.chests ?? 0) + (w.boss ? 0 : this.sky.chests); k++) this.chests.dropNear();
       if (this.endless) this.waveLabel = `무한 ${this.endless.level}단계`;
-      else if (!w.boss && this.placeTime(now) >= 1000) this.hud.banner(`웨이브 ${idx + 1}`, w.label); // 장소의 첫 웨이브는 장소 알림이 대신
     }
     const w = W.list[this.waveIndex];
     this.acc += (w.rate * BALANCE.enemies.countMult * this.sky.count * (1 + BALANCE.sima.enemyCount * this.sima) * (this.endless?.count ?? 1) * dt) / 1000;
@@ -175,8 +174,6 @@ export class Game {
   }
 
   pickKey(w) {
-    const need = this.mission.wanted(this.rng); // 임무에 필요한 요괴
-    if (need) return need;
     let r = this.rng.next();
     for (const [k, v] of Object.entries(w.mix)) { if (r < v) return k === 'chaser' ? this.enemies.chaserKey() : this.region.swap[k] ?? k; r -= v; } // 지역마다 요괴 조합이 다르다
     return this.enemies.chaserKey();
@@ -186,6 +183,7 @@ export class Game {
     const now = this.clock.now;
     this.player.update(dt, this.moveVector(dt, now), now);
     recenter(this);
+    this.mission.update(now);
     this.waves(dt, now);
     this.enemies.update(dt, now);
     this.bosses.update(dt, now);
@@ -257,6 +255,7 @@ export class Game {
     this.marks.update(delta);
     p.draw(now);
     this.blade.draw(delta, t, now);
+    this.mission.draw(t);
     this.enemies.draw(now, t);
     this.bullets.draw();
     this.orbs.draw(t);

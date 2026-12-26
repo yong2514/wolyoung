@@ -245,7 +245,6 @@ export class Enemies {
     this.remove(e);
     g.stats.kills++;
     if (e.def.boss) { g.bosses.onKilled(e); return; } // 대형 요괴: 큰 폭발 연출 (bosses.js)
-    g.mission.count(e); // 장소 임무
     for (let k = 0; k < (e.def.splitCount ?? 0); k++) { // 분열귀: 작은 분열귀로 나뉜다
       const a = (k / e.def.splitCount) * Math.PI * 2 + g.rng.next();
       this.spawnAt('splitling', e.x + Math.cos(a) * 14, e.z + Math.sin(a) * 14, now);

@@ -25,11 +25,11 @@ export function enterPlace(g, i, duel = null) {
   g.placeIndex = i;
   g.place = (g.region.places ?? BALANCE.arena.places)[i]; // 지역마다 네 장소
   g.placeStart = g.clock.now;
-  if (!duel) g.mission?.start(); // 새 장소의 임무
   g.view.setMood(look);
   g.terrain = new Terrain((g.seed % 100000) + i * 101, BALANCE.arena, { ...C3D.terrain, ...(duel ? { hillAmp: duel.hillAmp } : null), colors: look.ground });
   sc.add(g.terrain.mesh);
   g.world = new World(g, g.place, i, look, duel ? 0 : undefined);
+  if (!duel) g.mission?.start(); // 새 장소의 길 (관문)
   // 물리·길 찾기 판: 한 장 + 둘레 여유만큼. 주인공이 멀리 가면 가운데를 옮긴다 (recenter)
   const [hw, hh] = [BALANCE.arena.width / 2 + C3D.region.margin, BALANCE.arena.height / 2 + C3D.region.margin];
   const images = g.world.images(hw, hh);

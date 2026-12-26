@@ -33,10 +33,18 @@ export const C3D = {
       { key: 'giant1', name: '천수귀', model: 'yohwang', scale: 1.45, tint: [0.7, 1.0, 1.8], hp: 5500, speed: 54, damage: 24, radius: 68, orb: 30, patterns: ['volley', 'slam', 'charge'], patternGapMs: [1700, 1100] },
       { key: 'giant2', name: '철갑귀', model: 'yojang', scale: 2.2, tint: [1.8, 0.7, 0.6], hp: 5500, speed: 54, damage: 22, radius: 72, orb: 30, patterns: ['spiral', 'rain', 'charge'], patternGapMs: [2200, 1500] },
     ] },
-  // 장소 임무 (사용자 요청): 장소마다 요괴 종류별로 이만큼 잡으면 요괴왕이 온다 (chaser = 잡귀~혈귀 묶음. 지역의 swap이 적용된다)
-  // bias: 덜 잡은 특수 요괴가 대신 나올 확률 · wave2At: 임무가 이만큼 되면 그 장소의 두 번째 웨이브 · delayMs: 임무 완수 뒤 요괴왕까지
-  mission: { chaserName: '잡귀 무리', bias: 0.25, wave2At: 0.6, delayMs: 1400, heal: 0.6, // heal: 임무를 끝내면 최대 체력의 이만큼 회복 (요괴왕과 싸우기 전)
-    places: [{ chaser: 30, charger: 6 }, { chaser: 36, ranged: 8, splitter: 8 }, { chaser: 30, shield: 6, bomber: 6 }, { chaser: 50, charger: 10, ranged: 10 }] },
+  // 장소의 길 (사용자 요청): 앞으로 나아가며 관문을 돌파한다. first 첫 관문까지 · every 관문 사이 · wake 이만큼 다가가면 문지기 등장 · pad 장벽 앞에서 멈추는 거리
+  // wave2At: 길을 이만큼 가면 그 장소의 두 번째 웨이브 · delayMs: 마지막 관문 뒤 요괴왕까지 · heal: 마지막 관문 회복 · gateHeal: 관문마다 회복 · blast: 돌파 때 쓸어버리는 범위
+  // guards: 장소마다 관문 셋의 문지기 (elite = 정예. 지역의 swap이 적용된다)
+  mission: { first: 520, every: 620, wake: 330, pad: 30, showDist: 900, wave2At: 0.6, delayMs: 1400, heal: 0.6, gateHeal: 0.15, blast: 460, slowScale: 0.3, slowMs: 160, color: 0xffc070, wallW: 2600, wallH: 150,
+    guards: [
+      [{ charger: 3, elite: 1 }, { charger: 4, elite: 2 }, { charger: 6, elite: 3 }],
+      [{ ranged: 4, elite: 2 }, { splitter: 5, elite: 3 }, { ranged: 5, splitter: 4, elite: 4 }],
+      [{ shield: 4, elite: 2 }, { bomber: 5, shield: 3, elite: 3 }, { shield: 5, bomber: 5, elite: 4 }],
+      [{ charger: 6, elite: 3 }, { ranged: 7, elite: 4 }, { charger: 7, ranged: 7, elite: 5 }],
+    ] },
+  // 건물 (사용자 요청): 한 장에 count채. old: 장소마다 무협풍 건물의 비율 (나머지는 현대식)
+  buildings: { count: 5, old: [0.7, 0.5, 0.3, 0.5] },
   boss: { spawnDist: 560, blast: 520, bolts: 8 }, // 대형 요괴: 나오는 거리 · 격파 폭발 크기·번개 수
   fog: { color: 0x10153a, near: 950, far: 1900 }, // 멀리는 안개에 잠긴다 (그려 둔 땅 3×3장의 끝이 보이지 않게)
   region: { margin: 760, shift: 150 }, // 끝없는 공간: 물리·길 찾기 판을 한 장 둘레로 이만큼 더 만들고, 주인공이 한 장 밖으로 이만큼 나가면 판을 옮긴다
@@ -72,7 +80,7 @@ export const C3D = {
   drag: { unitsPerPx: 0.82, smooth: 0.3, maxStep: 24 },
   // 월광검 (사용자 요청): 가까운 요괴를 저절로 베는 달빛 검. range 닿는 거리 · arcDeg 베는 각 · cooldownMs 간격 · damage 피해(+레벨마다 perLevel) · swingMs 휘두르는 시간 · trailMs 베기 자국이 더 남는 시간
   // 3번째는 회전베기: spinRange 범위 · spinMult 피해 배율 · spinRest 다음 베기까지 간격 배율 | wave 검기: 속도 · 날아가는 시간 · 너비 · 피해 배율 · 수 | 나머지는 모양
-  blade: { range: 105, arcDeg: 150, cooldownMs: 650, damage: 14, perLevel: 1.2, swingMs: 190, trailMs: 230, spinRange: 150, spinMult: 1.5, spinRest: 1.3,
+  blade: { range: 105, arcDeg: 150, cooldownMs: 650, damage: 11, perLevel: 0.8, swingMs: 190, trailMs: 230, spinRange: 150, spinMult: 1.5, spinRest: 1.3,
     wave: { speed: 620, lifeMs: 650, width: 90, mult: 1.2, arcDeg: 130, cap: 3 }, color: 0xeaf6ff, glow: 0x9fd0ff, glowSize: 60, length: 58, hold: 40, height: 34 },
   // 쓸어버리는 무기 (사용자 요청): 요괴가 many마리 이상이면 카드가 cardChanceMany 확률로 · 정예·대형 요괴가 잃는 체력 비율 · 날아가는 힘
   // wave 월광파: 이만큼 잡으면 참 · 퍼지는 범위·시간 · 쏠 때 느려지는 정도·시간(게임 시간)·화면 번쩍 | praise: 한 번에 이만큼 잡으면 'N마리 격파!' | storm 천뢰만상: 범위 · 낙뢰 그림 수 | rain 유성우: 시간 · 간격 · 떨어지는 거리 · 터지는 범위

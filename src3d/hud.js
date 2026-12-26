@@ -169,11 +169,9 @@ export class Hud {
     this.set('hpFill', `${Math.max(0, (p.hp / p.maxHp) * 100)}%`, 'width');
     this.set('hpText', `${Math.ceil(p.hp)} / ${p.maxHp}`);
     this.set('xpFill', `${g.leveling.ratio * 100}%`, 'width');
-    // 시간: 대형 요괴가 나오기까지 남은 시간. 요황이 나오면 봉인석이 부서지기까지 남은 시간
     const B = g.bosses;
-    const left = B.king ? B.kingTimeLeft(g.clock.now) : g.placeTime(g.clock.now) - 999; // 요황: 남은 시간 · 그 밖: 이 장소에서 지난 시간
     this.set('mission', B.current ? '' : g.mission.text());
-    this.set('time', g.endless ? mmss(g.clock.now - g.endless.startAt) : g.dueling ? '결전' : mmss(Math.max(0, left) + 999)); // 무한 모드: 버틴 시간
+    this.set('time', g.endless ? mmss(g.clock.now - g.endless.startAt) : g.dueling ? '결전' : B.king ? mmss(Math.max(0, B.kingTimeLeft(g.clock.now)) + 999) : g.mission.stage()); // 무한 모드: 버틴 시간 · 요황: 남은 시간 · 그 밖: 장소-구간 (시간 제한 없음)
     $('time').classList.toggle('danger', !!B.king);
     this.boss(B.current);
     this.set('wave', g.endless ? `무한 ${g.endless.level}단계` : g.waveLabel);
