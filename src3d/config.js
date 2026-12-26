@@ -39,7 +39,15 @@ export const C3D = {
   // guards: 장소마다 관문의 문지기 (사용자 요청: 관문은 장소마다 하나. elite = 정예. 지역의 swap이 적용된다)
   mission: { first: 700, every: 820, wake: 300, pad: 30, door: 84, inside: 50, keeper: 'yojang', keeperDist: 330, wave2At: 0.5, delayMs: 300, gateHeal: 0.15, blast: 460, slowScale: 0.3, slowMs: 160,
     color: 0xffc070, sealColor: 0xff7050, wallW: 4000, wallH: 150,
-    guards: [[{ charger: 5, elite: 2 }], [{ ranged: 5, splitter: 4, elite: 2 }], [{ shield: 5, bomber: 4, elite: 3 }], [{ charger: 7, ranged: 6, elite: 4 }]] },
+    // (사용자 요청 '관문이 너무 쉽게 뚫린다') guardHp·guardDmg: 문지기의 체력·공격력 배율 · captainHp·captainScale: 수문장(정예보다 큰 문지기)의 체력 배율·크기
+    // guards[장소] = [처음 지키는 무리, 증원 무리, …]: 한 무리를 다 쓰러뜨리면 문에서 다음 무리가 나온다. 모두 쓰러뜨려야 문이 열린다
+    guardHp: 2.2, guardDmg: 1.25, captainHp: 3, captainScale: 1.3,
+    guards: [
+      [{ charger: 6, elite: 2 }, { charger: 5, elite: 2, captain: 1 }],
+      [{ ranged: 6, splitter: 4, elite: 2 }, { ranged: 5, splitter: 4, elite: 3, captain: 1 }],
+      [{ shield: 6, bomber: 4, elite: 3 }, { shield: 5, bomber: 5, elite: 3, captain: 1 }],
+      [{ charger: 7, ranged: 6, elite: 4 }, { charger: 6, ranged: 6, elite: 4, captain: 2 }],
+    ] },
   // 지붕 (사용자 요청): 건물로 걸어가면 지붕 위로 날아오른다. ease 한 걸음에 오르는 비율 · leap 이만큼 높이가 달라지면 뛰는 소리·빛 · enemyEase 요괴가 따라 오르는 비율(한 화면)
   roof: { ease: 0.14, leap: 30, enemyEase: 0.1, treeTop: 0.8, treeWide: 0.55 }, // treeTop·treeWide: 나무 위에 서는 높이·넓이 (나무 크기에 곱함)
   // 건물 (사용자 요청): 한 장에 count채. old: 장소마다 무협풍 건물의 비율 (나머지는 현대식)

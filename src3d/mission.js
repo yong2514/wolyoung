@@ -37,7 +37,7 @@ export class Mission {
   start() {
     const g = this.game;
     const list = g.endless ? [] : M.guards[g.placeIndex] ?? [];
-    this.gates = list.map((need, k) => ({ k, z: -(M.first + k * M.every), need, state: 'guard', awake: false, posted: false, total: 0, left: 0, x: 0, mesh: null }));
+    this.gates = list.length ? [{ k: 0, z: -M.first, waves: list, wave: 0, state: 'guard', awake: false, posted: false, total: 0, left: 0, x: 0, mesh: null }] : []; // 관문은 장소마다 하나
     this.i = 0;
     this.done = !this.gates.length;
     this.doneAt = 0;
@@ -68,22 +68,43 @@ export class Mission {
 
   /** 문지기들을 관문 앞에 세운다 */
   post(gt, now) {
+    gt.x = this.game.player.x;
+    gt.posted = true;
+    this.troop(gt, now, true);
+    this.block();
+  }
+
+  /** 문지기 한 무리 (gt.waves[gt.wave]). still: 제자리에서 지킨다 (아니면 곧바로 덤빈다). 문지기는 보통 요괴보다 세고, 수문장은 훨씬 크고 단단하다 */
+  troop(gt, now, still) {
     const g = this.game;
     const keys = [];
-    for (const [k, n] of Object.entries(gt.need)) for (let j = 0; j < n; j++) keys.push(k);
-    gt.x = g.player.x;
-    gt.posted = true;
+    for (const [k, n] of Object.entries(gt.waves[gt.wave])) for (let j = 0; j < n; j++) keys.push(k);
     keys.forEach((k, j) => {
-      const elite = k === 'elite';
+      const boss = k === 'captain';
+      const elite = boss || k === 'elite';
       const row = Math.floor(j / 5);
       const e = g.enemies.spawnAt(elite ? g.enemies.chaserKey() : g.region.swap[k] ?? k, gt.x + ((j % 5) - 2) * 62 + (row % 2) * 30, gt.z + 60 + row * 52, now, elite);
       if (!e) return;
-      Object.assign(e, { guard: gt, post: true, hold: true });
-      g.nav.goto(e.agent, e.x, e.z);
+      e.hp = e.maxHp = e.hp * M.guardHp * (boss ? M.captainHp : 1);
+      e.damage *= M.guardDmg;
+      if (boss) { e.scale *= M.captainScale; e.radius *= M.captainScale; }
+      e.guard = gt;
+      if (still) { e.post = e.hold = true; g.nav.goto(e.agent, e.x, e.z); }
       gt.total++;
+      gt.left++;
     });
-    gt.left = gt.total;
-    this.block();
+  }
+
+  /** 한 무리를 다 쓰러뜨렸는데 아직 남은 무리가 있다: 문에서 증원이 쏟아져 나온다 */
+  reinforce(gt, now) {
+    const g = this.game;
+    gt.wave++;
+    this.troop(gt, now, false);
+    g.marks.flash('ring', gt.x, gt.z + 60, { r0: 30, r1: 340, life: 520, color: M.sealColor, alpha: 1 });
+    for (let k = -2; k <= 2; k++) g.marks.bolt(gt.x + k * 60, gt.z + 40, M.sealColor);
+    g.fx.shake(12);
+    sfx.play('thunder');
+    g.hud.banner('증원!', gt.wave === gt.waves.length - 1 ? '수문장이 나타났다 · 마지막 무리' : '문에서 요괴가 쏟아져 나온다');
   }
 
   /** 문지기들이 덤벼든다 */
@@ -184,7 +205,7 @@ export class Mission {
       for (const e of g.enemies.list) if (e.guard === gt) { n++; hurt ||= e.hp < e.maxHp; }
       gt.left = n;
       if (!gt.awake && (hurt || n < gt.total || (p.z - gt.z < M.wake && Math.abs(p.x - gt.x) < M.wake * 1.5))) this.wake(gt);
-      if (!n) this.open(gt, now);
+      if (!n) { if (gt.wave < gt.waves.length - 1) this.reinforce(gt, now); else this.open(gt, now); }
     } else if (gt.state === 'open' && p.z < gt.z - M.inside) this.enter(gt, now);
   }
 
@@ -202,7 +223,7 @@ export class Mission {
     const dx = this.game.player.x - gt.x;
     const side = dx > 220 ? '◀ ' : dx < -220 ? '▶ ' : '▲ ';
     if (gt.state === 'open') return `${side}문이 열렸다 · 안으로!`;
-    return gt.awake ? `${of} · 문지기 ${gt.total - gt.left}/${gt.total}` : `${side}${of} · 문지기가 지키고 있다`;
+    return gt.awake ? `${of} ${gt.wave + 1}/${gt.waves.length}진 · 문지기 ${gt.total - gt.left}/${gt.total}` : `${side}${of} · 문지기가 지키고 있다`;
   }
 
   /** 시간 자리에 쓰는 글: 몇 번째 관문(장소)인가 */
